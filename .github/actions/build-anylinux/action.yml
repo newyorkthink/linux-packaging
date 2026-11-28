@@ -146,6 +146,33 @@ runs:
         download_log="$(mktemp "${TMPDIR:-/tmp}/yay-download.XXXXXXXX")"
         trap 'rm -f -- "$download_log"' EXIT
 
+        is_repo_download_error() {
+          grep -Eq "failed retrieving file '[^']+[.]pkg[.]tar[.][^']+' from " "$download_log" &&
+            grep -Fq 'failed to retrieve some files' "$download_log" &&
+            grep -Fq 'Errors occurred, no packages were upgraded.' "$download_log" &&
+            grep -Fq 'error installing repo packages' "$download_log"
+        }
+
+        is_aur_fetch_error() {
+          if ! grep -Eq 'Failed to download PKGBUILD:|https://aur\.archlinux\.org/' "$download_log"; then
+            return 1
+          fi
+          local patterns=(
+            "unable to access 'https://aur\.archlinux\.org/"
+            'Failed to connect to aur\.archlinux\.org'
+            'Could not resolve host: aur\.archlinux\.org'
+            'gnutls|SSL|TLS|HTTP/2|RPC failed|timed out'
+            'The requested URL returned error: 5|context deadline exceeded|EOF'
+          )
+          local pattern
+          for pattern in "${patterns[@]}"; do
+            if grep -Eq "$pattern" "$download_log"; then
+              return 0
+            fi
+          done
+          return 1
+        }
+
         for attempt in 1 2 3 4 5; do
           # 保留原有构建用户和完整参数，实时输出每次安装的日志。
           if sudo -HE -u builduser /usr/bin/yay "$@" 2>&1 | tee "$download_log"; then
@@ -159,23 +186,20 @@ runs:
             exit "${download_status[1]}"
           fi
 
-          # 只重试仓库包或签名下载失败的事务，包括低速超时和 TLS 断连。
-          if ! grep -Eq "failed retrieving file '[^']+[.]pkg[.]tar[.][^']+' from " "$download_log" ||
-             ! grep -Fq 'failed to retrieve some files' "$download_log" ||
-             ! grep -Fq 'Errors occurred, no packages were upgraded.' "$download_log" ||
-             ! grep -Fq 'error installing repo packages' "$download_log"; then
+          # 只重试仓库包/签名下载失败，以及 AUR PKGBUILD 拉取或 RPC 网络失败。
+          if ! is_repo_download_error && ! is_aur_fetch_error; then
             exit "${download_status[0]}"
           fi
 
           # 达到尝试上限时仍以原安装失败状态退出。
           if (( attempt == 5 )); then
-            printf '仓库软件包下载失败，已尝试 5 次，停止安装。\n' >&2
+            printf '仓库软件包或 AUR 拉取失败，已尝试 5 次，停止安装。\n' >&2
             exit "${download_status[0]}"
           fi
 
           # 依次等待 5、10、15、20 秒，再用原参数重试安装。
           delay=$((attempt * 5))
-          printf '仓库软件包下载失败，%d 秒后重试（第 %d/5 次尝试失败）。\n' "$delay" "$attempt" >&2
+          printf '仓库软件包或 AUR 拉取失败，%d 秒后重试（第 %d/5 次尝试失败）。\n' "$delay" "$attempt" >&2
           sleep "$delay"
         done
         YAY_EOF
