@@ -181,6 +181,63 @@ runs:
         YAY_EOF
         chmod +x /usr/local/bin/yay
 
+    - name: Setup quick-sharun DirIcon helper
+      shell: bash
+      run: |
+        set -Eeuo pipefail
+        real_qs="$(command -v quick-sharun || true)"
+        if [[ -z "$real_qs" || ! -x "$real_qs" ]]; then
+          echo "错误：未找到上游安装的 quick-sharun。" >&2
+          exit 1
+        fi
+        mkdir -p /usr/local/libexec/anylinux
+        mv -f "$real_qs" /usr/local/libexec/anylinux/quick-sharun
+        # 在统一 quick-sharun 入口封装前按需压小超大 .DirIcon，应用构建脚本与标准模板保持原样。
+        cat > "$real_qs" <<'QUICK_SHARUN_EOF'
+        #!/usr/bin/env bash
+        set -Eeuo pipefail
+
+        REAL_QUICK_SHARUN="/usr/local/libexec/anylinux/quick-sharun"
+        INSTALL_PACKAGES="$GITHUB_WORKSPACE/Common/arch/install_packages.sh"
+        PREPARE_DIRICON="$GITHUB_WORKSPACE/Common/appimage/prepare_quick_sharun_diricon.sh"
+
+        prepare_sidecar_diricon() {
+          local appdir diricon diricon_size
+          appdir="${APPDIR:-$PWD/AppDir}"
+          diricon="$appdir/.DirIcon"
+          if [[ "${SQUASHFS_METADATA_SIDECAR:-1}" == "0" ]]; then
+            return 0
+          fi
+          if [[ ! -e "$diricon" && -d "$appdir" && -n "${ICON:-}" && -f "$ICON" ]]; then
+            if [[ ! -e "$appdir/${ICON##*/}" ]]; then
+              cp -f -- "$ICON" "$appdir/${ICON##*/}"
+            fi
+            cp -f -- "$ICON" "$diricon"
+          fi
+          if [[ -e "$diricon" && ! -d "$diricon" ]]; then
+            diricon_size="$(stat -Lc '%s' -- "$diricon" 2>/dev/null || echo 0)"
+            if (( diricon_size > 98304 )); then
+              if ! command -v magick >/dev/null 2>&1 && ! command -v convert >/dev/null 2>&1; then
+                "$INSTALL_PACKAGES" imagemagick >&2
+              fi
+              "$PREPARE_DIRICON" "$appdir"
+            fi
+          fi
+        }
+
+        if [[ "${1:-}" == "--make-appimage" ]]; then
+          prepare_sidecar_diricon
+          exec "$REAL_QUICK_SHARUN" "$@"
+        elif [[ "${OUTPUT_APPIMAGE:-0}" == "1" ]]; then
+          OUTPUT_APPIMAGE=0 "$REAL_QUICK_SHARUN" "$@"
+          prepare_sidecar_diricon
+          exec "$REAL_QUICK_SHARUN" --make-appimage
+        fi
+
+        exec "$REAL_QUICK_SHARUN" "$@"
+        QUICK_SHARUN_EOF
+        chmod +x "$real_qs"
+
     - name: Build and publish AppImage
       shell: bash
       env:

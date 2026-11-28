@@ -53,3 +53,16 @@ quick-sharun 封装时会自动生成 `AppDir/AppRun.sh` 和 `AppDir/AppRun.lib`
 - 自定义覆盖了 `AppRun.sh` 且未加载 `AppRun.lib`。
 - 程序本身不读取 `XDG_CACHE_HOME`，而是直接写入固定目录（如 `~/.config` 或 `~/.cache` 下的固定子路径）。
 - 启用了 AppImage 便携缓存模式（`XDG_CACHE_HOME` 已包含当前 `APPIMAGE` 路径），或启动时显式设置 `USE_HOST_XDG_CACHE_HOME=1`（关闭隔离后可能重新遇到与宿主 `fontconfig` 缓存冲突，默认保持上游行为即可）。
+
+## SquashFS 元数据 sidecar 与 .DirIcon 按需压缩
+
+2026-11-28，上游 `pkgforge-dev/Anylinux-AppImages` 在 [提交 `b00d53f`](https://github.com/pkgforge-dev/Anylinux-AppImages/commit/b00d53f92c825818f3d86c77bad577d79acc17d2) 将 `SQUASHFS_METADATA_SIDECAR` 默认改为 `1`。配套的 Rust `appimagetool` 会在 DwarFS 主体之前写入一个固定 `131072` 字节（128 KiB）的 SquashFS 元数据 sidecar 槽位，打包 `AppDir/.DirIcon`、主 `.desktop` 文件和桩 `AppRun`（zstd 22 级压缩后零填充至固定大小，使后续 DwarFS 偏移量保持稳定）。
+
+- **正面作用**：只支持 SquashFS 的桌面文件管理器与缩略图插件（例如 KDE Dolphin 等）可以直接读取该 sidecar 并显示 `.AppImage` 文件图标，不必等用户再解压或配置额外环境。
+- **失败原因**：`quick-sharun` 会把外部或包内原始 `$ICON` 直接复制为 `AppDir/.DirIcon` 而不做缩放；部分 `<应用>` 自带高分辨率大 PNG 图标，使 sidecar 压缩后超过 `131072` 字节上限而中断封装。
+
+本仓库继续保留上游开启的 sidecar 机制，并在公共工具层统一兜底，不在各个 `<应用>` 的 `build_*.sh`、固定模板或 `--base` 统一基础包里重复加入缩图步骤：
+
+1. [公共 `.DirIcon` 压缩入口](../../Common/appimage/prepare_quick_sharun_diricon.sh) 仅在 `AppDir/.DirIcon` 解析后大于 `98304` 字节（96 KiB，为 `.desktop`、桩 `AppRun` 与文件系统头留出余量）时介入，依次尝试 `256x256>` `PNG32` 与 `256x256>` / `192x192>` / `128x128>` `PNG8` 原子替换 `.DirIcon`；原 `AppDir` 内的 `<图标>` 文件以及 `<= 98304` 字节的小图标、SVG 均保持原样不动。
+2. [共享构建 Action](../../.github/actions/build-anylinux/action.yml) 在 `quick-sharun --make-appimage` 阶段通过包装入口统一检查并调用上述公共脚本；仅当实际命中超大 `.DirIcon` 且容器尚未提供 `magick` / `convert` 时，才调用 `Common/arch/install_packages.sh imagemagick` 按需补装，发生在依赖扫描完成之后，不污染包内运行库也不增加普通小图标项目的构建耗时。
+3. 适用范围仅限 `quick-sharun` 路线；使用 `linuxdeploy` 或直接 Type 2 runtime `appimagetool` 的流程没有该 128 KiB sidecar 限制，继续走各自原有的 [图标兼容准备](../appimagetool-icon-compatibility.md)。若脱离共享 Action 在本地单独构建超大图标的 `<应用>`，需构建环境已安装 `imagemagick`。
