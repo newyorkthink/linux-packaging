@@ -1,5 +1,27 @@
 # Wine Staging AppImage
 
+## 当前打包方式
+
+[构建脚本](./build_wine.sh)使用 Arch 官方 `wine-staging` 和 AnyLinux quick-sharun，产物为 `wine.AppImage`。新 WoW64 通过 64 位 Unix 运行时运行 32 位和 64 位 Windows 程序。构建内置 Mono、Gecko、Winetricks 和构建时生成的简体中文 locale，更新沿用仓库的 `latest` Release 和软件版本清单。详见[模板差异](./docs/template-deviations.md)和[上游差异](./docs/pkgforge-differences.md)。
+
+无参数打开 AppImage 时进入 `winecfg`。也可以使用 `winecfg`、`winetricks`、`wineserver` 等子命令，或将 Windows 程序路径直接作为参数。Wine 仍使用默认的 `~/.wine` 或用户显式指定的 `WINEPREFIX`。Arch 已说明，以旧模式创建的纯 32 位 Prefix 不能直接用于新 WoW64。见 [Arch 迁移公告](https://archlinux.org/news/transition-to-the-new-wow64-wine-and-wine-staging/)。
+
+在 Linux 终端进入 AppImage 所在目录后执行。
+
+```bash
+# 打开 Wine 设置。
+./wine.AppImage
+```
+
+## 2026-11-29：迁入 Arch 构建流程
+
+本次方案记录了用户对 pkgforge-dev 上游 `wine-11.23-1-anylinux-x86_64.AppImage` 的实测。相比旧版约 30 秒的启动时间，上游包启动更快。设置 `LC_ALL=zh_CN.UTF-8 LANGUAGE=zh_CN:zh` 后，`winecfg` 显示简体中文，`QQ_9.9.37_261103_x64_01.exe` 安装界面也能正常显示中文。该记录对应上游产物。见[上游 Release](https://github.com/pkgforge-dev/wine-AppImage/releases/tag/11.23-1%402026-11-28_1795878135)。
+
+本仓库将 Wine 构建并入标准 Arch 矩阵，移除旧 Ubuntu 的封装清单、启动包装和独立 Job。标准构建入口写入 `wine/dist/version.txt`，发布资产名仍为 `wine.AppImage`，版本清单键仍为 `wine`。
+
+<details>
+<summary>旧 Ubuntu 双架构包的构建方式与修复历史</summary>
+
 ## 用途与设计目标
 
 本目录构建固定资产名 `wine.AppImage`。它只跟踪 WineHQ 当前最新的 **Wine Staging**，不构建 stable/devel，也不把目标 Wine 版本写死在仓库里。每次构建会读取 WineHQ Ubuntu Jammy 的 amd64/i386 `Packages` 索引，选择两种架构共同存在的最新 staging 版本，并使用索引中的 SHA-256 校验下载包。
@@ -226,7 +248,7 @@ wine/dist/version.txt
 
 ### 后续重新处理时的固定方法
 
-后续只有在 AI coding 额度和上下文都足够时再继续。开始前必须重新完整阅读 `AGENTS.md`、本文件、`wine/build_wine.sh`、`wine/wine-staging.yml`、`wine/wrapper`、Wine workflow 以及当前上游 Wine/AppRun/AppImageBuilder 行为。
+当时要求在重新排查前，完整阅读仓库规则、旧版构建脚本、封装清单、启动包装和 Wine 工作流，并核对当时的 Wine、AppRun 与 AppImageBuilder 实现。
 
 第一步**不是继续改代码**，而是对同一个现有 Prefix 做可重复的分段计时和系统调用/进程时间线采样，至少区分：
 
@@ -251,3 +273,5 @@ wine/dist/version.txt
 - `wine`：2026-09-21 当前实机基线为：`wine.AppImage` 可以正常启动 `winecfg`，简体中文界面已经确认；此前的 `wine: could not exec wineserver`、FreeType/zlib 加载失败、locale 警告和实机截图中的 `wgl:internal_context_create` 报错均已不再出现。**唯一明确保留的问题是启动仍需约 30 秒，当前暂不继续试错。** 后续有充足 AI coding 额度时，必须先按阶段计时并用 `strace`/进程时间线区分 uruntime 挂载、AppRun、wrapper、wineserver/wineboot、winecfg 各阶段耗时，再根据证据修复；不得继续通过修改 locale、GPU 驱动打包、删除 Prefix 或叠加启动前 Wine 命令来猜测。已确认中文、wineserver、FreeType 和 Prefix 行为不得回退。
 
 后续处理原则原文第 3 条：Wine 的后续修复必须以真实构建产物和实机功能验证为准；构建成功、静态检查通过或代码看起来合理都不能替代实机结论。
+
+</details>

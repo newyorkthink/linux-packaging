@@ -435,7 +435,7 @@
     },
     {
       "key": "wine",
-      "kind": "special",
+      "kind": "standard",
       "name": "Wine Staging",
       "script": "wine/build_wine.sh",
       "dir": "wine",

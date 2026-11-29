@@ -5,13 +5,13 @@
 ## 用途与产物
 
 - 打包对象：Free Download Manager（FDM），桌面下载管理器。
-- 最终产物：`freedownloadmanager.AppImage`，由统一 `.github/workflows/build.yml` 中的 `build_freedownloadmanager` Job 构建并发布到仓库 `latest` Release。
-- 上游来源：构建脚本通过 AUR `freedownloadmanager` 安装 FDM Linux 包，并以 `/opt/freedownloadmanager/` 中的主程序、FDM 自身运行库和翻译资源作为打包来源。
+- 最终产物：`freedownloadmanager.AppImage`，由仓库统一工作流构建并发布到 `latest` Release。
+- 上游来源：AUR `freedownloadmanager` 配方指向的官方 Linux x86_64 DEB。独立下载并校验后，从中取得主程序、FDM 自有运行库和翻译资源。
 - 本目录只负责 AppImage 重打包与运行依赖部署，不修改 FDM 的业务功能。
 
 ## 技术栈
 
-当前脚本按 Linux 原生 Qt6 桌面应用路线处理 FDM，主程序入口为 `/opt/freedownloadmanager/fdm`。
+FDM 是原生 Qt 6 桌面应用，官方 DEB 中的主程序为 `/opt/freedownloadmanager/fdm`。
 
 打包侧显式部署 Qt6、GTK3、GStreamer / FFmpeg、libtorrent、NSS、X11、OpenGL / Vulkan、PulseAudio / PipeWire、字体与图像渲染等运行时组件，并使用 `xdg-open` 处理宿主桌面打开操作。中文输入兼容仅显式带入 Qt6 的 IBus 与 Fcitx5 platform input context 模块。
 
@@ -22,15 +22,15 @@ FDM 的 `libdownloads*.so*` 下载模块属于按需加载运行库，不保证�
 ## 打包方式
 
 - 路线：PkgForge AnyLinux 构建环境 + quick-sharun，保持仓库统一的 AnyLinux AppImage 打包方式。
-- 程序来源：通过 `yay -S --noconfirm --mflags "--skipinteg" freedownloadmanager` 安装当前 AUR FDM 包；脚本不另外下载或修改 FDM 主程序。
-- 程序布局：quick-sharun 接收文件参数，不会自动展开 `/opt/freedownloadmanager/` 目录。构建脚本因此显式传入主程序，以及 `libdownloads*.so*`、`liblogger.so*`、`libvmsclshared.so*`、`libquazip.so*` 等 FDM 自身运行库；这些库仍由 quick-sharun 收集依赖，不手工复制二进制或共享库。部署阶段的动态链接解析以 `/usr/lib` 为优先，再回退到 `/opt/freedownloadmanager/lib`，使 FDM 私有 SONAME 能被解析，同时继续沿用系统 Qt / OpenSSL。quick-sharun 会把标准启动入口放到 `AppDir/bin/fdm`、FDM 私有库放到 `AppDir/lib/freedownloadmanager/lib/`；FDM 运行时以 `AppDir/bin/fdm` 作为自身程序路径并从旁边的 `lib/` 搜索下载模块，因此构建脚本建立 `AppDir/bin/lib -> ../lib/freedownloadmanager/lib` 相对链接。上游 `translations/` 原样复制到 `AppDir/shared/bin/translations/`，并从 `AppDir/bin/translations` 建立相对符号链接，供标准入口与真实程序共用。
+- 程序来源：用 `Common/arch/install_packages.sh --aur-deb` 校验并安装 AUR 包，再用 `Common/aur/download_deb_source.sh` 独立下载同一官方 DEB 并解包到 `work/unpacked`。两阶段均启用 `--wayback`，回退的文件也须通过 AUR 摘要校验。构建会核对已安装包与解包来源的版本，再生成产物。见[专用打包流程](../Docs/packaging-classification.md#专用打包流程)和[模板差异](./docs/template-deviations.md)。
+- 程序布局：扫描前只将主程序 `fdm` 放入 `AppDir/bin/`。quick-sharun 优先用 `/usr/lib` 解析系统 Qt 6 和 OpenSSL，再从解包目录解析 `libdownloads*.so*`、`liblogger.so*`、`libvmsclshared.so*`、`libquazip.so*` 等 FDM 自有库。构建按实际部署位置在 `AppDir/bin/lib` 设置相对链接，供 FDM 查找按需下载模块。上游 `translations/` 原样保存在 `AppDir/shared/bin/translations/`，并从 `AppDir/bin/translations` 建立相对链接。
 - 依赖部署：显式加入 `xdg-open`、NSS / PKCS#11 相关运行库，并启用 GTK、Qt、OpenGL、Vulkan、PipeWire 和 locale 部署；输入法仅额外安装 `fcitx5-qt`，并显式打包 Qt6 的 IBus / Fcitx5 platform input context 模块。
 - desktop / 图标：使用上游 `/usr/share/applications/freedownloadmanager.desktop` 与 `/opt/freedownloadmanager/icon.png`。
 - 中文环境：在 AppImage 内生成 `zh_CN.UTF-8` locale，并通过 `.env` 设置 `LANG=zh_CN.UTF-8`、`LANGUAGE=zh_CN:zh`、`LC_MESSAGES=zh_CN.UTF-8`；不修改宿主机全局 locale。
 - 输入法：仅打包 Qt6 IBus / Fcitx5 platform input context，不强制设置 `QT_IM_MODULE`，由宿主已经运行的输入法会话选择实际输入法。
 - 网络状态：显式打包与现有系统 Qt6 部署配套的 `networkinformation/libqnetworkmanager.so` 与 `libqglib.so` 及其依赖，供 FDM 的 `QNetworkInformation` 查询网络可达状态；不启动或修改宿主网络服务。
 - AppImage 生成：由 `quick-sharun --make-appimage` 生成 `dist/freedownloadmanager.AppImage`。
-- workflow：通过 `.github/workflows/build.yml` 的独立 `build_freedownloadmanager` Job 构建，沿用仓库统一 AnyLinux 构建与 `latest` Release 发布流程。
+- workflow：由 `.github/workflows/build.yml` 的标准 AppImage 构建任务按应用清单调度，沿用统一 AnyLinux 构建与 `latest` Release 发布流程。
 
 ## 维护原则
 
@@ -177,6 +177,13 @@ FDM 的 `libdownloads*.so*` 下载模块属于按需加载运行库，不保证�
 - 文档整理：新增“稳定基准”章节，明确当前已验证功能、上游翻译 warning 的处理边界，以及 AppImage / FDM 正常数据写入与本仓库额外宿主机写入逻辑之间的区别。
 - 宿主机边界：当前方案不加入自定义 `AppRun`、Native Messaging、wrapper、浏览器注册、`~/.local/bin` helper、系统配置修改或其他额外持久化路径。
 - 后续策略：无新的真实运行故障时保持此结构不变；上游升级时以本基准逐项复核，不主动重构已验证逻辑。
+
+### 2026-11-29：按专用打包流程接入公共入口
+
+- 拆分为校验安装 AUR 包、独立下载并解包官方 DEB 两阶段，统一使用 `--wayback` 和 AUR 摘要校验，移除 `--skipinteg`。
+- 用 `prepare_x86_64_workspace.sh` 准备工作区，移除应用脚本重复安装的 `xorg-server*` 包。
+- 用 `read_app_version.sh` 核对已安装包与下载来源的版本，封装后用 `save_appimage_version.sh` 写入 `dist/version.txt`。
+- 保留系统 Qt 6 优先、FDM 下载模块的相对路径及上游翻译资源，并登记到专用打包流程。
 
 ## 版本元数据接入（2026-09-16）
 

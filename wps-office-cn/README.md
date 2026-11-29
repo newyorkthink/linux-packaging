@@ -153,3 +153,10 @@ Actions Run `35980290938` 在 `cp` 退出：`AppDir/opt/kingsoft/wps-office/offi
 
 
 
+
+
+## 2026-11-29：登记专用打包流程并对齐公共入口
+
+- 将 WPS Office CN 登记为[专用打包流程](../Docs/packaging-classification.md#专用打包流程)。沿用 `44ea0d4` 实机基线中的 `office6` 布局、XKB 库、四个启动器、符号字体及中文语言设置。各项处理见[模板差异](./docs/template-deviations.md)。
+- 用公共入口读取已安装的 WPS 版本，整理构建注释和调用格式，去掉重复的 `desktop-file-utils`。工作目录使用 `work`。
+- 保留原有 20 秒图形启动检查。成品路径和隔离目录均使用绝对路径，日志写入 `work/gui-smoke/smoke.log`。

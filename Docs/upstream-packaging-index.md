@@ -39,6 +39,12 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 
 2026-11-29 在 `pkgforge-dev` 检索 `winpodx`，未找到对应打包仓库，仓库和构建代码两列继续留空。官方 AppImage 的解包和补丁流程见该行的模板差异说明。
 
+2026-11-29 在 `pkgforge-dev` 检索 `freedownloadmanager`、`fdm` 和完整产品名，未找到对应打包仓库，仓库和构建代码两列继续留空。官方 DEB 的私有库隔离方式见该行的模板差异说明。
+
+2026-11-29 在 `pkgforge-dev` 检索 `trae`，未找到对应打包仓库，仓库和构建代码两列继续留空。官方 tar 包的下载来源及处理见该行的模板差异说明。
+
+2026-11-29 在 `pkgforge-dev` 检索 `wps`、`wps-office` 和 `wps-office-cn`，未找到对应打包仓库。仓库和构建代码两列继续留空，国内版 `office6` 的打包方式见该行的模板差异说明。
+
 | 本仓库项目 | 上游打包仓库 | 上游构建代码 | 本仓库说明 |
 | --- | --- | --- | --- |
 | [adspower-global](../adspower-global/build_adspower-global.sh) |  |  | [README](../adspower-global/README.md) |
@@ -65,7 +71,7 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 | [feishu](../feishu/build_feishu.sh) |  |  | [模板差异](../feishu/docs/template-deviations.md) · [固定配置](../feishu/docs/hardcoded.md) · [README](../feishu/README.md) |
 | [file-roller](../file-roller/build_file-roller.sh) |  |  | [模板差异](../file-roller/docs/template-deviations.md) · [README](../file-roller/README.md) |
 | [folo](../folo/build_folo.sh) |  |  | [README](../folo/README.md) |
-| [freedownloadmanager](../freedownloadmanager/build_freedownloadmanager.sh) |  |  | [README](../freedownloadmanager/README.md) |
+| [freedownloadmanager](../freedownloadmanager/build_freedownloadmanager.sh) |  |  | [模板差异](../freedownloadmanager/docs/template-deviations.md) · [README](../freedownloadmanager/README.md) |
 | [freerdp](../freerdp/build_freerdp.sh) |  |  | [模板差异](../freerdp/docs/template-deviations.md) · [README](../freerdp/README.md) |
 | [gemini](../gemini/build_gemini.sh) | [Gemini-Desktop-AppImage](https://github.com/pkgforge-dev/Gemini-Desktop-AppImage) | [依赖](https://github.com/pkgforge-dev/Gemini-Desktop-AppImage/blob/e7bf2237e223c0cb8b2625dfdd0b1d2f211ccabc/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/Gemini-Desktop-AppImage/blob/e7bf2237e223c0cb8b2625dfdd0b1d2f211ccabc/make-appimage.sh) · [workflow](https://github.com/pkgforge-dev/Gemini-Desktop-AppImage/blob/e7bf2237e223c0cb8b2625dfdd0b1d2f211ccabc/.github/workflows/appimage.yml) | [上游差异](../gemini/docs/pkgforge-differences.md) · [模板差异](../gemini/docs/template-deviations.md) · [固定参数](../gemini/docs/hardcoded.md) · [README](../gemini/README.md) |
 | [gitkraken](../gitkraken/build_gitkraken.sh) |  |  | [README](../gitkraken/README.md) |
@@ -111,7 +117,7 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 | [sunshine](../sunshine/build_sunshine.sh) |  |  | [模板差异](../sunshine/docs/template-deviations.md) · [README](../sunshine/README.md) |
 | [tencent-docs](../tencent-docs/build_tencent-docs.sh) |  |  | [模板差异](../tencent-docs/docs/template-deviations.md) · [固定配置](../tencent-docs/docs/hardcoded.md) · [README](../tencent-docs/README.md) |
 | [tradingview](../tradingview/build_tradingview.sh) |  |  | [模板差异](../tradingview/docs/template-deviations.md) · [固定参数](../tradingview/docs/hardcoded.md) · [README](../tradingview/README.md) |
-| [trae](../trae/build_trae.sh) |  |  |  |
+| [trae](../trae/build_trae.sh) |  |  | [模板差异](../trae/docs/template-deviations.md) · [README](../trae/README.md) |
 | [v2rayn](../v2rayn/build_v2rayn.sh) |  |  | [README](../v2rayn/README.md) |
 | [ventoy](../ventoy/build_ventoy.sh) |  |  | [README](../ventoy/README.md) |
 | [vncviewer](../vncviewer/build_vncviewer.sh) |  |  | [README](../vncviewer/README.md) |
@@ -119,10 +125,10 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 | [webcamoid](../webcamoid/build_webcamoid.sh) | [Webcamoid-AppImage](https://github.com/pkgforge-dev/Webcamoid-AppImage) | [依赖](https://github.com/pkgforge-dev/Webcamoid-AppImage/blob/37f0b62153fab6db90a48e6a3af879198c573c13/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/Webcamoid-AppImage/blob/37f0b62153fab6db90a48e6a3af879198c573c13/make-appimage.sh) · [workflow](https://github.com/pkgforge-dev/Webcamoid-AppImage/blob/37f0b62153fab6db90a48e6a3af879198c573c13/.github/workflows/appimage.yml) | [README](../webcamoid/README.md) |
 | [wechat](../wechat/build_wechat.sh) |  |  | [README](../wechat/README.md) |
 | [wemeet](../wemeet/build_wemeet.sh) | [weemeet-AppImage](https://github.com/pkgforge-dev/weemeet-AppImage) | [依赖](https://github.com/pkgforge-dev/weemeet-AppImage/blob/086708bd1e659138bd4d5bf999bce122e6ab5408/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/weemeet-AppImage/blob/086708bd1e659138bd4d5bf999bce122e6ab5408/make-appimage.sh) · [workflow](https://github.com/pkgforge-dev/weemeet-AppImage/blob/086708bd1e659138bd4d5bf999bce122e6ab5408/.github/workflows/appimage.yml) | [README](../wemeet/README.md) |
-| [wine](../wine/build_wine.sh) | [wine-AppImage](https://github.com/pkgforge-dev/wine-AppImage) | [依赖](https://github.com/pkgforge-dev/wine-AppImage/blob/18049d52b10a2d47c290aa9a520be7daa5006309/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/wine-AppImage/blob/18049d52b10a2d47c290aa9a520be7daa5006309/make-appimage.sh) · [workflow](https://github.com/pkgforge-dev/wine-AppImage/blob/18049d52b10a2d47c290aa9a520be7daa5006309/.github/workflows/appimage.yml) | [README](../wine/README.md) |
+| [wine](../wine/build_wine.sh) | [wine-AppImage](https://github.com/pkgforge-dev/wine-AppImage) | [依赖](https://github.com/pkgforge-dev/wine-AppImage/blob/07db43971828cd271e242cec654fb96fa52feef5/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/wine-AppImage/blob/a28813d67ea1ee9c8902dd0f003469f6b70b50b1/make-appimage.sh) · [workflow](https://github.com/pkgforge-dev/wine-AppImage/blob/92e6fb80924a6dae3fe6e61bbfa3d958fc7f1693/.github/workflows/appimage.yml) | [模板差异](../wine/docs/template-deviations.md) · [上游差异](../wine/docs/pkgforge-differences.md) · [README](../wine/README.md) |
 | [winpodx](../winpodx/build_winpodx.sh) |  |  | [模板差异](../winpodx/docs/template-deviations.md) · [README](../winpodx/README.md) |
 | [workbuddy](../workbuddy/build_workbuddy.sh) |  |  | [模板差异](../workbuddy/docs/template-deviations.md) · [README](../workbuddy/README.md) |
-| [wps-office-cn](../wps-office-cn/build_wps-office-cn.sh) |  |  | [README](../wps-office-cn/README.md) |
+| [wps-office-cn](../wps-office-cn/build_wps-office-cn.sh) |  |  | [模板差异](../wps-office-cn/docs/template-deviations.md) · [README](../wps-office-cn/README.md) |
 | [xberg](../xberg/build_xberg.sh) |  |  | [模板差异](../xberg/docs/template-deviations.md) · [README](../xberg/README.md) |
 | [xephyr](../xephyr/build_xephyr.sh) |  |  | [模板差异](../xephyr/docs/template-deviations.md) · [README](../xephyr/README.md) |
 | [xnviewmp](../xnviewmp/build_xnviewmp.sh) |  |  | [README](../xnviewmp/README.md) |
