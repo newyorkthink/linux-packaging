@@ -1550,26 +1550,13 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-      - name: Build and Validate WinPodX AppImage
+      - name: Build WinPodX AppImage
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          chmod +x .github/scripts/ci_build_winpodx.sh
-          ./.github/scripts/ci_build_winpodx.sh
-      - name: Prepare software version metadata
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          version="$(
-            awk -F= '$1 == "version" {sub(/^[^=]*=/, ""); print; exit}' winpodx/dist/winpodx-release-version.txt
-          )"
-          [[ -n "${version}" ]] || {
-            echo "无法从 winpodx-release-version.txt 解析版本。" >&2
-            exit 1
-          }
-          printf '%s\n' "${version}" > winpodx/dist/version.txt
+          ./winpodx/build_winpodx_release.sh
       - name: Upload software version metadata
         uses: actions/upload-artifact@v4
         with:

@@ -37,6 +37,8 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 
 2026-11-29 在 `pkgforge-dev` 检索 `sunshine`，未找到对应打包仓库，仓库和构建代码两列继续留空。固定归档包的专用流程见该行的模板差异说明。
 
+2026-11-29 在 `pkgforge-dev` 检索 `winpodx`，未找到对应打包仓库，仓库和构建代码两列继续留空。官方 AppImage 的解包和补丁流程见该行的模板差异说明。
+
 | 本仓库项目 | 上游打包仓库 | 上游构建代码 | 本仓库说明 |
 | --- | --- | --- | --- |
 | [adspower-global](../adspower-global/build_adspower-global.sh) |  |  | [README](../adspower-global/README.md) |
@@ -118,7 +120,7 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 | [wechat](../wechat/build_wechat.sh) |  |  | [README](../wechat/README.md) |
 | [wemeet](../wemeet/build_wemeet.sh) | [weemeet-AppImage](https://github.com/pkgforge-dev/weemeet-AppImage) | [依赖](https://github.com/pkgforge-dev/weemeet-AppImage/blob/086708bd1e659138bd4d5bf999bce122e6ab5408/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/weemeet-AppImage/blob/086708bd1e659138bd4d5bf999bce122e6ab5408/make-appimage.sh) · [workflow](https://github.com/pkgforge-dev/weemeet-AppImage/blob/086708bd1e659138bd4d5bf999bce122e6ab5408/.github/workflows/appimage.yml) | [README](../wemeet/README.md) |
 | [wine](../wine/build_wine.sh) | [wine-AppImage](https://github.com/pkgforge-dev/wine-AppImage) | [依赖](https://github.com/pkgforge-dev/wine-AppImage/blob/18049d52b10a2d47c290aa9a520be7daa5006309/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/wine-AppImage/blob/18049d52b10a2d47c290aa9a520be7daa5006309/make-appimage.sh) · [workflow](https://github.com/pkgforge-dev/wine-AppImage/blob/18049d52b10a2d47c290aa9a520be7daa5006309/.github/workflows/appimage.yml) | [README](../wine/README.md) |
-| [winpodx](../winpodx/build_winpodx_release.sh) |  |  | [README](../winpodx/README.md) |
+| [winpodx](../winpodx/build_winpodx_release.sh) |  |  | [模板差异](../winpodx/docs/template-deviations.md) · [README](../winpodx/README.md) |
 | [workbuddy](../workbuddy/build_workbuddy.sh) |  |  | [模板差异](../workbuddy/docs/template-deviations.md) · [README](../workbuddy/README.md) |
 | [wps-office-cn](../wps-office-cn/build_wps-office-cn.sh) |  |  | [README](../wps-office-cn/README.md) |
 | [xberg](../xberg/build_xberg.sh) |  |  | [模板差异](../xberg/docs/template-deviations.md) · [README](../xberg/README.md) |
