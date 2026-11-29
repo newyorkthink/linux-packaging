@@ -448,7 +448,7 @@
       "key": "winpodx",
       "kind": "special",
       "name": "WinPodX",
-      "script": "winpodx/build_winpodx_release.sh",
+      "script": "winpodx/build_winpodx.sh",
       "dir": "winpodx",
       "release_name": "winpodx.AppImage",
       "software_key": "winpodx"

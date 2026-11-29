@@ -27,7 +27,7 @@ WinPodX 发布的 `winpodx-x86_64.AppImage` 使用 Thin AppImage 布局。本仓
 
 | 处理 | 代码位置 | 保留原因与影响 |
 | --- | --- | --- |
-| 核对 FreeRDP 3 | `build_winpodx_release.sh` | 检查官方内置的 `xfreerdp3`、`wlfreerdp3` 及核心库，继续使用上游提供的二进制和库。 |
-| 隔离 Qt 私有 XCB 库 | `build_winpodx_release.sh` 调用 `Common/apt/download_and_extract_packages.sh`。 | 8 个 XCB 库提取到 Qt 私有目录。公共目录中的对应库清理失败时停止封装。 |
+| 核对 FreeRDP 3 | `build_winpodx.sh` | 检查官方内置的 `xfreerdp3`、`wlfreerdp3` 及核心库，继续使用上游提供的二进制和库。 |
+| 隔离 Qt 私有 XCB 库 | `build_winpodx.sh` 调用 `Common/apt/download_and_extract_packages.sh`。 | 8 个 XCB 库提取到 Qt 私有目录。公共目录中的对应库清理失败时停止封装。 |
 | 音频与 AppRun 补丁 | `patches/patch_appdir.py` | 保留 Pulse/ALSA 回退，写入 `WINPODX_BUNDLE_DIR` 和实际包内 Qt 路径。 |
-| 托盘入口与图标 | `build_winpodx_release.sh` | 托盘通过可重定位的 `usr/bin/winpodx` 启动子进程，hicolor 图标及 desktop 文件来自官方包。 |
+| 托盘入口与图标 | `build_winpodx.sh` | 托盘通过可重定位的 `usr/bin/winpodx` 启动子进程，hicolor 图标及 desktop 文件来自官方包。 |

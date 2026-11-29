@@ -230,7 +230,7 @@ OBS Studio 原样采用 pkgforge-dev 的程序与运行资源收集命令，以�
 | QQ | [build_qq.sh](../qq/build_qq.sh) | 校验后原样同步腾讯官方 x86_64 AppImage。现有打包模板面向重新封装，QQ 采用已通过实机验证的原包同步流程。 | [打包方式](../qq/README.md#打包方式) · [修复与实机记录](../qq/README.md#修复记录) |
 | Sunshine | [build_sunshine.sh](../sunshine/build_sunshine.sh) | 为兼容现有 NVIDIA 驱动，固定从 `original-package-archive` 下载官方 Arch 包 `2025.924.154138`，校验后用 `--local-package` 安装。`arch-native.sh` 缺少固定归档包的下载和本地安装阶段，其余构建阶段复用公共入口。 | [模板差异](../sunshine/docs/template-deviations.md) · [README](../sunshine/README.md) |
 | Webcamoid | [build_webcamoid.sh](../webcamoid/build_webcamoid.sh) | 现有流程从官方正式 Release 源码应用四个补丁，经 CMake + Ninja 安装到暂存目录，再由 quick-sharun 收集插件与运行库；不同于现有 Qt DEB / 系统入口模板，不新增标准模板。 | [当前基线与差异](../webcamoid/docs/template-deviations.md) · [实机验证](../webcamoid/README.md#实机验证) |
-| WinPodX | [build_winpodx_release.sh](../winpodx/build_winpodx_release.sh) | 解包最新正式版的官方 Thin AppImage，保留内置 FreeRDP 3，应用 Pulse/ALSA 回退、Qt 私有 XCB 库隔离、托盘入口和图标补丁后重新封装。`appimagetool-direct.sh` 缺少解包和补丁阶段，下载、解包、工具准备和封装均使用公共入口。 | [模板差异](../winpodx/docs/template-deviations.md) · [README](../winpodx/README.md) |
+| WinPodX | [build_winpodx.sh](../winpodx/build_winpodx.sh) | 解包最新正式版的官方 Thin AppImage，保留内置 FreeRDP 3，应用 Pulse/ALSA 回退、Qt 私有 XCB 库隔离、托盘入口和图标补丁后重新封装。`appimagetool-direct.sh` 缺少解包和补丁阶段，下载、解包、工具准备和封装均使用公共入口。 | [模板差异](../winpodx/docs/template-deviations.md) · [README](../winpodx/README.md) |
 
 ## 专属处理与维护入口
 

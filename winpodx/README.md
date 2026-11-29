@@ -16,7 +16,7 @@ WinPodX 使用 Python 和 PySide6，并内置 FreeRDP 3。现有 `appimagetool-d
 
 ## 构建与运行
 
-[构建工作流](../.github/workflows/build.yml)直接调用[构建脚本](./build_winpodx_release.sh)。音频与 `AppRun` 补丁由[补丁脚本](./patches/patch_appdir.py)写入解包后的 AppDir。
+[构建工作流](../.github/workflows/build.yml)直接调用[构建脚本](./build_winpodx.sh)。音频与 `AppRun` 补丁由[补丁脚本](./patches/patch_appdir.py)写入解包后的 AppDir。
 
 在 Linux 终端进入 AppImage 所在目录后执行。
 
