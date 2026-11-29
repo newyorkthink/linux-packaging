@@ -19,6 +19,22 @@
 
 本仓库将 Wine 构建并入标准 Arch 矩阵，移除旧 Ubuntu 的封装清单、启动包装和独立 Job。标准构建入口写入 `wine/dist/version.txt`，发布资产名仍为 `wine.AppImage`，版本清单键仍为 `wine`。
 
+## 实机验证
+
+### 2026-11-29：用户实机验证通过
+
+用户已确认切换 Arch `wine-staging` 与 quick-sharun 方案后的 Wine Staging `11.23` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| Prefix 初始化与配置窗口 | 在宿主机执行 `wine winecfg` 可正常创建 `~/.wine` 并打开简体中文 `Wine 11.23` 配置窗口；不再复现旧版 Ubuntu 方案约 30 秒的固定卡顿。 |
+| 中文输入 | `winecfg` 注册信息输入框内 Fcitx5 中文输入及候选栏工作正常。 |
+| 跨环境 Windows 程序运行 | 在独立 Kali Linux 虚拟机环境中实测执行 `./wine.AppImage` 启动 Windows `.exe` 程序，可正常初始化 `.wine` 并打开 32 位 MFC 图形界面。 |
+
+#### 运行观察
+
+- 首次初始化全新 `~/.wine` Prefix 时耗时约 `26` 秒，终端可见非致命 `setupapi`（`Unsupported style(s) 0x10`）、`ShellExecuteEx`（`找不到文件`）与 `MESA-EGL` 渲染节点/DRI3 警告日志，均不影响初始化完成后打开 `winecfg` 与运行 Windows 程序。
+
 <details>
 <summary>旧 Ubuntu 双架构包的构建方式与修复历史</summary>
 

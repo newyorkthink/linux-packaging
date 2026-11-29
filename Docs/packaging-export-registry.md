@@ -87,7 +87,6 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `ST_THEME_CURSOR` | 构建 st 时写入的默认光标颜色。 | st |
 | `ST_THEME_REVERSE_CURSOR` | 构建 st 时写入的默认反向光标颜色。 | st |
 | `ST_THEME_ALPHA` | 构建 st 时写入的默认透明度。 | st |
-| `WINE_VERSION` | 把 WineHQ 包版本里的 ~rc 转成上游 tag 用的 -rc。 | wine |
 | `WINPODX_BUNDLE_DIR` | 指向 WinPodX AppDir 内的打包资源目录，写入生成的 AppRun。 | winpodx/patches/patch_appdir.py |
 | `WEBKIT2GTK_DIR` | WebKitGTK 库目录，构建时用来找到要打进包的文件。 | keyviz、grok-app |
 | `PYTHONPATH` | Python 模块搜索路径。 | .github |

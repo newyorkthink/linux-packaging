@@ -190,3 +190,19 @@ FDM 的 `libdownloads*.so*` 下载模块属于按需加载运行库，不保证�
 - 构建时从本次实际安装的 AUR `freedownloadmanager` 包读取版本，去掉 Arch epoch 与 pkgrel 后写入 `dist/version.txt`。
 - workflow 使用 `SOFTWARE_KEY=freedownloadmanager` 接入统一 `software_versions.json`。
 - 本次不改动当前稳定的下载模块、Qt6、翻译资源、网络状态、输入法或运行目录结构。
+
+## 实机验证
+
+### 2026-11-29：用户实机验证通过
+
+用户已确认 Free Download Manager `6.36.0.7128` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 主界面与中文显示 | 从终端正常启动，中文主界面与状态栏显示正常。 |
+| 中文输入 | 主界面搜索栏内 Fcitx5 中文输入及候选词栏工作正常。 |
+| 网络识别与直链下载 | 添加并解析 `QQ_9.9.37_261103_x64_01.exe` 下载任务后以 `6.34 MB/s` 正常下载（`libdownloadswww.so` 按需下载模块链路生效）。 |
+
+#### 运行观察
+
+- 终端输出一条常规 `qml: adding request id: 19` 任务记录日志，属正常前端交互日志，不影响下载与界面操作。

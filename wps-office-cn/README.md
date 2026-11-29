@@ -160,3 +160,19 @@ Actions Run `35980290938` 在 `cp` 退出：`AppDir/opt/kingsoft/wps-office/offi
 - 将 WPS Office CN 登记为[专用打包流程](../Docs/packaging-classification.md#专用打包流程)。沿用 `44ea0d4` 实机基线中的 `office6` 布局、XKB 库、四个启动器、符号字体及中文语言设置。各项处理见[模板差异](./docs/template-deviations.md)。
 - 用公共入口读取已安装的 WPS 版本，整理构建注释和调用格式，去掉重复的 `desktop-file-utils`。工作目录使用 `work`。
 - 保留原有 20 秒图形启动检查。成品路径和隔离目录均使用绝对路径，日志写入 `work/gui-smoke/smoke.log`。
+
+## 实机验证
+
+### 2026-11-29：用户实机验证通过
+
+用户已确认 WPS Office CN `12.1.2.29183` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 启动与中文界面 | 从终端启动 `wps` 正常打开简体中文主界面（首页、最近文件、云文档与本地目录显示正常），未再出现缺失符号字体提示。 |
+| 主界面中文输入 | 顶部搜索框内 Fcitx5 中文输入及候选词栏工作正常。 |
+| 文档编辑与中文输入 | 打开 `.docx` 文档进入文字编辑界面正常，正文内 Fcitx5 中文输入与候选框正常上屏并稳定运行至手动关闭。 |
+
+#### 运行观察
+
+- 终端运行日志中的 `KPaintEnv` 内置 `1.3.json` 解析提示、`UNICODEMAP_JP is cp932`、`QObject::connect` / `QMutex` 警告与 `IBUS-WARNING` 均属 WPS 自编译 Kso Qt 原生非致命日志，不影响界面显示、中文输入与文档编辑。
