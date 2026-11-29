@@ -68,6 +68,7 @@ on:
           - keepassxc/build_keepassxc.sh
           - keyviz/build_keyviz.sh
           - kitty/build_kitty.sh
+          - macchanger/build_macchanger.sh
           - mailmaster/build_mailmaster.sh
           - mediainfo/build_mediainfo_linuxdeploy.sh
           - mission-center/build_mission-center.sh
@@ -884,6 +885,56 @@ jobs:
           version_file: 'joplin/dist/version.txt'
           asset_name: 'joplin.AppImage'
           artifact_dir: 'joplin/dist'
+          github_token: ${{ github.token }}
+
+
+  build_macchanger:
+    name: Build macchanger
+    needs: plan
+    if: fromJSON(needs.plan.outputs.builds).macchanger == 'true'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: build-appimage-macchanger.AppImage
+      queue: max
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build macchanger AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: macchanger
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ./build_macchanger.sh
+
+      - name: Upload software version metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: software-version-macchanger
+          path: macchanger/dist/version.txt
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Publish to Latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" macchanger/dist/macchanger.AppImage
+
+      - name: Publish software version immediately
+        uses: ./.github/actions/publish-software-versions
+        with:
+          software_key: 'macchanger'
+          version_file: 'macchanger/dist/version.txt'
+          asset_name: 'macchanger.AppImage'
+          artifact_dir: 'macchanger/dist'
           github_token: ${{ github.token }}
 
 

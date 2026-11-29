@@ -556,6 +556,17 @@
       "software_key": "workbuddy"
     },
     {
+      "key": "macchanger",
+      "kind": "special",
+      "name": "macchanger",
+      "script": "macchanger/build_macchanger.sh",
+      "dir": "macchanger",
+      "artifact_dir": "macchanger/dist",
+      "release_name": "macchanger.AppImage",
+      "software_key": "macchanger",
+      "run_from_root": "false"
+    },
+    {
       "key": "mailmaster",
       "kind": "standard",
       "name": "MailMaster",
