@@ -44,6 +44,10 @@ obs-studio/build_obs-studio.sh
 
 ## 变更记录
 
+### 2026-11-29：并入标准 Arch 构建矩阵
+
+- 此前用于清理 Release 旧名称 `OBS-Studio.AppImage` 的任务已完成，移除 `.github/workflows/build.yml` 中的独立 `build_obs_studio` Job，改由 `build_standard` 标准 Arch 构建矩阵统一调度并复用 `.github/actions/build-anylinux`（含 `pacman` 重试、认证安装 `yay` 与统一 Release 发布）。不修改 `obs-studio/build_obs-studio.sh` 及运行逻辑。
+
 ### 2026-10-30：复用官方收集命令并修正标准阶段
 
 - 原有问题：版本读取仍位于最终封装之后，使用旧的直接读取入口；收集命令前有重复注释，模板差异文档还把旧版本位置和两行保存写法记为专属处理。

@@ -887,84 +887,6 @@ jobs:
           github_token: ${{ github.token }}
 
 
-  build_keyviz:
-    name: Build Keyviz
-    needs: plan
-    if: fromJSON(needs.plan.outputs.builds).keyviz == 'true'
-    concurrency:
-      group: build-appimage-keyviz.AppImage
-      queue: max
-    runs-on: ubuntu-latest
-    container: ghcr.io/pkgforge-dev/archlinux:latest
-    permissions:
-      contents: write
-      packages: read
-
-    steps:
-      - *arch_git_install
-
-      - name: Checkout Code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Preparing anylinux Container
-        uses: pkgforge-dev/anylinux-setup-action@0964f2258d6c93d1391359978dde081fd8b3c6af # v2
-
-      - name: Setup Yay for Root execution
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          useradd -m -G wheel builduser || true
-          echo "builduser ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
-          for attempt in 1 2 3; do
-            rm -rf /tmp/yay-bin
-            su - builduser -c "git -c http.version=HTTP/1.1 clone --depth=1 https://aur.archlinux.org/yay-bin.git /tmp/yay-bin" && break
-            sleep 5
-          done
-          test -f /tmp/yay-bin/PKGBUILD
-          su - builduser -c "cd /tmp/yay-bin && makepkg -si --noconfirm"
-          printf '%s\n' '#!/bin/bash' 'sudo -HE -u builduser /usr/bin/yay "$@"' > /usr/local/bin/yay
-          chmod +x /usr/local/bin/yay
-
-      - name: 静态检查并构建 Keyviz AppImage
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          bash -n keyviz/build_keyviz.sh
-          bash keyviz/build_keyviz.sh
-          test -s keyviz/dist/keyviz.AppImage
-
-      - name: Upload software version metadata
-        uses: actions/upload-artifact@v4
-        with:
-          name: software-version-keyviz
-          path: keyviz/dist/version.txt
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Publish to Latest Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          gh release upload latest keyviz/dist/keyviz.AppImage \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
-
-      - name: Publish software version immediately
-        uses: ./.github/actions/publish-software-versions
-        with:
-          software_key: 'keyviz'
-          version_file: 'keyviz/dist/version.txt'
-          asset_name: 'keyviz.AppImage'
-          artifact_dir: 'keyviz/dist'
-          github_token: ${{ github.token }}
-
-
   build_mediainfo:
     name: Build MediaInfo
     needs: plan
@@ -1078,81 +1000,6 @@ jobs:
           version_file: 'poppler-utils/dist/version.txt'
           asset_name: 'poppler-utils.AppImage'
           artifact_dir: 'poppler-utils/dist'
-          github_token: ${{ github.token }}
-
-
-  build_obs_studio:
-    name: Build OBS Studio
-    needs: plan
-    if: fromJSON(needs.plan.outputs.builds).obs_studio == 'true'
-    concurrency:
-      group: build-appimage-obs-studio.AppImage
-      queue: max
-    runs-on: ubuntu-latest
-    container: ghcr.io/pkgforge-dev/archlinux:latest
-    permissions:
-      contents: write
-      packages: read
-    steps:
-      - *arch_git_install
-      - name: Checkout Code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Preparing AnyLinux Container
-        uses: pkgforge-dev/anylinux-setup-action@0964f2258d6c93d1391359978dde081fd8b3c6af
-      - name: Setup Yay for Root execution
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          useradd -m -G wheel builduser || true
-          echo 'builduser ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers
-          for attempt in 1 2 3; do
-            rm -rf /tmp/yay-bin
-            if su - builduser -c "git -c http.version=HTTP/1.1 clone --depth=1 https://aur.archlinux.org/yay-bin.git /tmp/yay-bin"; then
-              break
-            fi
-            if [[ "$attempt" -eq 3 ]]; then
-              echo '无法克隆 yay-bin。' >&2
-              exit 1
-            fi
-            sleep 5
-          done
-          test -f /tmp/yay-bin/PKGBUILD
-          su - builduser -c "cd /tmp/yay-bin && makepkg -si --noconfirm"
-          printf '%s\n' '#!/bin/bash' 'sudo -HE -u builduser /usr/bin/yay "$@"' > /usr/local/bin/yay
-          chmod +x /usr/local/bin/yay
-      - name: Build and Verify OBS Studio AppImage
-        working-directory: obs-studio
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          chmod +x build_obs-studio.sh
-          ./build_obs-studio.sh 2>&1 | tee build_obs-studio.log
-      - name: Upload software version metadata
-        uses: actions/upload-artifact@v4
-        with:
-          name: software-version-obs-studio
-          path: obs-studio/dist/version.txt
-          if-no-files-found: error
-          retention-days: 1
-      - name: Publish to Latest Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          git config --global --add safe.directory '*'
-          gh release delete-asset latest OBS-Studio.AppImage --repo "$GITHUB_REPOSITORY" --yes >/dev/null 2>&1 || true
-          gh release upload latest obs-studio/dist/obs-studio.AppImage --repo "$GITHUB_REPOSITORY" --clobber
-
-      - name: Publish software version immediately
-        uses: ./.github/actions/publish-software-versions
-        with:
-          software_key: 'obs-studio'
-          version_file: 'obs-studio/dist/version.txt'
-          asset_name: 'obs-studio.AppImage'
-          artifact_dir: 'obs-studio/dist'
           github_token: ${{ github.token }}
 
 
@@ -1555,35 +1402,17 @@ jobs:
 
       - name: Preparing AnyLinux Container
         uses: pkgforge-dev/anylinux-setup-action@8872fabe63f9a00b35e25b2f46da62a05afc9a7d # v1
-      - name: Setup Yay for Root execution
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          useradd -m -G wheel builduser || true
-          echo 'builduser ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers
-          for attempt in 1 2 3; do
-            rm -rf /tmp/yay-bin
-            if su - builduser -c "git -c http.version=HTTP/1.1 clone --depth=1 https://aur.archlinux.org/yay-bin.git /tmp/yay-bin"; then
-              break
-            fi
-            if [[ "$attempt" -eq 3 ]]; then
-              echo '无法克隆 yay-bin。' >&2
-              exit 1
-            fi
-            sleep 5
-          done
-          test -f /tmp/yay-bin/PKGBUILD
-          su - builduser -c "cd /tmp/yay-bin && makepkg -si --noconfirm"
-          printf '%s\n' '#!/bin/bash' 'sudo -HE -u builduser /usr/bin/yay "$@"' > /usr/local/bin/yay
-          chmod +x /usr/local/bin/yay
-
+        env:
+          BASH_ENV: ./Common/arch/retry_setup_pacman.sh
       - name: Build WorkBuddy AppImage
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          chmod +x workbuddy/build_workbuddy.sh
-          cd workbuddy
-          ./build_workbuddy.sh
+        uses: ./.github/actions/build-anylinux
+        with:
+          build_script: 'workbuddy/build_workbuddy.sh'
+          artifact_dir: 'workbuddy/dist'
+          release_name: 'workbuddy.AppImage'
+          run_from_root: 'false'
+          github_token: '${{ github.token }}'
+          publish: 'false'
 
       - name: Smoke test under Xvfb
         shell: bash
@@ -1639,10 +1468,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           test -s workbuddy/dist/workbuddy.AppImage
-          gh release view latest --repo "$GITHUB_REPOSITORY" >/dev/null
-          gh release upload latest workbuddy/dist/workbuddy.AppImage \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" workbuddy/dist/workbuddy.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions

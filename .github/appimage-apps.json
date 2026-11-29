@@ -406,12 +406,14 @@
     },
     {
       "key": "obs_studio",
-      "kind": "special",
+      "kind": "standard",
       "name": "OBS Studio",
       "script": "obs-studio/build_obs-studio.sh",
       "dir": "obs-studio",
+      "artifact_dir": "obs-studio/dist",
       "release_name": "obs-studio.AppImage",
-      "software_key": "obs-studio"
+      "software_key": "obs-studio",
+      "run_from_root": "false"
     },
     {
       "key": "dingtalk",
@@ -464,12 +466,14 @@
     },
     {
       "key": "keyviz",
-      "kind": "special",
+      "kind": "standard",
       "name": "Keyviz",
       "script": "keyviz/build_keyviz.sh",
       "dir": "keyviz",
+      "artifact_dir": "keyviz/dist",
       "release_name": "keyviz.AppImage",
-      "software_key": "keyviz"
+      "software_key": "keyviz",
+      "run_from_root": "false"
     },
     {
       "key": "remmina",

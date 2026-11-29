@@ -15,7 +15,7 @@
 | 工作目录 | 先定位 `SCRIPT_DIR` 并切换到应用目录，清理 `dist`、`platform-tools`、`bin.zip` 和 `AppDir/etc` | 清理范围限于该应用构建目录；保留既有图标、许可证和 `AppDir/bin` 中的 PATH hook。不会删除整个 `AppDir`。 |
 | 保留 hook | 从 `AppDir/bin` 删除旧内容，但排除 `make-symlinks-in-path.hook` | 该文件是打包前已有的独立脚本，由上游原样复制；不保留旧的 `adb`、`fastboot` 二进制。 |
 | 精简环境 | 使用 Actions 容器内的 `get-debloated-pkgs --add-common --prefer-nano ! mesa ! vulkan` | 沿用上游及本仓库此前成功构建的命令，排除 Mesa、Vulkan；不是要在用户系统中额外安装软件包。 |
-| 依赖恢复 | 精简后执行原有 `yay -S --noconfirm` 最小基础包命令 | 早期 Actions 已出现 `unzip`、`patchelf` 缺失；顺序必须是先精简、再恢复。 |
+| 依赖恢复 | 精简后通过 `Common/arch/install_packages.sh --reinstall` 恢复最小基础包 | 早期 Actions 已出现 `unzip`、`patchelf` 缺失；顺序必须是先精简、再恢复。 |
 | 官方资源 | 公共下载入口取得最新 Google Linux ZIP，公共归档入口解压，之后移动 `platform-tools/*` 到 `AppDir/bin` | 保留完整命令行工具，区别于直接收集系统 `/usr/bin/adb`；不通过系统安装的 `android-tools` 包替换官方 ZIP。 |
 | 图标与入口 | 保留 `AppDir/.DirIcon`、`AppDir/android-tools.png`；使用 `APPNAME=android-tools`、`MAIN_BIN=adb`、`DESKTOP=DUMMY` | 命令行 AppImage 仍有图标；由 quick-sharun 生成隐藏的 dummy desktop，主程序选择 `adb`。 |
 | 更新信息 | 保留当前 `UPINFO`，指向本仓库 `latest` 的固定 zsync 文件名 | 仅保留既有更新元数据；没有启用自动更新 hook。 |

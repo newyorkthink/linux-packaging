@@ -26,7 +26,7 @@
 
 1. 在 GitHub Actions 的 pkgforge Arch Linux 构建容器内，通过 `Common/arch/install_packages.sh --base` 安装统一基础包。
 2. 使用 `get-debloated-pkgs --add-common --prefer-nano ! mesa ! vulkan` 精简构建环境，排除 Mesa 和 Vulkan。
-3. 在精简之后执行原有的 `yay -S --noconfirm` 基础依赖恢复命令，确保 `unzip`、`patchelf` 等仍可使用；保留已验证的先精简、再恢复顺序。
+3. 在精简之后通过 `Common/arch/install_packages.sh --reinstall` 重新安装基础依赖，确保 `unzip`、`patchelf` 等仍可使用；保留已验证的先精简、再恢复顺序。
 4. 通过 `Common/download/download_file.sh` 下载 Google 官方最新 `platform-tools-latest-linux.zip`。
 5. 通过 `Common/archive/extract_archive.sh` 解压官方 ZIP，再将平台工具移动到 `AppDir/bin`，保留原有图标与 PATH hook。
 6. 使用原有 `awk` 从 `source.properties` 的 `Pkg.Revision` 动态读取版本，不锁定版本号。

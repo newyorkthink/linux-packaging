@@ -55,6 +55,6 @@ tauri-plugin-store (v2.5.1) : @tauri-apps/plugin-store (v2.4.1)
 
 ## 工作流说明
 
-`.github/workflows/build.yml` 中的独立 `build_keyviz` Job 继续保留已验证的 `anylinux-setup-action` v2 环境，脚本与产物路径统一为 `keyviz/` 与 `keyviz/dist/`，并在构建步骤显式传入 `GITHUB_TOKEN` 供公共 GitHub API 入口认证。
+`keyviz` 已接入 `.github/workflows/build.yml` 的 `build_standard` 标准 Arch 构建矩阵，与同类应用共用 `anylinux-setup-action` 容器初始化、`.github/actions/build-anylinux`（含认证安装 `yay`、重试包装、`quick-sharun` `.DirIcon` 按需压缩与 `publish_release_asset.sh` 发布），脚本与产物路径保持 `keyviz/` 与 `keyviz/dist/`，并通过共用构建步骤传入 `GITHUB_TOKEN` 与 `GH_TOKEN` 供公共 GitHub API 入口认证。
 
 实机运行结果见 [实机验证](../README.md#实机验证)。

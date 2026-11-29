@@ -24,9 +24,7 @@ get-debloated-pkgs --add-common --prefer-nano ! mesa ! vulkan
 # 本程序专属处理：精简后重新安装 quick-sharun 所需的基础包。
 # 必须放在 get-debloated-pkgs 之后：该步骤会卸掉 unzip / patchelf，
 # Actions 已分别报过 `unzip: command not found` 和 `Missing dependency 'patchelf'`。
-yay -S --noconfirm base-devel git wget curl jq binutils patchelf file coreutils findutils \
-  grep sed gawk tar gzip xz unzip rsync util-linux appstream-glib \
-  desktop-file-utils zsync ca-certificates
+"$SCRIPT_DIR/../Common/arch/install_packages.sh" --reinstall base-devel git wget curl jq binutils patchelf file coreutils findutils grep sed gawk tar gzip xz unzip rsync util-linux appstream-glib desktop-file-utils zsync ca-certificates
 
 # 本程序专属处理：下载 Google 官方最新 Linux Platform Tools。
 "$SCRIPT_DIR/../Common/download/download_file.sh" "https://dl.google.com/android/repository/platform-tools-latest-linux.zip" bin.zip

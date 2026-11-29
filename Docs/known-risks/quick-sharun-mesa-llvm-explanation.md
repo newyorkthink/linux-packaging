@@ -71,3 +71,9 @@ Discord 的当前脚本在 quick-sharun 之后执行 `find "$APPDIR/lib" ... -de
 
 当前选择是默认保留这行红色警告，成品也保留扫描收进的这三项。不能再按上文声称 Discord 成品没有它们。新成品仍需解包核对。
 
+## 2026-11-10 至 2026-11-29：采用官方开关放行并完成结项
+
+- 2026-11-08 上游 `pkgforge-dev/Anylinux-AppImages`（提交 `c667d37`）将 `libgallium` 链接 `libLLVM.so` 检查从警告改为错误退出，同时提供了放行环境变量 `I_WANT_FAT_APPIMAGE=1`。
+- 2026-11-10 本仓库在 [AppImage 统一工作流](../../.github/workflows/build.yml) 顶层启用 `I_WANT_FAT_APPIMAGE: '1'`，保留现有图形驱动与 `libLLVM` 依赖，不再精简或剔除 Mesa/LLVM；后续全量 `Build AppImages` 构建（如每日构建 Run `46238192944`）持续通过，已发布实机产物中也实核保留对应 `libgallium` / `libLLVM` 库并正常启动运行。
+- 原先在 `Docs/pending/quick-sharun-mesa-llvm.md` 跟踪的验证事项已完成结项移除，上述兼容性权衡继续保留在本页说明中。
+

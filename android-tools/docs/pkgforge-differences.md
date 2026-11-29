@@ -13,7 +13,7 @@
 
 | 处理 | 决定 | 对应代码 | 当前依据、用途与影响 |
 | --- | --- | --- | --- |
-| 构建容器与精简 | 采用精简命令，保留本仓库的依赖恢复 | `get-debloated-pkgs --add-common --prefer-nano ! mesa ! vulkan`；其后原样执行本仓库既有 `yay -S --noconfirm ...` 命令 | 上游仅将该阶段标为精简包安装，未说明排除 Mesa、Vulkan 的逐项原因。本仓库旧版采用该命令；历史记录证明精简后必须恢复 `unzip`、`patchelf` 等工具。此处仅影响 Actions 构建容器。 |
+| 构建容器与精简 | 采用精简命令，改由公共入口恢复依赖 | `get-debloated-pkgs --add-common --prefer-nano ! mesa ! vulkan`；其后通过 `Common/arch/install_packages.sh --reinstall` 恢复本仓库既有的基础工具包清单 | 上游仅将该阶段标为精简包安装，未说明排除 Mesa、Vulkan 的逐项原因。本仓库旧版保留该工具列表；历史记录证明精简后必须恢复 `unzip`、`patchelf` 等工具。此处仅影响 Actions 构建容器。 |
 | 软件来源与解压 | 采用官方 ZIP，改用本仓库公共下载和解压入口 | `Common/download/download_file.sh`、`Common/archive/extract_archive.sh`；原 ZIP 地址见下 | 保留 Google 最新 Linux Platform Tools 来源及完整文件，不再在应用脚本中重复实现 `wget`、`unzip`。没有固定版本号。 |
 | 目录与图标 | 保留上游独立文件，调整清理范围以免删除它们 | `AppDir/.DirIcon`、`AppDir/android-tools.png`、`AppDir/bin/make-symlinks-in-path.hook` | `.DirIcon` 用于 AppImage 图标；PNG 是同一图标资源；PATH hook 支持将 `adb`、`fastboot` 等命令链接到一个 AppImage。清理时只保留已确认的 hook。 |
 | 主入口与收集 | 沿用上游入口及收集方式 | `export MAIN_BIN=adb`、`export DESKTOP=DUMMY`、`quick-sharun ./AppDir/bin/*`、`quick-sharun --make-appimage` | 主程序是 `adb`；上游以 dummy desktop 处理无图形界面的命令行程序，并收集整个已准备的工具集合。 |

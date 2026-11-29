@@ -18,7 +18,7 @@
 | PATH hook | `AppDir/bin/make-symlinks-in-path.hook` | 上游独立文件原样保留；显式 `--make-symlinks` 时建立 `adb`、`fastboot` 等名称到 AppImage 的符号链接。 |
 | 上游许可证文件 | `LICENSE` | 原样保留 pkgforge-dev 打包仓库的 GPL-3.0 文本；不能据此认定 Google 官方平台工具采用 GPL-3.0。 |
 | 构建环境精简 | `get-debloated-pkgs --add-common --prefer-nano ! mesa ! vulkan` | 由 GitHub Actions 使用的 pkgforge Arch Linux 构建工具链提供；`mesa`、`vulkan` 是排除项。 |
-| 精简后基础包 | 原有 `yay -S --noconfirm` 依赖恢复命令 | 历史日志已经出现 `unzip` 和 `patchelf` 缺失；原命令和执行顺序继续保留。 |
+| 精简后基础包 | 沿用既有基础工具包列表，通过 `Common/arch/install_packages.sh --reinstall` 重新安装 | 历史日志已经出现 `unzip` 和 `patchelf` 缺失；原包列表和执行顺序继续保留。 |
 | 版本来源 | `AppDir/bin/source.properties` 的 `Pkg.Revision` | `awk` 动态读取实际下载的版本；缺失或解析为空时退出，不写死平台工具版本。 |
 | udev 自动安装 | 不设置 `ADD_HOOKS` | 原有自动安装触发过启动弹窗；历史已验证去除后可正常调用 adb，具体见 README 修复记录。 |
 

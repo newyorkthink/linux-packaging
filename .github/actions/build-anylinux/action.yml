@@ -19,6 +19,10 @@ inputs:
   github_token:
     description: GitHub token used to publish the Release asset.
     required: true
+  publish:
+    description: Whether to publish the built AppImage to the latest Release.
+    required: false
+    default: 'true'
 
 runs:
   using: composite
@@ -266,10 +270,12 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github_token }}
+        GITHUB_TOKEN: ${{ inputs.github_token }}
         BUILD_SCRIPT: ${{ inputs.build_script }}
         ARTIFACT_DIR: ${{ inputs.artifact_dir }}
         RELEASE_NAME: ${{ inputs.release_name }}
         RUN_FROM_ROOT: ${{ inputs.run_from_root }}
+        PUBLISH_ASSET: ${{ inputs.publish }}
       run: |
         set -euo pipefail
         chmod +x "$BUILD_SCRIPT"
@@ -293,6 +299,10 @@ runs:
           echo "期望 $ARTIFACT_DIR 中恰好有 1 个 AppImage，实际为 ${#ARTIFACTS[@]}。" >&2
           printf '%s\n' "${ARTIFACTS[@]:-}"
           exit 1
+        fi
+
+        if [[ "$PUBLISH_ASSET" != 'true' ]]; then
+          exit 0
         fi
 
         if [[ -s "$ARTIFACT_DIR/release-name.txt" ]]; then
