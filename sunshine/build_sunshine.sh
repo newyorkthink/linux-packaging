@@ -1,66 +1,48 @@
 #!/usr/bin/env bash
-set -e
 
+# 命令失败、用了没定义的变量，或管道里任一命令失败，就退出。
+set -Eeuo pipefail
+
+# 切到脚本所在目录，后面的 AppDir 和 dist 都写在这里。
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
 
-# 安装统一的 Arch AppImage 基础包
+# 打包工具。GTK、输入法不要塞进这一行。
 "$SCRIPT_DIR/../Common/arch/install_packages.sh" --base
+# 本程序专属处理：安装运行依赖及音视频硬件加速包。
+"$SCRIPT_DIR/../Common/arch/install_packages.sh" xorg-server xorg-server-common libayatana-appindicator libcap libevdev libmfx intel-media-sdk libnotify pipewire libpulse libva libx11 libxcb libxfixes libxrandr libxtst miniupnpc numactl opus systemd vulkan-icd-loader libva-mesa-driver xorg-server-xvfb fauxput-bin icu76 intel-media-driver libva-intel-driver xdg-desktop-portal-wlr alsa-lib alsa-plugins alsa-utils libpipewire cuda xcb-util-wm gvfs librsvg
 
-rm -rf AppDir || true
+# 清掉上次的打包目录。
+"$SCRIPT_DIR/../Common/build/prepare_x86_64_workspace.sh" "$SCRIPT_DIR" --skip-create AppDir dist work
 
-# 基础必备打包工具和依赖
-yay -S --noconfirm gcc base-devel wget binutils patchelf coreutils appstream-glib desktop-file-utils util-linux zsync xorg-server xorg-server-common
+# 本程序专属处理：从归档 Release 下载并校验固定版本官方 Arch 包。
+"$SCRIPT_DIR/../Common/github/download_tagged_release_asset.sh" --sha256 2d7be01ffde6fb346c86f102edb5158b513db5f194c0481cd5e782cadafd9c3c newyorkthink/linux-packaging original-package-archive sunshine-2025.924.154138.pkg.tar.zst work/sunshine-2025.924.154138.pkg.tar.zst
 
-# 固定使用 Sunshine 官方 GitHub Release v2025.924.154138 的 Arch Linux 包
-SUNSHINE_PINNED_VERSION="2025.924.154138"
-SUNSHINE_PACKAGE="sunshine.pkg.tar.zst"
-SUNSHINE_PACKAGE_URL="https://github.com/LizardByte/Sunshine/releases/download/v${SUNSHINE_PINNED_VERSION}/${SUNSHINE_PACKAGE}"
-SUNSHINE_PACKAGE_SHA256="2d7be01ffde6fb346c86f102edb5158b513db5f194c0481cd5e782cadafd9c3c"
-wget --tries=3 --timeout=30 -O "$SUNSHINE_PACKAGE" "$SUNSHINE_PACKAGE_URL"
-printf '%s  %s\n' "$SUNSHINE_PACKAGE_SHA256" "$SUNSHINE_PACKAGE" | sha256sum -c -
+# 本程序专属处理：校验包元数据并安装固定的本地 Arch 包。
+"$SCRIPT_DIR/../Common/arch/install_packages.sh" --local-package work/sunshine-2025.924.154138.pkg.tar.zst 2d7be01ffde6fb346c86f102edb5158b513db5f194c0481cd5e782cadafd9c3c sunshine x86_64 2025.924.154138 >/dev/null
 
-# 安装 Sunshine 所有必需和可选依赖，加上音视频处理和硬件加速的补充包
-yay -S --noconfirm \
-  avahi curl libayatana-appindicator libcap libdrm libevdev libmfx \
-  intel-media-sdk libnotify pipewire libpulse libva libx11 \
-  libxcb libxfixes libxrandr libxtst miniupnpc numactl openssl opus \
-  systemd vulkan-icd-loader which \
-  libva-mesa-driver xorg-server-xvfb \
-  fauxput-bin icu76 \
-  intel-media-driver libva-intel-driver xdg-desktop-portal xdg-desktop-portal-wlr \
-  ibus alsa-lib alsa-plugins alsa-utils libpipewire cuda xcb-util-wm gvfs librsvg
 
-# 安装已固定并完成 SHA-256 校验的 Sunshine 官方包
-pacman -U --noconfirm "$SUNSHINE_PACKAGE"
-
-SUNSHINE_PACKAGE_VERSION="$(pacman -Q sunshine | awk '{print $2}')"
-SUNSHINE_VERSION="${SUNSHINE_PACKAGE_VERSION#*:}"
-SUNSHINE_VERSION="${SUNSHINE_VERSION%-*}"
-if [ -z "$SUNSHINE_VERSION" ]; then
-  echo "Error: failed to determine Sunshine version." >&2
-  exit 1
-fi
-if [ "$SUNSHINE_VERSION" != "$SUNSHINE_PINNED_VERSION" ]; then
-  echo "Error: installed Sunshine version '$SUNSHINE_VERSION' does not match pinned version '$SUNSHINE_PINNED_VERSION'." >&2
-  exit 1
-fi
-
-ARCH="$(uname -m)"
-export ARCH
-
-export ICON=/usr/share/icons/hicolor/scalable/apps/sunshine.svg
-export DESKTOP=/usr/share/applications/dev.lizardbyte.app.Sunshine.desktop
-export OUTPATH=./dist
+# 把当前机器架构传给 quick-sharun。
+export ARCH="$(uname -m)"
+# 包里的真实程序名。
+export MAIN_BIN=sunshine
+# 使用系统里装好的图标。
+export ICON="/usr/share/icons/hicolor/scalable/apps/sunshine.svg"
+# 使用系统里装好的桌面入口文件。
+export DESKTOP="/usr/share/applications/dev.lizardbyte.app.Sunshine.desktop"
+# 把 AppImage 写到脚本目录下的 dist。
+export OUTPATH="$SCRIPT_DIR/dist"
+# 固定最终 AppImage 的文件名。
 export OUTNAME="sunshine.AppImage"
 
-export MAIN_BIN=sunshine
-quick-sharun \
-  /usr/bin/sunshine
+# 读取本次打包使用的版本。
+VERSION="$("$SCRIPT_DIR/../Common/build/read_app_version.sh" pacman "sunshine")"
 
-# 根据需要可以在这里处理额外的 hooks 或复制必要的动态库等
-# 例如修复可能导致冲突的库，或设置某些环境变量
+# 收集程序及其运行依赖。
+quick-sharun /usr/bin/sunshine
 
+# 把 AppDir 打成 AppImage。
 quick-sharun --make-appimage
 
-# 构建成功后输出统一的软件版本元数据。
-printf '%s\n' "$SUNSHINE_VERSION" > ./dist/version.txt
+# 打包成功后用公共脚本记下版本。
+"$SCRIPT_DIR/../Common/build/save_appimage_version.sh" "dist/sunshine.AppImage" "$VERSION" dist/version.txt

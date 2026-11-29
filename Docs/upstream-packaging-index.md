@@ -35,6 +35,8 @@ Mission Center 条目于 2026-11-28 按 `mission-center`、`missioncenter` 单�
 
 Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgforge-dev 仓库，两列继续留空；上游官方 x86_64 AppImage 同步流程见该行 README。
 
+2026-11-29 在 `pkgforge-dev` 检索 `sunshine`，未找到对应打包仓库，仓库和构建代码两列继续留空。固定归档包的专用流程见该行的模板差异说明。
+
 | 本仓库项目 | 上游打包仓库 | 上游构建代码 | 本仓库说明 |
 | --- | --- | --- | --- |
 | [adspower-global](../adspower-global/build_adspower-global.sh) |  |  | [README](../adspower-global/README.md) |
@@ -104,7 +106,7 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 | [st](../st/build_st.sh) | [st-AppImage](https://github.com/pkgforge-dev/st-AppImage) | [依赖](https://github.com/pkgforge-dev/st-AppImage/blob/e994638f6786bfdee6d147d6e0e9a476a3ce2119/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/st-AppImage/blob/e994638f6786bfdee6d147d6e0e9a476a3ce2119/make-appimage.sh) · [workflow](https://github.com/pkgforge-dev/st-AppImage/blob/e994638f6786bfdee6d147d6e0e9a476a3ce2119/.github/workflows/appimage.yml) | [README](../st/README.md) |
 | [stacer](../stacer/build_stacer.sh) |  |  | [模板差异](../stacer/docs/template-deviations.md) · [README](../stacer/README.md) |
 | [stacher](../stacher/build_stacher.sh) |  |  | [README](../stacher/README.md) |
-| [sunshine](../sunshine/build_sunshine.sh) |  |  | [README](../sunshine/README.md) |
+| [sunshine](../sunshine/build_sunshine.sh) |  |  | [模板差异](../sunshine/docs/template-deviations.md) · [README](../sunshine/README.md) |
 | [tencent-docs](../tencent-docs/build_tencent-docs.sh) |  |  | [模板差异](../tencent-docs/docs/template-deviations.md) · [固定配置](../tencent-docs/docs/hardcoded.md) · [README](../tencent-docs/README.md) |
 | [tradingview](../tradingview/build_tradingview.sh) |  |  | [模板差异](../tradingview/docs/template-deviations.md) · [固定参数](../tradingview/docs/hardcoded.md) · [README](../tradingview/README.md) |
 | [trae](../trae/build_trae.sh) |  |  |  |

@@ -228,6 +228,7 @@ OBS Studio 原样采用 pkgforge-dev 的程序与运行资源收集命令，以�
 | KDE Suite | [build_kde_suite.sh](../kde-suite/build_kde_suite.sh) | 多款 KDE 程序共享一个 AppImage 的挂载及 Qt 6 和 KF6 运行组件，最终封装前按套件结构分阶段部署应用和辅助工具。 | [KDE Suite README](../kde-suite/README.md) |
 | KeePass | [build_keepass.sh](../keepass/build_keepass.sh) | KeePass 采用 Mono、分层安装的 GTK2 依赖及构建期 PLGX 预编译，扫描前后分别部署专属插件与 AppDir 运行环境。 | [模板差异](../keepass/docs/template-deviations.md) · [固定配置](../keepass/docs/hardcoded.md) · [稳定基线](../keepass/KEEPASS_STABLE.md) |
 | QQ | [build_qq.sh](../qq/build_qq.sh) | 校验后原样同步腾讯官方 x86_64 AppImage。现有打包模板面向重新封装，QQ 采用已通过实机验证的原包同步流程。 | [打包方式](../qq/README.md#打包方式) · [修复与实机记录](../qq/README.md#修复记录) |
+| Sunshine | [build_sunshine.sh](../sunshine/build_sunshine.sh) | 为兼容现有 NVIDIA 驱动，固定从 `original-package-archive` 下载官方 Arch 包 `2025.924.154138`，校验后用 `--local-package` 安装。`arch-native.sh` 缺少固定归档包的下载和本地安装阶段，其余构建阶段复用公共入口。 | [模板差异](../sunshine/docs/template-deviations.md) · [README](../sunshine/README.md) |
 | Webcamoid | [build_webcamoid.sh](../webcamoid/build_webcamoid.sh) | 现有流程从官方正式 Release 源码应用四个补丁，经 CMake + Ninja 安装到暂存目录，再由 quick-sharun 收集插件与运行库；不同于现有 Qt DEB / 系统入口模板，不新增标准模板。 | [当前基线与差异](../webcamoid/docs/template-deviations.md) · [实机验证](../webcamoid/README.md#实机验证) |
 
 ## 专属处理与维护入口
