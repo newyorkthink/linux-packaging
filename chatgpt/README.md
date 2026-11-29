@@ -59,6 +59,15 @@ Linux 实机连接 GitHub 时，浏览器停在 `codex://connector/oauth_callbac
 | 已运行实例接收回调 | 将 URI 作为启动参数传给 AppImage 后，正在运行的 Codex 接收并处理回调。 |
 | GitHub 真实授权 | 手动传入完整真实回调后，等待连接的横幅及“连接 GitHub”按钮消失，环境列表显示“暂无已发布的环境”。 |
 
+### 2026-11-29：用户实机验证通过
+
+用户已确认 ChatGPT `26.1120.50957` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 启动与运行 | 新构建更新后可正常启动并打开使用。 |
+| 网页协议关联边界 | 移除包内 desktop 误声明的 `http`/`https` 协议后，宿主机未再被该入口抢占外部浏览器登录链接。 |
+
 ## Codex / bubblewrap PATH 陷阱
 
 这是 ChatGPT AppImage 重打包时需要特别注意的一个坑：Codex 在 Linux 上会使用 `PATH` 中找到的第一个 `bwrap`。如果 AppImage 启动入口把自身工具目录放在系统目录前面，例如：
@@ -140,4 +149,4 @@ OpenAI 当前将 Linux 桌面版标记为预览版，并正式支持指定版本
 - **故障现象：** `quick-sharun` 启用 SquashFS 元数据 sidecar 后，宿主桌面整合工具（如 AppImageLauncher）可读取包内 `chatgpt.desktop`；因原 `MimeType` 中包含 `x-scheme-handler/http;x-scheme-handler/https;`，在宿主未匹配到默认浏览器 `.desktop` 时，系统 `mimeinfo.cache` 会把外部网页链接交由非浏览器的桌面客户端打开。
 - **修改文件：** `chatgpt/build_chatgpt.sh`、`chatgpt/README.md`、`chatgpt/docs/template-deviations.md`、`chatgpt/docs/hardcoded.md`、`chatgpt/docs/pkgforge-differences.md`。
 - **修复内容：** 将 `/usr/share/applications/chatgpt.desktop` 复制为工作目录 `chatgpt.desktop`，使用 `sed` 剥离 `MimeType` 中的 `x-scheme-handler/http` 与 `x-scheme-handler/https` 并执行 `desktop-file-validate`，保留 `x-scheme-handler/codex` 与文档 MIME，再将该副本传给 `DESKTOP`。
-- **核对状态：** 已完成清理正则测试、`bash -n` 语法检查与行号引用核对；新产物行为待下次构建更新后验证。
+- **核对状态：** 已完成清理正则测试、`bash -n` 语法检查与行号引用核对；2026-11-29 构建更新后已通过 Linux 实机确认应用正常打开且不再抢占外部登录链接，见 [实机验证](#实机验证)。

@@ -9,4 +9,4 @@ AionUi 采用 Arch Linux x86_64 和 quick-sharun。现有 [Electron DEB 模板](
 | 运行依赖 | 在同一次 quick-sharun 调用中收集应用目录、内置 AionCore 和既有的音频、NSS、GTK 输入模块。保留 GTK3、OpenGL、Vulkan、PipeWire、`STRACE_MODE=0` 和 `NO_STRIP=1`。 [构建位置](../build_aionui.sh#L58-L69) |
 | 协议回调与启动 | 通过 `Common/desktop/write_scheme_hook.sh` 在 `AppDir/bin/20-aionui-protocol.hook` 注册 `aionui://`（`CHROME_DESKTOP=AionUi.desktop`、`Exec=... %U`），`.env` 指定包内工作目录，参数 hook 沿用原便携入口的 Chromium 参数并传递用户参数。版本从同次清单记录读取，成品成功生成后由公共入口写入 `dist/version.txt`。 [版本读取](../build_aionui.sh#L63) · [协议与封装](../build_aionui.sh#L83-L105) |
 
-相关路径及参数见[固定配置](./hardcoded.md)，验收状态见[应用说明](../README.md#验证状态)。
+相关路径及参数见[固定配置](./hardcoded.md)，验收状态见[实机验证](../README.md#实机验证)。

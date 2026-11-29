@@ -46,3 +46,19 @@ Sunshine 的 Linux 版本可能随 CUDA 或 NVENC 依赖升级提高 NVIDIA 驱�
 ### 2026-09-16：接入统一软件版本元数据
 
 仅增加版本元数据，不改变现有 Sunshine 运行依赖、硬件加速或 quick-sharun 打包范围。
+
+## 实机验证
+
+### 2026-11-29：用户实机验证通过
+
+用户已确认 Sunshine `2025.924.154138` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 启动与初始化 | 客户端正常启动，加载中文语言设置，识别显示输出 `eDP-1` 并初始化 X11 截屏、`libx264` 编码器、系统托盘及 Avahi 服务。 |
+| Web 管理界面 | 通过系统托盘正常调起系统浏览器访问 `https://localhost:47990`，中文 Web 管理界面正常加载显示。 |
+| 桌面串流 | 客户端接入后正常发起桌面串流（终端提示 `Stream Started` 与系统托盘图标进入绿色串流状态）。 |
+
+#### 运行观察
+
+- 非特权环境运行时终端输出的 NVFBC/KMS 能力探测与 `CAP_SYS_ADMIN` 提示（及程序自身 `Ignore any errors mentioned above, they are not relevant.` 说明）、`libayatana-appindicator` 弃用提示、`Gdk-CRITICAL` 断言及认证前 `Web UI: [127.0.0.1] -- not authorized` 日志均不影响 Web 管理界面和桌面串流运行。

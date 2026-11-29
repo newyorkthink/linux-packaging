@@ -9,4 +9,4 @@
 | 包内路径 | `opt/AionUi`、`usr/share/applications/AionUi.desktop`、`resources/app.png`、`resources/bundled-aioncore/linux-x64/aioncore` | 保留官方应用与后端布局，从同一 DEB 取得图标和桌面入口。 [官方打包配置](https://github.com/iOfficeAI/AionUi/blob/e108b6b56b1a6eb99a00904878d0582f657b2908/packages/desktop/electron-builder.yml) · [AUR 配方](https://github.com/archlinux/aur/blob/aionui-bin/PKGBUILD) |
 | 启动与产物 | `SHARUN_WORKING_DIR=${SHARUN_DIR}/bin`、`aionui://`（`20-aionui-protocol.hook`、`AionUi.desktop`）、`--no-sandbox --disable-setuid-sandbox`、`dist/aionui.AppImage`、`dist/version.txt` | 延续原便携入口的工作目录和 Chromium 参数，启动时通过公共协议入口向用户级桌面写入 `x-scheme-handler/aionui` 回调登记（配合上游 `electron-builder` 的 `aionui://` 声明），沿用现有发布资产名与版本路径。 [构建脚本](../build_aionui.sh) · [应用清单](../../.github/appimage-apps.json) |
 
-流程差异和验收状态见[模板差异](./template-deviations.md)与[应用说明](../README.md#验证状态)。
+流程差异和验收状态见[模板差异](./template-deviations.md)与[实机验证](../README.md#实机验证)。
