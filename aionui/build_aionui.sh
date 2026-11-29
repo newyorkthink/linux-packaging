@@ -33,10 +33,10 @@ mkdir -p AppDir/bin
 # 整个程序目录原样放进 AppDir/bin。
 cp -a "work/unpacked/opt/AionUi/." AppDir/bin/
 
-# 本程序专属处理：复制官方桌面入口和图标，保留自定义协议字段。
+# 本程序专属处理：复制官方桌面入口和图标，保留自定义协议字段并修正未展开的描述占位符。
 cp -a work/unpacked/usr/share/applications/AionUi.desktop work/AionUi.desktop
 cp -a AppDir/bin/resources/app.png work/aionui.png
-sed -i -e 's|^Exec=.*|Exec=AionUi %U|' -e 's|^Icon=.*|Icon=aionui|' work/AionUi.desktop
+sed -i -e 's|^Exec=.*|Exec=AionUi %U|' -e 's|^Icon=.*|Icon=aionui|' -e 's|^Comment=\${description}$|Comment=AionUi desktop application|' work/AionUi.desktop
 
 # 把当前机器架构传给 quick-sharun。
 export ARCH="$(uname -m)"
@@ -81,6 +81,17 @@ ENV
 
 # 本程序专属处理：沿用官方程序目录作为运行时工作目录。
 printf '%s\n' 'SHARUN_WORKING_DIR=${SHARUN_DIR}/bin' >> AppDir/.env
+
+# 本仓库兼容处理：启动时注册 aionui://。包内 desktop 不会进入宿主 applications 目录。
+bash "$SCRIPT_DIR/../Common/desktop/write_scheme_hook.sh" \
+  --output AppDir/bin/20-aionui-protocol.hook \
+  --desktop-file AionUi.desktop \
+  --name AionUi \
+  --comment "AionUi desktop application" \
+  --icon aionui \
+  --wm-class AionUi \
+  --categories "Utility;" \
+  --scheme aionui
 
 # 本程序专属处理：保留便携启动参数，并完整传递用户参数。
 cat > AppDir/bin/90-aionui-arguments.hook <<'HOOK'

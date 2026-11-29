@@ -154,6 +154,22 @@ Parsec 官方 Linux 依赖列表没有要求 Qt / GTK 输入上下文插件，�
 - workflow 接入 `SOFTWARE_KEY=parsec` 与统一 `software_versions.json`。
 - 不改变现有 FFmpeg 4.4、libjpeg v8、VA-API、locale 和 quick-sharun 兼容基线。
 
+## 实机验证
+
+### 2026-11-29：用户实机验证通过
+
+用户已确认 Parsec `150_104a` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 启动与主界面 | 客户端正常启动并登录进入 Computers 主界面，未出现黑屏或 libjpeg8 缺失提示。 |
+| 服务连接与认证 | 账号认证与 WebSocket 会话（`kessel-ws-v2.parsec.app`）正常建立。 |
+
+#### 运行观察
+
+- 终端输出 VAAPI 初始化失败及 `libvdpau_va_gl.so` 无法打开的硬件解码回退提示，客户端界面与会话保持正常运行。
+- Parsec 原生 Linux 客户端自身未实现中文界面与中文输入支持，与本次 AppImage 重打包配置无关。
+
 ## 2026-09-23 自根目录原样迁入
 
 以下原文来自当时根目录 `README.md` 的「当前待处理」，未改写。

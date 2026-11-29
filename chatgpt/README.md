@@ -132,5 +132,12 @@ OpenAI 当前将 Linux 桌面版标记为预览版，并正式支持指定版本
 
 - 在 Codex 桌面端连接 GitHub 插件时，浏览器将 `codex://connector/oauth_callback` 当成搜索，桌面端仍提示在浏览器完成连接。
 - 原构建只将 desktop 带入 AppImage，直接运行时缺少在宿主登记 `x-scheme-handler/codex` 的步骤。
-- 在 [构建脚本](build_chatgpt.sh#L79-L87) 的最终封装前调用 [公共协议入口](../Common/desktop/write_scheme_hook.sh)，生成 `20-chatgpt-protocol.hook`。启动时按当前 AppImage 的实际路径写入用户级 desktop，通过 `%U` 将回调 URI 传给程序。
+- 在 [构建脚本](build_chatgpt.sh#L84-L92) 的最终封装前调用 [公共协议入口](../Common/desktop/write_scheme_hook.sh)，生成 `20-chatgpt-protocol.hook`。启动时按当前 AppImage 的实际路径写入用户级 desktop，通过 `%U` 将回调 URI 传给程序。
 - 本次核对了构建参数、封装顺序和 URI 传递链。GitHub 授权手动回跳已通过 Linux 实机验证，见 [实机验证](#实机验证)。
+
+### 2026-11-29 — 移除包内 desktop 误声明的 `http`/`https` 协议
+
+- **故障现象：** `quick-sharun` 启用 SquashFS 元数据 sidecar 后，宿主桌面整合工具（如 AppImageLauncher）可读取包内 `chatgpt.desktop`；因原 `MimeType` 中包含 `x-scheme-handler/http;x-scheme-handler/https;`，在宿主未匹配到默认浏览器 `.desktop` 时，系统 `mimeinfo.cache` 会把外部网页链接交由非浏览器的桌面客户端打开。
+- **修改文件：** `chatgpt/build_chatgpt.sh`、`chatgpt/README.md`、`chatgpt/docs/template-deviations.md`、`chatgpt/docs/hardcoded.md`、`chatgpt/docs/pkgforge-differences.md`。
+- **修复内容：** 将 `/usr/share/applications/chatgpt.desktop` 复制为工作目录 `chatgpt.desktop`，使用 `sed` 剥离 `MimeType` 中的 `x-scheme-handler/http` 与 `x-scheme-handler/https` 并执行 `desktop-file-validate`，保留 `x-scheme-handler/codex` 与文档 MIME，再将该副本传给 `DESKTOP`。
+- **核对状态：** 已完成清理正则测试、`bash -n` 语法检查与行号引用核对；新产物行为待下次构建更新后验证。

@@ -1,8 +1,16 @@
-# DwarFS AppImage 图标预览：已知限制与无法修复原因
+# DwarFS AppImage 图标预览：历史限制说明与解决记录
 
-本文是 KDE Suite 中“DwarFS 格式 AppImage 在 Dolphin 中显示通用图标”问题的唯一完整记录，集中保存当前结论、无法修复的原因和全部历史检查。[KDE Suite README](../README.md) 只保留摘要和链接。
+本文是 KDE Suite 中“DwarFS 格式 AppImage 在 Dolphin 中显示通用图标”问题的唯一完整记录，集中保存当前已解决状态、此前无法修复的原因和全部历史检查。[KDE Suite README](../README.md) 只保留摘要和链接。
 
-## 当前结论（2026-11-17）
+## 2026-11-29 状态更新：已通过上游 sidecar 机制解决
+
+**状态：已解决（不再作为当前待处理限制）。**
+
+- **解决机制：** `kde-suite` 自身未改动 `appimagethumbnail.so` 或 `libappimage`（依然读取 SquashFS 元数据）。2026-11-28 上游 `pkgforge-dev/Anylinux-AppImages` 在 [`b00d53f`](https://github.com/pkgforge-dev/Anylinux-AppImages/commit/b00d53f92c825818f3d86c77bad577d79acc17d2) 默认开启 `128 KiB` SquashFS 元数据 sidecar，本仓库同时统一新增 [`.DirIcon` 压缩入口](../../Common/appimage/prepare_quick_sharun_diricon.sh) 并将超大图标控制进 `98304` 字节上限（见 [quick-sharun 说明](../../Docs/packaging-cases/quick-sharun.md#L57-L68)），使 Dolphin 可直接从 `quick-sharun` AppImage 的 sidecar 槽位读取 `.DirIcon` 与 `.desktop`。
+- **实机验证：** 2026-11-29 用户 Linux 实机 Dolphin 截图确认，带该 sidecar 重建更新后的 `aionui.AppImage`、`antigravity-ide.AppImage`、`chatgpt.AppImage`、`deepseek-harness-desktop.AppImage`、`feishu.AppImage`、`tencent-docs.AppImage`（含 `588 MiB` 等较大成品）均已正常显示应用图标；此前首批更新时一度仍呈通用图标的 `deepseek-harness-desktop.AppImage` 经核对为拉取赶在当轮构建上传前的无 sidecar 旧包，重新更新带 sidecar 产物后图标即刻显示。
+- **剩余边界：** 仅尚未带 sidecar 重建的旧版产物，或外部未附带 SquashFS sidecar 的第三方非 SquashFS AppImage 仍显示通用图标，不属于 `kde-suite` 待修故障。
+
+## 历史结论（2026-11-17，已被 2026-11-29 更新取代）
 
 **状态：确认当前无法可靠修复，按已知限制长期保留。用户于 2026-11-17 确认不再修复，只做记录。**
 
@@ -24,7 +32,7 @@
 
 ## 历史记录
 
-以下记录按时间顺序完整保留，描述的是当时的检查过程和判断；当前状态以上文“当前结论”为准。
+以下记录按时间顺序完整保留，描述的是当时的检查过程和判断；当前状态以上文“2026-11-29 状态更新”为准。
 
 ### 2026-09-12：Dolphin 部分 AppImage 图标预览
 

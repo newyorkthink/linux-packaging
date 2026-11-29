@@ -32,10 +32,12 @@ if [[ -e AppDir/bin/chrome-sandbox ]]; then
 fi
 find AppDir/bin -type f -name '*.node' -exec chmod 0644 {} +
 
-# 本程序专属处理：使用官方 DEB 自带的桌面入口和包内 PNG 图标，并将入口指向包内主程序。
+# 本程序专属处理：使用官方 DEB 自带的桌面入口和包内 PNG 图标，将入口指向包内主程序，并移除误声明的 http/https 协议避免抢占宿主默认浏览器。
 cp -a work/unpacked/usr/share/applications/tdappdesktop.desktop work/tdappdesktop.desktop
 cp -a AppDir/bin/resources/icon.png work/tencent-docs.png
 sed -i -e 's|^Exec=.*|Exec=tdappdesktop %U|' -e 's|^Icon=.*|Icon=tencent-docs|' work/tdappdesktop.desktop
+sed -i -E -e '/^MimeType=/!b' -e ':a' -e 's#([=;])x-scheme-handler/https?(;|$)#\1#' -e 'ta' -e '/^MimeType=$/d' work/tdappdesktop.desktop
+desktop-file-validate work/tdappdesktop.desktop
 
 # 把当前机器架构传给 quick-sharun。
 export ARCH="$(uname -m)"

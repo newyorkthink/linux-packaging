@@ -5,9 +5,9 @@
 | 处理 | 决定 | 对应代码 | 当前依据、用途与影响 |
 | --- | --- | --- | --- |
 | 删除 Qt shim | 采用并逐字复用 | `rm -f ./AppDir/bin/libqt*_shim.so`；[构建位置](../build_chatgpt.sh#L31) | 避免全目录收集额外处理 Qt 依赖；删除范围为打包副本。上游对 Electron 是否实际使用这些适配模块尚有保留，Plasma 主题/窗口装饰效果列为待测试，不能写成模块已被证明完全无用。 |
-| 全目录收集 | 采用并逐字复用 | `quick-sharun ./AppDir/bin/*`；[构建位置](../build_chatgpt.sh#L56) | 使用当前工具默认依赖检测，取代旧脚本自定义 ELF 循环和手工库路径。官方未说明选择该命令的更多原因。 |
+| 全目录收集 | 采用并逐字复用 | `quick-sharun ./AppDir/bin/*`；[构建位置](../build_chatgpt.sh#L61) | 使用当前工具默认依赖检测，取代旧脚本自定义 ELF 循环和手工库路径。官方未说明选择该命令的更多原因。 |
 | 下载、解包和搬运 | 官方命令未启用，采用标准公共入口 | [下载](../build_chatgpt.sh#L20-L22)、[解包和复制](../build_chatgpt.sh#L25-L28) | AUR 元数据提供同源官方地址与摘要；复用公共安装、下载、解包，不复制官方 wget/ar/tar/mv 命令。 |
-| desktop、图标及小写链接 | 官方命令未启用，采用标准元数据 | [MAIN_BIN](../build_chatgpt.sh#L38)、[系统资源](../build_chatgpt.sh#L42-L44) | MAIN_BIN 直接指定真实 ChatGPT 程序；系统资源交工具收集，不另加官方的小写名称链接或桌面复制段。 |
+| desktop、图标及小写链接 | 官方命令未启用，采用标准元数据并清理网页协议 | [MAIN_BIN](../build_chatgpt.sh#L43)、[desktop 清理](../build_chatgpt.sh#L33-L36)、[系统资源](../build_chatgpt.sh#L47-L49) | MAIN_BIN 直接指定真实 ChatGPT 程序；图标交给工具收集，desktop 副本剥离误声明的 `x-scheme-handler/http` 与 `x-scheme-handler/https`，不另加官方的小写名称链接。 |
 | 自动更新与 namespace hook | 未启用 | 正式构建不设置 ADD_HOOKS。 | 不新增运行时自更新或宿主 namespace 调整；保留本仓库已有宿主 bwrap PATH 与启动参数。官方未说明这两项 hook 的选择原因。 |
 | STRACE_BINARY 与官方测试 | 未启用 | 正式构建不设置该变量，也不调用 --test。 | 依标准使用工具默认收集，移除旧内联自测，不把上游 CI 测试参数当成用户启动参数的依据。 |
 

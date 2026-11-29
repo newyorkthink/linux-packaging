@@ -37,3 +37,18 @@
 - 复用本次构建已经解析出的 `VERSION`，不重复请求或维护另一套固定版本。
 - workflow 接入 `SOFTWARE_KEY=feishu` 与统一版本清单。
 - 不修改现有飞书打包脚本和已验证兼容逻辑。
+
+## 实机验证
+
+### 2026-11-29：用户实机验证通过
+
+用户已确认 Feishu `7.72.23` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 启动与主界面 | 主界面正常启动并保持登录状态，会话列表与消息内容正常加载。 |
+| 中文输入 | Fcitx5 中文候选条及输入框简体中文输入正常。 |
+
+#### 运行观察
+
+- 终端输出 `Gtk-WARNING **: Could not init tracker3 search engine: The name org.freedesktop.Tracker3.Miner.Files was not provided by any .service files`，主界面与中文输入保持正常。

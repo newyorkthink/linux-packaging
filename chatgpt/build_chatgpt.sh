@@ -13,7 +13,7 @@ cd "$SCRIPT_DIR"
 "$SCRIPT_DIR/../Common/arch/install_packages.sh" chatgpt-desktop dpkg fcitx5-gtk bubblewrap cups freetype2 libxi libxtst libxkbfile libva libvdpau wayland pipewire pipewire-audio libcap adwaita-icon-theme
 
 # 清掉上次的打包目录。
-rm -rf -- AppDir dist chatgpt.deb chatgpt-unpacked
+rm -rf -- AppDir dist chatgpt.deb chatgpt-unpacked chatgpt.desktop
 mkdir -p AppDir/bin dist
 
 # 下载官方当前 DEB。
@@ -30,6 +30,11 @@ cp -a chatgpt-unpacked/usr/lib/chatgpt/. AppDir/bin/
 # 复用官方代码：移除随包附带的 Qt 兼容模块。
 rm -f ./AppDir/bin/libqt*_shim.so
 
+# 本仓库兼容处理：复制桌面入口并移除误声明的 http/https 协议，保留 codex:// 与文档关联，避免抢占宿主默认浏览器。
+cp -a /usr/share/applications/chatgpt.desktop chatgpt.desktop
+sed -i -E -e '/^MimeType=/!b' -e ':a' -e 's#([=;])x-scheme-handler/https?(;|$)#\1#' -e 'ta' -e '/^MimeType=$/d' chatgpt.desktop
+desktop-file-validate chatgpt.desktop
+
 # 把当前机器架构传给 quick-sharun。
 export ARCH="$(uname -m)"
 # 成品里的应用名。
@@ -40,8 +45,8 @@ export MAIN_BIN=ChatGPT
 export STARTUPWMCLASS=ChatGPT
 # 使用系统里装好的图标。
 export ICON=/usr/share/pixmaps/chatgpt.png
-# 使用系统里装好的桌面入口文件。
-export DESKTOP=/usr/share/applications/chatgpt.desktop
+# 使用清理过网页协议声明的桌面入口文件。
+export DESKTOP="$SCRIPT_DIR/chatgpt.desktop"
 # 把 AppImage 写到脚本目录下的 dist。
 export OUTPATH="$SCRIPT_DIR/dist"
 # 固定最终 AppImage 的文件名。

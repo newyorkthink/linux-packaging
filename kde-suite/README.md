@@ -33,18 +33,17 @@
 - **历史记录：** 旧记录曾描述 Qt 内置文件选择器在个别浅色配色下，选中目录的文字和背景对比度偏低。该描述仅保留为历史，不据此把当前正常显示重新列为问题。
 - **处理范围：** 本次仅更新验收状态，没有新增程序修复；现有 Qt 内置文件选择器和防闪退实现保持原样，不恢复 `qgtk3`/`qxdgdesktopportal` 后端。
 
-### 2026-10-23：本轮新确认保留的四项问题
+### 2026-10-23：当前保留的三项问题
 
-本轮新确认保留的是以下四项，不等于已经修复。此前已决定保留的 Portal、虚拟显示器、Markdown 字重和非致命日志等事项维持原记录，不与本轮四项合并计数。
+原 2026-10-23 记录包含四项问题；其中“DwarFS AppImage 显示通用图标”已于 2026-11-29 移出保留问题清单（随上游 `quick-sharun` 默认开启 SquashFS 元数据 sidecar 与本仓库 `.DirIcon` 压缩机制解决，详见 [DwarFS 缩略图记录](./docs/dwarfs-appimage-thumbnail-reference.md) 及下文检查记录）。当前继续保留的是以下三项，不等于已经修复；此前已决定保留的 Portal、虚拟显示器、Markdown 字重和非致命日志等事项维持原记录，不与本轮三项合并计数。
 
 | 事项 | 出现位置与现象 | 当前处理决定 |
 | --- | --- | --- |
 | Dolphin 深色启动时文件夹树出现灰黑条纹 | Dolphin 左侧“文件夹”树中，各行底色明显灰黑相间；这是树视图的背景问题，与已恢复的侧栏单色图标分别记录。 | 已有上游同类问题记录，等待上游修复；不恢复已撤回的配色插件或启动注入。详见下节及 [配色方案参考](./docs/dolphin-palette-reference.md)。 |
-| DwarFS AppImage 显示通用图标 | Dolphin 主文件区中，部分 DwarFS 格式的 `.AppImage` 文件显示通用图标，无法预览包内应用图标；此项与已恢复的文件夹内容拼贴预览分别记录，不能将所有通用图标都归因于 DwarFS。 | 现有读取链路存在格式支持缺口，替代组件尚未完成可靠集成；本轮不更换组件，不影响 AppImage 执行。详见 [DwarFS 缩略图记录](./docs/dwarfs-appimage-thumbnail-reference.md)。 |
 | Dolphin 信息面板部分视频有声音但黑屏 | Dolphin 右侧“信息”面板内的视频预览，部分视频播放时有声音但全程黑屏；与 Haruna 播放窗口分别记录。 | 尚未修复、根因未确定，不能断定属于上游或打包问题；本轮保留现状，不重复已无效的禁用硬件解码等方向，不加入补丁或启动干预。详见 [视频预览黑屏记录](./docs/dolphin-video-preview-black-screen-reference.md)。 |
 | Dolphin“属性 → 共享”提示服务不可用 | 在 Dolphin 中右键文件夹，打开“属性 → 共享”页面时提示“文件共享服务不可用”；这里是把本机文件夹通过 Samba/SMB 共享给其他设备的设置，与 KDE Connect 手机目录浏览分别记录。 | 当前共享页依赖宿主 Samba 服务；本轮不在 AppImage 内置并启动 Samba 服务器。需要使用该页发布 SMB 文件夹共享时，应在主机配置并启用服务。 |
 
-上述四项不作为要求用户重复验收已完成五项功能的理由。已有失败尝试和撤回方案继续保留历史；没有新的有效证据及针对该事项的明确修改授权时，不自动重试。
+上述三项不作为要求用户重复验收已完成五项功能的理由。已有失败尝试和撤回方案继续保留历史；没有新的有效证据及针对该事项的明确修改授权时，不自动重试。
 
 ### 仅保留历史：空白 KDE/KIO 任务进度窗口
 
@@ -164,7 +163,7 @@ KDE Suite 统一使用标准 `breeze` 和 `breeze-dark` 图标，不再打包完
 - Dolphin“属性 → 共享”页面由 `kdenetwork-filesharing` 提供，但实际 Samba `smbd` 服务属于宿主系统，不在 AppImage 内启动。宿主未安装或未启用 Samba 时会显示“文件共享服务不可用”；如果不使用 Samba 文件夹共享功能可直接忽略，不影响 Dolphin 普通文件管理、KDE Connect 及套件其他功能。
 - i3/Kali 会话没有运行 `org.freedesktop.portal.Desktop` 时，终端可能出现 `qt.qpa.theme.gnome ... ServiceUnknown` 或 KDE Connect Input Capture 错误。文件共享、设备连接和播放正常时可忽略；不要仅为消除日志给 AppImage 增加权限或强行启动桌面服务。
 - KDE Connect 可能输出 QML `depends on non-bindable properties`、Breeze `Value is null`、通知扩展未实现或蓝牙 `Missing CAP_NET_ADMIN`。文件已完整送达、设备连接和多媒体控制正常时，这些是上游界面或可选能力日志。
-- AppImage 缩略图插件主要读取 SquashFS；遇到 DwarFS 或其他格式时可能反复输出 `This doesn't look like a squashfs image`，对应文件可能使用通用图标，不影响执行。2026-11-17 已确认此项当前无法可靠修复，原因见 [DwarFS 图标记录](./docs/dwarfs-appimage-thumbnail-reference.md)。
+- AppImage 缩略图插件主要通过 `libappimage` 读取 SquashFS 元数据。自 2026-11-28 上游 `quick-sharun` 默认开启 128 KiB SquashFS 元数据 sidecar（配合本仓库 `.DirIcon` 按需压缩入口）后，新版 DwarFS AppImage 已可在 Dolphin 正常显示应用图标；仅尚未带 sidecar 重建的旧包或未附带 sidecar 的第三方纯 DwarFS 包仍会显示通用图标并输出 `This doesn't look like a squashfs image`，不影响执行，详情见 [DwarFS 图标记录](./docs/dwarfs-appimage-thumbnail-reference.md)。
 - Dolphin 信息面板使用 Qt Multimedia/FFmpeg 预览，与 Haruna 的播放链路不同。个别视频可能只有声音、画面为黑色，或输出 VDPAU/PipeWire/AAC 时间戳提示；同一文件在 Haruna 中画面和声音正常时属于预览后端或编码差异。
 - Okular 打开 Markdown 时会按 Markdown 标题层级使用不同字重，缺少完全匹配的中文字体时还可能回退到另一字重；内容和 PDF 输出正常时属于排版差异。
 - Haruna 设置页可能输出 QML `width/null`、`Binding loop` 或 `not placed in the graphics scene` 警告；设置页面和播放功能正常时属于上游界面日志。
@@ -183,7 +182,7 @@ KDE Suite 统一使用标准 `breeze` 和 `breeze-dark` 图标，不再打包完
 - `fusermount3` 是宿主上带特权属性的 helper。复制到 AppImage 后权限丢失且会遮蔽 `/usr/bin/fusermount3`，导致 SSHFS `Operation not permitted`；因此只打包 `sshfs` 和 `libfuse3`。
 - 四个 KIO D-Bus 名称不是四个独立守护进程；它们共用 `kiod6`，另外三个功能由插件按需加载。仅复制程序或仅复制 `.service` 都不完整。
 - KDE Connect 图形程序在当前 Qt/KDE 组合下使用 QML 磁盘缓存会在部分设备操作中崩溃；只对 `kdeconnect-app` 禁用缓存，避免影响其他 QML 应用。
-- SquashFS 与 DwarFS AppImage 不能由同一个现有缩略图插件完整覆盖。最终保留普通 SquashFS AppImage 的图标/元数据能力，并把其他格式的解析日志记录为已知限制。
+- SquashFS 与纯 DwarFS AppImage 原先不能由同一个现有缩略图插件完整覆盖。套件保留普通 SquashFS AppImage 的图标/元数据能力；该问题随后已通过上游 `quick-sharun` 默认嵌入 128 KiB SquashFS 元数据 sidecar 解决（详见 [DwarFS 图标记录](./docs/dwarfs-appimage-thumbnail-reference.md)）。
 
 ## 检查记录
 
@@ -254,8 +253,14 @@ KDE Suite 统一使用标准 `breeze` 和 `breeze-dark` 图标，不再打包完
 
 - **现象：** 用户实机截图中，Dolphin 同一目录下部分 AppImage 显示通用图标，其余正常显示应用图标，与既有 DwarFS 已知限制一致。
 - **复查结果：** Arch 仓库的 libappimage 仍只支持读取 SquashFS，KDE 对应功能请求仍未解决；上次试过的替代组件没有发布新版本。唯一未试过的方向需要撤掉现有 AppImage 缩略图插件并自写替代实现，属于对上游缺口的本地规避，不实施。
-- **处理决定：** 用户确认不再修复，按已知限制长期保留；不改动构建脚本、依赖和工作流。完整原因、重新评估条件及全部历史集中在 [DwarFS 图标记录](./docs/dwarfs-appimage-thumbnail-reference.md)，原 2026-09-12 检查记录已原样迁入该文件。
+- **处理决定：** 当时用户确认不再在套件侧继续尝试替代缩略图插件；历史原因、重新评估条件及检查过程集中在 [DwarFS 图标记录](./docs/dwarfs-appimage-thumbnail-reference.md)，原 2026-09-12 检查记录已原样迁入该文件。该限制后续已于 2026-11-29 随上游 sidecar 机制移出保留问题清单，见下条记录。
 - **文档整理：** 将 `dolphin-palette-reference-20261022.md`、`dolphin-video-preview-black-screen-reference-20261022.md` 按仓库命名规则改为不带日期的 `dolphin-palette-reference.md`、`dolphin-video-preview-black-screen-reference.md`，文件内容不变，本 README 中的链接同步更新。
+
+### 2026-11-29：随上游 quick-sharun 元数据 sidecar 解决 DwarFS AppImage 图标预览
+
+- **变化原因：** 2026-11-28 上游 `pkgforge-dev/Anylinux-AppImages`（`b00d53f`）默认启用 `128 KiB` SquashFS 元数据 sidecar，本仓库同时统一加入 [`.DirIcon` 按需压缩入口](../Common/appimage/prepare_quick_sharun_diricon.sh) 保障高分辨率图标可封装进 sidecar，详见 [quick-sharun 说明](../Docs/packaging-cases/quick-sharun.md#L57-L68)。`kde-suite` 本身未改动 `appimagethumbnail.so` 或 `libappimage`。
+- **实机结果：** 2026-11-29 用户 Linux 实机 Dolphin 截图确认，带 sidecar 重建后的多款 quick-sharun AppImage（含 `aionui`、`antigravity-ide`、`chatgpt`、`deepseek-harness-desktop`、`feishu`、`tencent-docs` 等）均已直接在 Dolphin 显示应用图标。
+- **处理决定：** 将“DwarFS AppImage 显示通用图标”从当前保留问题清单与未解决限制中移出，按已通过上游 sidecar 机制解决记录；仅尚未带 sidecar 重建的旧包或未附带 sidecar 的第三方非 SquashFS 包仍显示通用图标。完整记录见 [DwarFS 图标记录](./docs/dwarfs-appimage-thumbnail-reference.md)。
 
 ## 实机验证
 
