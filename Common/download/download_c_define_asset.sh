@@ -116,10 +116,7 @@ fi
 VERSION="${METADATA[0]}"
 URL="${URL_TEMPLATE//\{version\}/$VERSION}"
 OUTPUT="${OUTPUT_TEMPLATE//\{version\}/$VERSION}"
-HTTPS_URL='^https://[^/?#@[:space:][:cntrl:]]+([/?#][^[:space:][:cntrl:]]*)? -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-"$SCRIPT_DIR/download_file.sh" "$URL" "$OUTPUT" "${METADATA[1]}" >&2
-printf '%s\n' "$VERSION"
-
+HTTPS_URL='^https://[^/?#@[:space:][:cntrl:]]+([/?#][^[:space:][:cntrl:]]*)?$'
 if [[ ! "$URL" =~ $HTTPS_URL || -d "$OUTPUT" ]]; then
   echo "错误：展开后的 HTTPS URL 或输出文件路径无效。" >&2
   exit 2
