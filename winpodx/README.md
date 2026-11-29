@@ -47,3 +47,19 @@ WinPodX 使用 Python 和 PySide6，并内置 FreeRDP 3。现有 `appimagetool-d
 ### 2026-09-16：接入统一软件版本元数据
 
 工作流从当时的 `winpodx-release-version.txt` 读取 `version=` 字段，并生成标准的 `dist/version.txt`。该次修改沿用原有音频、Qt/XCB、FreeRDP、图标补丁和 Release 资产名。
+
+## 实机验证
+
+### 2026-11-29：用户实机验证通过
+
+用户已确认 WinPodX `0.12.1` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| CLI 启停与日志 | `winpodx app run desktop`、`winpodx gui --foreground` 与 `winpodx pod stop` 均正常执行，并输出日志路径及停止提示。 |
+| GUI 仪表板与健康检查 | 中文仪表板正常显示活动状态、`Desktop` 进程与最近应用；`信息` 页健康检查总状态 `OK`（`pod_running`、`rdp_port` `127.0.0.1:3390`、`agent_health` `0.2.2-rev4`、`agent_auth_ready`、`guest_exec`、`guest_summary` Windows 11 专业版 `build=26200`、`oem_version`、`password_age` 均 `OK`）。 |
+| RDP 桌面、输入法与剪贴板 | 通过内置 FreeRDP 3（`xfreerdp`）正常打开完整 Windows 11 桌面，Microsoft Word 中宿主中文输入法与剪贴板文字/截图粘贴均正常，系统托盘显示 WinPodX 图标。 |
+
+#### 运行观察
+
+- `信息` 页中的 `guest_mount` 在 `reverse-open disabled` 配置下显示 `SKIP`，属当前未启用反向打开时的预期状态，不影响桌面与办公应用使用。

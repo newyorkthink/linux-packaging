@@ -150,8 +150,6 @@ def main() -> None:
             for path in files:
                 if path == ".github/scripts/ci_build_dingtalk.sh":
                     build["dingtalk"] = True
-                elif path == ".github/scripts/ci_build_winpodx.sh":
-                    build["winpodx"] = True
                 else:
                     top = path.split("/", 1)[0]
                     if top in dir_key:
