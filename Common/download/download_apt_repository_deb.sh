@@ -173,11 +173,24 @@ def main():
     if not os.access(downloader, os.X_OK):
         fail("公共 download_file.sh 不存在或不可执行。")
 
+    transient_curl_codes = {6, 7, 16, 18, 28, 35, 52, 55, 56, 92}
+
     def download(url, destination, digest=None):
         args = [str(downloader), url, str(destination)]
         if digest is not None:
             args.append(digest)
-        subprocess.run(args, check=True, stdout=sys.stderr)
+        result = subprocess.run(args, check=False, stdout=sys.stderr)
+        if result.returncode in transient_curl_codes:
+            # 首轮遇到 DNS、连接、TLS 或空响应等瞬时错误时，改用 IPv4、HTTP/1.1 和更长超时重试同一地址。
+            print("常规下载失败，使用 IPv4 和 HTTP/1.1 重试。", file=sys.stderr)
+            fallback_args = [
+                str(downloader),
+                "--ipv4", "--curl-retries", "8", "--curl-connect-timeout", "60",
+                url, str(destination), digest or "", "", "curl", "http1.1", "3",
+            ]
+            subprocess.run(fallback_args, check=True, stdout=sys.stderr)
+        elif result.returncode != 0:
+            raise subprocess.CalledProcessError(result.returncode, args)
 
     with tempfile.TemporaryDirectory(prefix=".apt-deb-", dir=output.parent) as directory:
         work = Path(directory)
