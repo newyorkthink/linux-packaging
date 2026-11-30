@@ -21,10 +21,21 @@
 | `APPNAME=cc-switch`、`MAIN_BIN=cc-switch` | 沿用原有应用名，主程序名对应实际 DEB 的可执行文件。 | 无新增故障，属于模板元数据。 |
 | `STARTUPWMCLASS=cc-switch` | 来自已校验 DEB 的 desktop，保持窗口与菜单入口匹配。 | 无新增故障，原有取值保留。 |
 | `/usr/share/icons/hicolor/128x128/apps/cc-switch.png` | 当前 DEB 包含该图标，AUR 配方直接安装 DEB 内容；继续使用已安装包的原路径。 | 无新增故障，原有取值保留。 |
-| `/usr/share/applications/CC Switch.desktop` | 当前 DEB 的实际桌面文件；路径含空格，脚本保留完整双引号。 | 无新增故障，原有取值保留。 |
+| `/usr/share/applications/cc-switch.desktop` | 上游 v4.0.45 将桌面入口文件名与 Wayland 应用 ID 对齐。quick-sharun 使用已安装包提供的桌面入口。 | [桌面入口改名导致构建退出](#桌面入口改名导致构建退出) |
 | `OUTPATH="$SCRIPT_DIR/dist"`、`OUTNAME=cc-switch.AppImage` | 保持清单中 `cc-switch/dist` 与稳定发布资产名。 | 无新增故障，发布接口不变。 |
 | `DEPLOY_GTK=1` | 实际 ELF 依赖 GTK 3；输入模块和 WebKitGTK 资源按工具机制部署。 | 无新增故障，保留原 GTK 部署选项。 |
 | `cc-switch.version`、`dist/version.txt` | 前者接收公共下载入口输出的同一 Release 版本；公共 `text` 入口读取后，在最终 AppImage 成功且非空时保存后者。 | 无新增故障，本次统一版本来源和公共接口。 |
+
+## 桌面入口改名导致构建退出
+
+2026-11-30，构建安装了 AUR `cc-switch-bin 4.0.45-1`。官方 DEB 的 SHA-256 校验通过后，第一次执行 `quick-sharun AppDir/bin/* /usr/lib/libayatana-appindicator3.so.1` 时退出。原始报错见下方摘录。
+
+```text
+/usr/share/applications/CC Switch.desktop is NOT a valid path!
+Error: Process completed with exit code 1.
+```
+
+上游 v4.0.45 为修复 Wayland 窗口图标，将已安装的桌面入口改名为 `cc-switch.desktop`。构建脚本的 `DESKTOP` 改用 `/usr/share/applications/cc-switch.desktop`。 [上游 DEB 验证](https://github.com/farion1231/cc-switch/pull/7639) · [完整 Actions 日志](https://github.com/newyorkthink/linux-packaging/actions/runs/46381551732/job/141721684755)
 
 ## 托盘动态库
 

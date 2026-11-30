@@ -65,3 +65,10 @@ chmod +x cc-switch.AppImage
 - 原安装版本解析改为读取同一下载资产的版本文本；补齐 Fcitx5 GTK 模块和包内中文 locale。已确认当前 quick-sharun 会自动收集 GTK 输入模块，并根据实际 ELF 的 WebKitGTK 依赖设置部署参数，故不重复传入 IBus 模块或添加额外开关。
 - 同步更新本 README，新增固定配置及模板差异说明，并将本项目加入 Tauri / GTK 直接下载安装包分类。原有修复记录完整保留，公共脚本和工作流保持不变。
 - 提交前检查批准草稿逐字一致性、69 行结构和空行、依赖覆盖、公共接口、Bash 语法、文档链接及完整 diff；本次未安装应用、重新构建 AppImage 或进行真实图形、托盘、输入法和协议回调验证。
+
+### 2026-11-30：更新 CC Switch 桌面入口路径
+
+- **故障现象：** 构建安装 `cc-switch-bin 4.0.45-1` 并完成官方 DEB 校验后，第一次运行 quick-sharun，因找不到 `/usr/share/applications/CC Switch.desktop` 退出。
+- **根因：** 上游 v4.0.45 为修复 Wayland 窗口图标，将 Linux 桌面入口改名为 `cc-switch.desktop`。
+- **修复内容：** 将 `cc-switch/build_cc-switch.sh` 的 `DESKTOP` 更新为 `/usr/share/applications/cc-switch.desktop`，并在 `cc-switch/docs/hardcoded.md` 记录新路径和报错。 [故障记录](docs/hardcoded.md#桌面入口改名导致构建退出)
+- **验证状态：** 路径已与上游 DEB 验证记录核对，新构建结果待确认。
