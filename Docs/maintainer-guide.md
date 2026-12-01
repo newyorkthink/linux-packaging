@@ -92,6 +92,27 @@
 
 ## 新增或重做应用的顺序
 
+### 标准落地六步（维护者与后续 AI 通用）
+
+1. **两项来源核实与前置阅读**：先读 [AGENTS.md](../AGENTS.md)、同技术栈 2～3 个成熟应用，以及[上游打包参考索引](./upstream-packaging-index.md)；新应用必须先核对最新官方来源、同应用 AUR `PKGBUILD` 与 `pkgforge-dev/Anylinux-AppImages`（无对应仓库也需注明检索结果），确认主程序路径、`.desktop`、`Icon`、协议与版本读取方式。
+2. **选用固定 13 份模板之一准备脚本**：模板清单见 [Templates/README.md](../Templates/README.md)。默认按[构建脚本生成器](../Scripts/build/generate_build_script.md)参数生成；在个人电脑本地仓库工作区按[本地直接最终版例外](../AGENTS.md#永久规则按标准重写先备份旧版再全新生成按证据恢复专属处理不可豁免)明确授权后，可直接以选定模板为底稿写出最终 `build_<应用>.sh`（权限 `100755`）。所有下载与解包只允许单行调用 [Common/](../Common/README.md) 公共入口；模板无法覆盖时，先获批再登记为[专用打包流程](./packaging-classification.md#专用打包流程)。
+3. **补齐应用目录文档**：写入 `<应用目录>/README.md`（来源、技术栈、打包方式、版本元数据、运行方法）；存在模板外处理、固定配置或 `pkgforge-dev` 对照时，在 `<应用目录>/docs/` 补充 `template-deviations.md`、`hardcoded.md` 或 `pkgforge-differences.md`，并在代码处使用 `# 本程序专属处理：` 标注用途。
+4. **同步登记 4 处全局入口（缺一不可）**：
+   - [应用清单](../.github/appimage-apps.json)：标准 Arch / `quick-sharun` 设为 `"kind": "standard"` 自动进入 `build_standard` 矩阵；Ubuntu 或需要独立环境的设为 `"kind": "special"`。
+   - [Build AppImages 工作流](../.github/workflows/build.yml)：将 `<应用目录>/build_<应用>.sh` 按字母序加入 `workflow_dispatch.inputs.script_to_build.options`；`special` 应用还须维护独立 `build_<key>` Job，上传步统一调用 `"$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh"`，版本步调用 `./.github/actions/publish-software-versions`。
+   - [打包分类](./packaging-classification.md)：归入对应模板或专用分类。
+   - [上游打包参考索引](./upstream-packaging-index.md)：登记官方来源与参考对照。
+5. **检查并一次性推送到 `main`**：先取得修改与推送授权，核对完整 `git diff`、相对链接与权限（`100755` / `100644`），再用统一入口 [sync_repo.sh](../Scripts/sync/sync_repo.md) 执行 `./Scripts/sync/sync_repo.sh push -m "<提交说明>" -- "<文件...>"` 推送到 `main`；推送后不轮询或等待 Actions。
+6. **实机验证后收尾**：Actions 构建完并经用户实机运行确认后，按[实机验证通过记录模板](./templates/documentation/real-machine-validation.md)（可用 [format_submission](../Scripts/commit/format_submission.md) 生成）更新 `<应用目录>/README.md`，删掉过时的“待验证”表述，若此前留有 `build_*_old.sh` 则同次提交删除并清理全仓备份引用。
+
+### 交给其他 AI 接手时的标准口令
+
+新任务交给其他 AI 时，可直接附带以下边界说明：
+
+> 在 `/home/user/Project/linux-packaging` 本地工作区先只读核查 `AGENTS.md`、`Docs/maintainer-guide.md` 与目标应用目录；先列明精确修改清单并等待确认后再改文件；下载统一通过 `Common/`；改完核对完整 diff、相对链接与文件模式，再经 `./Scripts/sync/sync_repo.sh push` 推送到 `main`，不等待或轮询 Actions。
+
+### 构建细则补充
+
 1. 阅读该应用目录 README 里的搁置说明，确认这次任务没有被明确要求先停住。
 2. 阅读 2～3 个同技术栈、同包格式的成熟应用，不把其他项目的特殊 workaround 整段复制过来。
 3. 核对上游官方来源、许可证、目标架构和最新稳定版获取方式；应用版本默认必须动态获取。

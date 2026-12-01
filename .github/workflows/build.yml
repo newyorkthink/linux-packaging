@@ -368,9 +368,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release upload latest alacritty/dist/alacritty.AppImage \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" alacritty/dist/alacritty.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -416,7 +414,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh release upload latest binance/dist/binance.AppImage --repo "$GITHUB_REPOSITORY" --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" binance/dist/binance.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -482,9 +480,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s dconf-editor/dist/dconf-editor.AppImage
-          gh release upload latest dconf-editor/dist/dconf-editor.AppImage \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" dconf-editor/dist/dconf-editor.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -534,9 +530,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s gufw/dist/gufw.AppImage
-          gh release upload latest gufw/dist/gufw.AppImage \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" gufw/dist/gufw.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -586,9 +580,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s wechat/dist/wechat.AppImage
-          gh release upload latest wechat/dist/wechat.AppImage \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" wechat/dist/wechat.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -634,7 +626,7 @@ jobs:
           set -Eeuo pipefail
           test -s dingtalk/dist/dingtalk.AppImage
           gh release delete-asset latest DingTalk.AppImage --repo "$GITHUB_REPOSITORY" --yes >/dev/null 2>&1 || true
-          gh release upload latest dingtalk/dist/dingtalk.AppImage --repo "$GITHUB_REPOSITORY" --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" dingtalk/dist/dingtalk.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -730,7 +722,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh release upload latest goldendict/dist/goldendict.AppImage --repo "$GITHUB_REPOSITORY" --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" goldendict/dist/goldendict.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -783,9 +775,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh release upload latest hermes-desktop/dist/hermes-desktop.AppImage \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" hermes-desktop/dist/hermes-desktop.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -831,7 +821,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh release upload latest file-roller/dist/file-roller.AppImage --repo "$GITHUB_REPOSITORY" --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" file-roller/dist/file-roller.AppImage
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
         with:
@@ -876,7 +866,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh release upload latest joplin/dist/joplin.AppImage --repo "$GITHUB_REPOSITORY" --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" joplin/dist/joplin.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -974,25 +964,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          for attempt in 1 2 3 4 5 6 7 8; do
-            # 沿用原上传命令；同名资产处理或上传失败后重新执行完整发布。
-            if gh release upload latest mediainfo/dist/mediainfo.AppImage \
-              --repo "$GITHUB_REPOSITORY" \
-              --clobber; then
-              break
-            else
-              publish_status=$?
-            fi
-            # 达到尝试上限后仍报告发布失败。
-            if (( attempt == 8 )); then
-              printf '发布 MediaInfo Release 资产失败，已尝试 8 次。\n' >&2
-              exit "$publish_status"
-            fi
-            # 沿用共享发布入口的退避间隔。
-            delay=$((attempt * 5))
-            printf '发布 MediaInfo Release 资产失败，%d 秒后重试（第 %d/8 次尝试失败）。\n' "$delay" "$attempt" >&2
-            sleep "$delay"
-          done
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" mediainfo/dist/mediainfo.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -1040,9 +1012,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh release upload latest poppler-utils/dist/poppler-utils.AppImage \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" poppler-utils/dist/poppler-utils.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -1094,9 +1064,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh release upload latest peazip/dist/peazip.AppImage \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" peazip/dist/peazip.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -1192,7 +1160,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh release upload latest rvncconnect/dist/rvncconnect.AppImage --repo "$GITHUB_REPOSITORY" --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" rvncconnect/dist/rvncconnect.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -1242,7 +1210,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh release upload latest vncviewer/dist/vncviewer.AppImage --repo "$GITHUB_REPOSITORY" --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" vncviewer/dist/vncviewer.AppImage
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
         with:
@@ -1324,9 +1292,7 @@ jobs:
           gh release delete-asset latest remmina-x86_64.AppImage.sha256 \
             --repo "$GITHUB_REPOSITORY" \
             --yes >/dev/null 2>&1 || true
-          gh release upload latest remmina/dist/remmina.AppImage \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" remmina/dist/remmina.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -1372,7 +1338,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh release upload latest wemeet/dist/wemeet.AppImage --repo "$GITHUB_REPOSITORY" --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" wemeet/dist/wemeet.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -1418,7 +1384,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           test -s winpodx/dist/winpodx.AppImage
-          gh release upload latest winpodx/dist/winpodx.AppImage --repo "$GITHUB_REPOSITORY" --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" winpodx/dist/winpodx.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions
@@ -1565,7 +1531,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh release upload latest xnviewmp/dist/xnviewmp.AppImage --repo "$GITHUB_REPOSITORY" --clobber
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" xnviewmp/dist/xnviewmp.AppImage
 
       - name: Publish software version immediately
         uses: ./.github/actions/publish-software-versions

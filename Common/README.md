@@ -25,7 +25,6 @@
 - `aur/download_tar_source.sh <AUR 包名> <架构> <输出.tar.gz> <元数据输出文件>` 从同次 `.SRCINFO` 读取唯一的架构专用 HTTPS tar.gz 来源和 BLAKE2b-512 摘要。摘要缺失、无效或为 `SKIP` 时拒绝下载；校验通过后写入归档及可由 Bash 读取的版本、pkgrel 和来源元数据。现有 DEB 入口继续使用原调用方式。
 - `aur/download_pkgbuild_asset.sh` 从同一份 PKGBUILD 文本读取指定的地址、SHA-256 和版本字段，支持可选的地址处理函数和 JSON 取链接模式，并复用公共下载入口校验文件。成功后写入来源版本，详见下文。
 - `download/download_json_asset.sh` 从官方 JSON 取得资产地址与版本，可用本仓库已发布的同版本 SHA-256 校验下载，并支持复用配方取包和签名取链入口。
-- `download/download_c_define_asset.sh` 按调用方指定的 C 宏和架构读取版本及 SHA-256，再复用公共下载入口。详见 [用 C 源文件中的宏校验资产](#用-c-源文件中的宏校验资产)。
 - `download/download_json_deb_asset.sh` 从官方 JSON 读取 DEB 下载地址与版本，核对文件名及包元数据。可选从文件名读取版本并兼容官方旧摘要，见 [官方 JSON DEB](#官方-json-deb)。
 - `download/download_official_deb.sh` 下载动态官网入口指向的 DEB，核对架构和可选包名，返回包内完整 `Version`。可选核对最终 URL 的版本，或启用 IPv4 回退，见 [官网 HTTPS DEB 直链](#官网-https-deb-直链)。
 - `download/download_electron_update_asset.sh` 从官方 Electron 更新清单读取版本和匹配资产的 SHA-512，复用公共下载入口校验资产。参数和依赖见 [Electron 更新清单下载](#electron-更新清单下载)。
@@ -52,8 +51,7 @@
 - `arch/install_packages.sh --reinstall <Arch 软件包名> [...]` 省略 `--needed` 安装明确列出的包；`--replace <Arch 软件包名> [...]` 使用 `pacman -S --noconfirm --needed --ask 4` 安装并自动确认替换存在提供或冲突关系的已安装包（例如由 `zlib-ng-compat` 替换基础容器中的 `zlib`）。`--aur-source-retry <AUR 包名> <等待秒数>` 仅在 AUR 源文件校验失败时按指定间隔换用新的临时来源目录和构建目录重试一次，继续使用原 PKGBUILD 校验。
 - `arch/install_packages.sh --aur-source-retry <AUR 包名> <等待秒数> --https-source <官方 HTTPS 地址前缀> '<源文件名模板>'` 仅适用于同名单包 AUR 配方和一个指定远程源。用本次取得的 `PKGBUILD` 生成元数据，在 `source` 或当前架构的来源中唯一匹配文件名（`{version}` 代表该配方的 `pkgver`）和同索引的 SHA-256。原地址与指定地址须有相同域名及路径，下载只用 HTTPS。公共下载器先写本次的临时目录，摘要通过后交给同一份配方的 `makepkg` 复核并安装。连接失败沿用公共下载器的有限重试，只有摘要不符才等待并重新下载一次。
 - `arch/install_packages.sh` 也接受 `--qt6`、`--qt5`、`--gtk3`、`--gtk4`。每次调用选择一个图形环境选项，可在其后追加应用所需的 Arch 软件包名，同次交给 yay 安装。根据主程序实际使用的框架和主版本选用对应环境，包组和扩展规则见 [Arch 图形环境依赖清单](../Docs/appimage-build-dependency-list.md#arch-图形环境)。
-- `arch/install_packages.sh --local-package <Arch 包文件> <SHA-256> <包名> <架构> <上游版本>` 仅用于调用方已有可信摘要的明确版本归档。对同一份临时副本检查 SHA-256 与包内名称、架构、上游版本，再用现有 pacman 签名策略安装。支持 `.pkg.tar.zst`、`.pkg.tar.xz`、`.pkg.tar.gz`，需有 `bsdtar` 与 `pacman`，调用方先装依赖。成功时 stdout 只返回去掉 epoch 和 pkgrel 的上游版本。签名 Arch 仓库继续使用独立验签入口。
-- `arch/install_and_extract_signed_package.sh <仓库 HTTPS 目录> <仓库名> <软件包名> <架构> <受信 pacman GPG 目录> <解包目录> [预期上游版本]` 使用仓库的 `.db` 定位当前包，经公共 HTTPS 入口下载对应 `.pkg.tar.zst` 和独立签名。确认 SHA-256、签名和包名、版本、架构后，安装并解包同一份文件。可传入从上游核实的版本，防止使用滞后的镜像版本。
+- `arch/install_packages.sh --local-package <Arch 包文件> <SHA-256> <包名> <架构> <上游版本>` 仅用于调用方已有可信摘要的明确版本归档。对同一份临时副本检查 SHA-256 与包内名称、架构、上游版本，再用现有 pacman 签名策略安装。支持 `.pkg.tar.zst`、`.pkg.tar.xz`、`.pkg.tar.gz`，需有 `bsdtar` 与 `pacman`，调用方先装依赖。成功时 stdout 只返回去掉 epoch 和 pkgrel 的上游版本。
 - `arch/get_package_version.sh` 接收一个已安装的 Arch 软件包名，从 `pacman -Q` 读取版本并去掉 epoch 和发行版 `pkgrel`，只向 stdout 输出非空的上游版本。需要保留发行版修订号的应用不要调用该入口。
 - `build/install_cargo_crate.sh <crate 名> <安装目录>` 使用 `cargo install --locked` 安装可执行 crate。Cargo 使用当前配置的仓库（默认 crates.io）选择版本，将程序写入 `<安装目录>/bin/`，并保留原有退出状态。构建环境需预先安装 Cargo 和 crate 所需的系统依赖。程序支持 `--version` 时，调用方可用 `build/read_app_version.sh command <安装目录>/bin/<程序名> --field <版本字段编号> -- --version` 读取同次安装的二进制版本，再将该版本传给构建收尾入口。
 - `build/read_app_version.sh` 统一读取构建版本。`package-json <文件路径>` 用 `jq` 读取根对象的字符串 `version`；`pacman <包名>` 复用 `arch/get_package_version.sh`，保留去掉 epoch 和 pkgrel 的规则。`text <来源版本文件>` 读取同次下载保存的版本。`ini <文件路径> --section <节> --key <键>` 读取指定 INI 节中唯一的键，兼容 CRLF 和等号两侧空白。比如 Zotero 可传 `--section App --key Version`。默认只向 stdout 返回非空、无空白字符的版本；可选 `--version-file <路径>` 同步写入构建版本文件，可选 `--desktop <路径>` 仅在该 desktop 缺少 `X-AppImage-Version` 时追加版本。应用在原有版本读取位置保留单行调用；新增来源时扩展公共脚本的来源分支，并补充对应说明和验证。 新增 `command <程序> --field <版本字段编号> -- <程序参数...>` 来源：按指定字段读取程序首行输出，在公共入口校验版本；元数据参数放在 `--` 之前，原三种来源和原参数保持兼容。
@@ -286,14 +284,6 @@ download_pkgbuild_asset "<PKGBUILD URL>" "<地址字段>" "<SHA-256 字段>" "<�
 
 JSON 路线先使用受认证的 GitHub 查询和公共 Release 下载入口校验 `latest` 的 `software_versions.json`，再按软件键和发布资产名读取完整版本及 SHA-256，并核对该 SHA-256 与 Release 附件摘要一致。只接受与清单完整版本一致的资产链接。最终下载通过公共入口校验同一 SHA-256，完成后才保存版本文件。
 
-### 用 C 源文件中的宏校验资产
-
-`download/download_c_define_asset.sh <已核验的 C 源文件> <架构预处理符号> <版本宏> <资产架构宏> <SHA-256 宏> <预期资产架构> '<含 {version} 的 HTTPS URL 模板>' '<输出文件模板>'` 需要 Python 3 和 `cpp`。调用方先取得可信来源文件。GitHub 上的源文件可通过 `github/download_repository_file.sh` 认证读取并校验 Git blob。
-
-只把条件指令和宏定义的编号交给预处理器，架构符号由参数指定。条件支持 `#ifdef`、`#ifndef`，以及 `#if` 和 `#elif` 中的 `defined`、`0`、`1`、`!`、`&&`、`||` 和括号。入口不载入头文件或其他源文件，也不采用源文件中无关的宏定义。版本必须是点分数字，所选分支的资产架构必须与参数一致，并提供唯一有效的 SHA-256。任一项缺失或不符时停止下载。
-
-URL 和输出文件名都可用 `{version}` 引用实际版本。公共下载器按同一组宏声明的 SHA-256 校验，成功后 stdout 只返回版本。Wine 的 Gecko x86 可指定 `__i386__ GECKO_VERSION GECKO_ARCH GECKO_SHA x86`，x86_64 则指定 `__x86_64__ GECKO_VERSION GECKO_ARCH GECKO_SHA x86_64`。
-
 ### 官方 JSON DEB
 
 `download/download_json_deb_asset.sh [选项] <元数据 URL> <版本 jq> <资产 URL jq> <允许 URL 正则> <文件名模板> <DEB 包名> <架构> <输出 DEB> [摘要 jq]` 默认从 JSON 取版本，严格比对文件名和 DEB 的完整版本、包名、架构。提供摘要字段时校验通过才交付。
@@ -399,14 +389,6 @@ VERSION="$("$SCRIPT_DIR/../Common/aur/install_and_extract_deb_source.sh" "<AUR �
 成功时返回 0 且不输出内容；参数数量错误或三个预期值全空时返回 2，文件无法读取、字段不符或工具失败时返回非零状态，诊断写入 stderr。本入口不下载、安装、解包、修改文件或执行包内维护脚本；元数据相符也不能代替官方来源和摘要校验。
 
 兼容范围：JSON 下载入口仍核对三个字段；签名 APT 下载入口仍核对签名索引对应的三个字段，全部成功后才替换输出。GitHub 固定资产名与版本模板入口仍仅在显式提供包名和架构时核对这两项，不强求 DEB Version 与 Release tag 一致，也保留未指定检查时下载其他资产的能力。HTML DEB 安装入口仍核对版本及调用方传入的可选包名、架构，失败时不会进入安装与解包；原 GitHub、`--checksum` 和 `--json-html` 调用参数及版本 stdout 均保持原样。
-
-### 签名 Arch 仓库的二进制包
-
-调用方先在 Arch 构建容器中准备目标包的依赖，以及本次明确采用的受信 pacman GPG 目录。仓库地址为直接提供 `<仓库名>.db`、包文件和对应 `.sig` 的 HTTPS 目录。解包目录须尚不存在，构建环境需提供 `pacman`、GNU tar、`zstd` 和 GNU coreutils。
-
-索引只用于定位文件。包先用索引中的 SHA-256 检查传输完整性，再由 pacman 按 `Required TrustedOnly` 验证独立签名，并核对签名覆盖的包身份。缺包、摘要不符、缺签名、签名不受信或包身份不符时返回失败。索引未提供签名时，仅凭索引不能证明该版本是发行上游的最新版本。调用方可传入已从发行上游核实的版本，包的 epoch 和 pkgrel 从上游版本比较中去掉。
-
-查询使用本次临时数据库，安装使用构建容器现有的本地软件包数据库。调用方先通过公共入口安装依赖。此处不向全局 pacman 配置添加仓库，也不导入密钥。成功后写出解包目录，标准输出返回实际软件上游版本；其他日志写到标准错误。安装已经完成而最终交付失败时，返回错误并保留已安装的软件包。
 
 ### 签名 APT 仓库中的官方 DEB
 

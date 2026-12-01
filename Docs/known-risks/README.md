@@ -13,9 +13,9 @@
 
 红字是 `WARNING: Detected the bundled libgallium links to libLLVM.so!`。quick-sharun 收进 `libgallium` → `libLLVM` 时自己打印。没有开关。库留着，这行就在。它不是构建失败，带上这些库也能启动。代价是包变大，而且这是构建机的 Mesa 驱动，换显卡或旧内核可能不兼容。
 
-## Discord 代码核对
+## Discord 代码核对（已归档）
 
-2026-09-24 核对 `discord/build_discord.sh`：
+Discord 已于 2026-11-10 归档至 [Archive/discord](../../Archive/discord/README.md)；2026-09-24 核对 `Archive/discord/build_discord.sh`：
 
 - 已经没有删除 `libgallium*`、`libLLVM*`、`libGLX_mesa*` 的 `find -delete`。
 - 已经没有删库之后的 `sharun -g`。
