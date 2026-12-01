@@ -16,15 +16,15 @@
 | --- | --- | --- |
 | `farion1231/cc-switch`、`CC-Switch-v{version}-Linux-x86_64.deb` | 当前官方仓库和 x86_64 DEB 命名模板；公共入口选择正式 Release 并校验 SHA-256。 | 无新增故障，属于来源参数。 |
 | DEB 身份 `cc-switch amd64` | 来自已校验 DEB 的 control 元数据；阻止误用其他包或架构。 | 无新增故障，属于输入身份校验。 |
-| `cc-switch.deb`、`cc-switch-unpacked`、`AppDir/bin`、`dist` | 应用工作目录与标准输出布局；清理只涉及当前应用目录中的这些构建文件和目录，以及版本中间文件。 | 无新增故障，沿用标准工作目录。 |
-| `cc-switch-unpacked/usr/bin/.` | 当前 DEB 的完整程序目录，只有真实 `cc-switch` ELF；复制到 `AppDir/bin/` 后交给工具。 | 无新增故障，来自实际包内容。 |
+| `work/app.deb`、`work/unpacked`、`AppDir/bin`、`dist` | 应用工作目录与标准输出布局；由公共工作区准备脚本统一清理并重建当前应用目录下的这些工作目录和中间文件。 | 无新增故障，沿用标准工作目录。 |
+| `work/unpacked/usr/bin/.` | 当前 DEB 的完整程序目录，只有真实 `cc-switch` ELF；复制到 `AppDir/bin/` 后交给工具。 | 无新增故障，来自实际包内容。 |
 | `APPNAME=cc-switch`、`MAIN_BIN=cc-switch` | 沿用原有应用名，主程序名对应实际 DEB 的可执行文件。 | 无新增故障，属于模板元数据。 |
 | `STARTUPWMCLASS=cc-switch` | 来自已校验 DEB 的 desktop，保持窗口与菜单入口匹配。 | 无新增故障，原有取值保留。 |
 | `/usr/share/icons/hicolor/128x128/apps/cc-switch.png` | 当前 DEB 包含该图标，AUR 配方直接安装 DEB 内容；继续使用已安装包的原路径。 | 无新增故障，原有取值保留。 |
 | `/usr/share/applications/cc-switch.desktop` | 上游 v4.0.45 将桌面入口文件名与 Wayland 应用 ID 对齐。quick-sharun 使用已安装包提供的桌面入口。 | [桌面入口改名导致构建退出](#桌面入口改名导致构建退出) |
 | `OUTPATH="$SCRIPT_DIR/dist"`、`OUTNAME=cc-switch.AppImage` | 保持清单中 `cc-switch/dist` 与稳定发布资产名。 | 无新增故障，发布接口不变。 |
 | `DEPLOY_GTK=1` | 实际 ELF 依赖 GTK 3；输入模块和 WebKitGTK 资源按工具机制部署。 | 无新增故障，保留原 GTK 部署选项。 |
-| `cc-switch.version`、`dist/version.txt` | 前者接收公共下载入口输出的同一 Release 版本；公共 `text` 入口读取后，在最终 AppImage 成功且非空时保存后者。 | 无新增故障，本次统一版本来源和公共接口。 |
+| `work/source-version.txt`、`dist/version.txt` | 前者接收公共下载入口输出的同一 Release 版本；公共 `text` 入口读取后，在最终 AppImage 成功且非空时保存后者。 | 无新增故障，本次统一版本来源和公共接口。 |
 
 ## 桌面入口改名导致构建退出
 
@@ -46,6 +46,6 @@ Error: Process completed with exit code 1.
 
 ## 中文环境及输入模块
 
-包内 locale 和四项语言环境沿用标准，具体代码见 [构建脚本](../build_cc-switch.sh#L55-L63)。IBus 继续由公共基础包安装，Fcitx5 GTK 模块通过应用安装行补充。
+包内 locale 和四项语言环境沿用标准，具体代码见 [构建脚本](../build_cc-switch.sh#L54-L62)。IBus 继续由公共基础包安装，Fcitx5 GTK 模块通过应用安装行补充。
 
 已读取 quick-sharun 的 GTK 部署代码和 WebKitGTK 依赖识别分支，源码 blob 为 `7053bbb3fac3dc51ab93e7c232de6899b5399028`。相关机制及依赖覆盖见 [模板差异说明](template-deviations.md)，不将工具可自动完成的行为重复写成专属环境开关。
