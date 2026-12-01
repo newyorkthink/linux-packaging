@@ -133,6 +133,7 @@ on:
 permissions:
   contents: write
   issues: read
+  actions: read
 
 # 保留 quick-sharun 已收集的 Mesa/LLVM 依赖，使用上游提供的放行开关。
 env:
@@ -165,12 +166,15 @@ jobs:
         run: |
           set -euo pipefail
 
-          # 仅每日定时构建时检查暂停状态。
+          # 仅每日定时构建时检查暂停状态与当日是否已触发全量构建。
           if [[ "$EVENT_NAME" == "schedule" ]]; then
             daily_paused="$(bash .github/scripts/daily_build_paused.sh appimage)"
 
-            # 暂停时通知现有计划脚本跳过构建。
+            # 暂停或当日已触发全量构建时通知现有计划脚本跳过构建。
             if [[ "$daily_paused" == "true" ]]; then
+              export DAILY_BUILD_PAUSED=true
+            elif [[ "$(bash .github/scripts/daily_build_already_triggered.sh appimage)" == "true" ]]; then
+              echo 'UTC 当天已触发过 AppImage 全量构建，跳过本次定时构建。'
               export DAILY_BUILD_PAUSED=true
             fi
           fi

@@ -33,6 +33,7 @@ on:
 permissions:
   contents: write
   issues: read
+  actions: read
 
 jobs:
   plan:
@@ -122,11 +123,18 @@ jobs:
               ;;
 
             schedule)
-              # 检查 RunImage 每日构建是否暂停。
+              # 检查 RunImage 每日构建是否暂停或当日已触发全量构建。
               daily_paused="$(bash .github/scripts/daily_build_paused.sh runimage)"
-
-              # 未暂停时执行原有全量选择逻辑。
+              already_triggered="false"
               if [[ "$daily_paused" != "true" ]]; then
+                already_triggered="$(bash .github/scripts/daily_build_already_triggered.sh runimage)"
+                if [[ "$already_triggered" == "true" ]]; then
+                  echo 'UTC 当天已触发过 RunImage 全量构建，跳过本次定时构建。'
+                fi
+              fi
+
+              # 未暂停且当日未触发过全量构建时执行原有全量选择逻辑。
+              if [[ "$daily_paused" != "true" && "$already_triggered" != "true" ]]; then
                 select_all
               fi
               ;;

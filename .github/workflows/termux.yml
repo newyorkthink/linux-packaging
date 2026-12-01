@@ -28,6 +28,7 @@ on:
 permissions:
   contents: write
   issues: read
+  actions: read
 
 jobs:
   plan:
@@ -94,11 +95,18 @@ jobs:
               done <<< "$CHANGED_FILES"
               ;;
             schedule)
-              # 检查 Termux 每日构建是否暂停。
+              # 检查 Termux 每日构建是否暂停或当日已触发全量构建。
               daily_paused="$(bash .github/scripts/daily_build_paused.sh termux)"
-
-              # 未暂停时保持原有三个工具的全量构建。
+              already_triggered="false"
               if [[ "$daily_paused" != "true" ]]; then
+                already_triggered="$(bash .github/scripts/daily_build_already_triggered.sh termux)"
+                if [[ "$already_triggered" == "true" ]]; then
+                  echo 'UTC 当天已触发过 Termux 全量构建，跳过本次定时构建。'
+                fi
+              fi
+
+              # 未暂停且当日未触发过全量构建时保持原有三个工具的全量构建。
+              if [[ "$daily_paused" != "true" && "$already_triggered" != "true" ]]; then
                 BUILD_SMUG=true
                 BUILD_ASDF=true
                 BUILD_MICROMAMBA=true
