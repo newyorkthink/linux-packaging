@@ -31,7 +31,6 @@ shopt -u nullglob
 for required_file in \
   "$APPDIR/usr/bin/mediacenter${MC_VER}" \
   "$APPDIR/usr/lib/path-mapping.so" \
-  "$APPDIR/usr/lib/jriver-dlopen-remap.so" \
   "$APPDIR/usr/lib/alsa-lib/libasound_module_pcm_pulse.so" \
   "$APPDIR/usr/share/alsa/alsa.conf" \
   "$APPDIR/etc/alsa/conf.d/50-pulseaudio.conf" \

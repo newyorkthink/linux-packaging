@@ -47,14 +47,14 @@ fi
 # 保证 MC<N> 相对符号链接指向同级 Media Center <N> 目录。
 ln -sfn "Media Center ${MC_VER}" "$APPDIR/usr/lib/jriver/MC${MC_VER}"
 
-# 通过公共 GitHub 入口下载 VHSgunzo/pathmap 默认分支源码，编译零 ptrace 开销的 LD_PRELOAD 映射库 path-mapping.so。
+# 通过公共 GitHub 入口下载 VHSgunzo/pathmap 默认分支源码，编译启用启动期预解析 dlsym 的 LD_PRELOAD 映射库 path-mapping.so。
 PATHMAP_ARCHIVE="$SOURCE_DIR/pathmap.tar.gz"
 PATHMAP_EXTRACT_DIR="$SOURCE_DIR/pathmap-src"
 rm -rf -- "$PATHMAP_ARCHIVE" "$PATHMAP_EXTRACT_DIR"
 "$COMMON_DIR/github/download_default_branch_source.sh" VHSgunzo/pathmap "$PATHMAP_ARCHIVE" >/dev/null
 "$COMMON_DIR/archive/extract_archive.sh" "$PATHMAP_ARCHIVE" "$PATHMAP_EXTRACT_DIR"
 PATHMAP_SRC_DIR="$(find "$PATHMAP_EXTRACT_DIR" -mindepth 1 -maxdepth 1 -type d -print -quit)"
-[[ -n "$PATHMAP_SRC_DIR" && -f "$PATHMAP_SRC_DIR/Makefile" ]] || {
+[[ -n "$PATHMAP_SRC_DIR" && -f "$PATHMAP_SRC_DIR/Makefile" && -f "$PATHMAP_SRC_DIR/path-mapping.c" ]] || {
   echo "错误：pathmap 源码目录结构异常：$PATHMAP_EXTRACT_DIR" >&2
   exit 1
 }
@@ -62,16 +62,62 @@ if ! make -C "$PATHMAP_SRC_DIR" path-mapping.so; then
   make -C "$PATHMAP_SRC_DIR"
 fi
 [[ -s "$PATHMAP_SRC_DIR/path-mapping.so" ]] || {
-  echo "错误：未生成 path-mapping.so：$PATHMAP_SRC_DIR" >&2
+  echo "错误：未生成初版 path-mapping.so：$PATHMAP_SRC_DIR" >&2
   exit 1
 }
-install -Dm755 "$PATHMAP_SRC_DIR/path-mapping.so" "$APPDIR/usr/lib/path-mapping.so"
 
-# 编译 dlopen/posix_spawn 路径映射垫片，补齐动态加载插件与子进程启动的路径重映射。
-mkdir -p "$APPDIR/usr/lib"
-gcc -shared -fPIC -O2 -Wall -Wextra -Werror \
-  "$APP_SCRIPT_DIR/patches/jriver-dlopen-remap.c" \
-  -o "$APPDIR/usr/lib/jriver-dlopen-remap.so" -ldl
+# 提取 path-mapping.so 导出的全部函数符号并按字节序排序，在启动期单线程预解析 RTLD_NEXT，避免 dlopen 构造函数子线程死锁。
+nm -D --defined-only -P "$PATHMAP_SRC_DIR/path-mapping.so" \
+  | awk '$2 == "T" { sym = $1; sub(/@.*/, "", sym); if (sym ~ /^[A-Za-z_][A-Za-z0-9_]*$/) print sym }' \
+  | LC_ALL=C sort -u \
+  | awk '{ printf "    {\"%s\", NULL},\n", $0 }' > "$PATHMAP_SRC_DIR/pathmap-eager-symbols.h"
+EAGER_SYMBOL_COUNT="$(wc -l < "$PATHMAP_SRC_DIR/pathmap-eager-symbols.h")"
+if (( EAGER_SYMBOL_COUNT < 50 )); then
+  echo "错误：从 path-mapping.so 提取到的待预解析符号数量异常（$EAGER_SYMBOL_COUNT）。" >&2
+  exit 1
+fi
+
+# 在临时源码 path-mapping.c 注入预解析头文件后重编译，并校验 dlsym@plt 调用点已收敛。
+cp -f -- "$APP_SCRIPT_DIR/patches/pathmap-eager-dlsym.h" "$PATHMAP_SRC_DIR/pathmap-eager-dlsym.h"
+if grep -Eq '^[[:space:]]*#[[:space:]]*include[[:space:]]*<dlfcn\.h>' "$PATHMAP_SRC_DIR/path-mapping.c"; then
+  awk '
+    !inserted && /^[ \t]*#[ \t]*include[ \t]*<dlfcn\.h>/ {
+      print
+      print "#include \"pathmap-eager-dlsym.h\""
+      inserted = 1
+      next
+    }
+    { print }
+  ' "$PATHMAP_SRC_DIR/path-mapping.c" > "$PATHMAP_SRC_DIR/path-mapping.c.tmp"
+elif grep -Eq '^[[:space:]]*#[[:space:]]*include[[:space:]]*"pathmap_common\.h"' "$PATHMAP_SRC_DIR/path-mapping.c"; then
+  awk '
+    !inserted && /^[ \t]*#[ \t]*include[ \t]*"pathmap_common\.h"/ {
+      print
+      print "#include \"pathmap-eager-dlsym.h\""
+      inserted = 1
+      next
+    }
+    { print }
+  ' "$PATHMAP_SRC_DIR/path-mapping.c" > "$PATHMAP_SRC_DIR/path-mapping.c.tmp"
+else
+  echo "错误：无法在 path-mapping.c 中定位预解析头文件注入点。" >&2
+  exit 1
+fi
+mv -f -- "$PATHMAP_SRC_DIR/path-mapping.c.tmp" "$PATHMAP_SRC_DIR/path-mapping.c"
+rm -f -- "$PATHMAP_SRC_DIR/path-mapping.so" "$PATHMAP_SRC_DIR"/*.o
+if ! make -C "$PATHMAP_SRC_DIR" path-mapping.so; then
+  make -C "$PATHMAP_SRC_DIR"
+fi
+[[ -s "$PATHMAP_SRC_DIR/path-mapping.so" ]] || {
+  echo "错误：未生成预解析版 path-mapping.so：$PATHMAP_SRC_DIR" >&2
+  exit 1
+}
+DLSYM_CALL_COUNT="$(objdump -d "$PATHMAP_SRC_DIR/path-mapping.so" | grep -Ec '\b(call|callq|jmp|jmpq)[[:space:]].*<dlsym@plt>' || true)"
+if (( DLSYM_CALL_COUNT < 1 || DLSYM_CALL_COUNT > 4 )); then
+  echo "错误：预解析补丁未按预期生效，path-mapping.so 中仍有 $DLSYM_CALL_COUNT 处 dlsym@plt 调用。" >&2
+  exit 1
+fi
+install -Dm755 "$PATHMAP_SRC_DIR/path-mapping.so" "$APPDIR/usr/lib/path-mapping.so"
 
 # 从 libJRCEFWeb.so（36.0.51+）或 JRWeb 自动提取精确匹配的 CEF ABI 版本，并经公共入口拉取官方 minimal 运行库。
 CEF_VERSION=""
