@@ -66,4 +66,4 @@ Error: Process completed with exit code 100.
 
 ### 处理状态与验证结果
 
-已完成失败日志、调用链、APT 索引与精确版本解包逻辑的静态核对，尚未执行修复后的 GitHub Actions 构建验证。
+已完成失败日志、调用链、APT 索引与精确版本解包逻辑的核对。提交 [9d767c4](https://github.com/newyorkthink/linux-packaging/commit/9d767c487c9b743e0d8651f3293a0c3905d1e971) 触发的 [Build Gufw Job](https://github.com/newyorkthink/linux-packaging/actions/runs/46792497988/job/143158233904) 构建与发布通过，用户实机启动 Gufw 26.04.0 主窗口、中文界面、深色主题、图标、规则列表与关于窗口均显示正常。
