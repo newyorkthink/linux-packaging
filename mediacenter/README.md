@@ -11,6 +11,7 @@
 - **硬编码路径映射**：通过 `Common/github/download_default_branch_source.sh` 获取 `VHSgunzo/pathmap` 源码，编译 `path-mapping.so`（`LD_PRELOAD` 模式），并在构建期注入 [pathmap-eager-dlsym.h](./patches/pathmap-eager-dlsym.h) 于启动阶段单线程预解析全部 `RTLD_NEXT` 符号。运行时将 `/usr/lib/jriver/Media Center <N>`、`/usr/lib/jriver/MC<N>`、`/usr/share/alsa` 与 `/etc/alsa` 映射到当前 AppImage 挂载路径，不引入 `ptrace` 系统调用拦截开销。
 - **声音与蓝牙输出**：打包 Ubuntu 24.04 同源 `libasound2-plugins`（`libasound_module_pcm_pulse.so` / `libasound_module_ctl_pulse.so`）、`libpulse0`（含 `libpulsecommon`）以及 `/usr/share/alsa`、`/etc/alsa/conf.d`（含 `50-pulseaudio.conf` 与由模板复制的 `99-pulseaudio-default.conf`），启动时导出 ALSA 路径并自动衔接宿主 `PULSE_SERVER`（兼容 PulseAudio 与 `pipewire-pulse`）。
 - **内嵌浏览器（JRWeb / CEF）**：从 `libJRCEFWeb.so`（36.0.51 起）或 `JRWeb` 自动提取精确 `CEF_VERSION`，经 `Common/download/download_file.sh` 拉取对应官方 CEF minimal 运行库至私有 `cef-runtime`，并仅对 `cef-runtime/*.so*` 剥离 DWARF 调试段以缩小体积；同时部署 Ubuntu 24.04 `webkit2gtk-4.1` 子进程、仅作用于 `JRWeb.real` 的退出保护库 [jriver-cef-shutdown-guard.c](./patches/jriver-cef-shutdown-guard.c)，以及补回 `path-mapping.so` 的 `JRWeb` 包装脚本。
+- **文件选择器空路径兼容**：编译仅作用于 JRiver 主进程的 [jriver-filechooser-empty-path.c](./patches/jriver-filechooser-empty-path.c)，拦截 `gtk_file_chooser_set_current_folder()` 收到的空字符串并替换为运行时 `$HOME`；加载后立即恢复只含 `path-mapping.so` 的 `LD_PRELOAD`，避免传递到 `JRWeb` 或外部子进程。
 - **专用流程说明**：见 [模板差异说明](./docs/template-deviations.md)。
 
 ## 运行方法
@@ -26,18 +27,19 @@ chmod +x ./mediacenter.AppImage
 
 ## 实机验证
 
-2026-12-03：基于提交 `253cdf7` 构建的 `mediacenter.AppImage`（版本 `36.0.51`，产物约 `326 MiB` / `327M`，解包目录约 `1.1G`）在 Linux X11 桌面环境完成实机验收：
+2026-12-03：基于提交 `5d37309` 构建的 `mediacenter.AppImage`（版本 `36.0.51`，产物约 `326 MiB` / `342 MB`，解包目录约 `1.1G`）在全新环境与已有配置环境中完成实机验收：
 
 - **启动与界面**：启动正常，无死锁，简体中文界面、主题与菜单显示正常。
 - **插件与编码器配置**：重启打开 `工具 → 选项 → 编码` 无编码器加载报错弹窗，终端无 `JRLoadLibrary` 报错；`Machine Settings.ini` 中残留临时挂载前缀已自动清零，内置插件还原为 `\[Install Path\]Plugins/...`，用户自定义插件路径保持不变。
 - **本地音视频播放与交互**：本地音频、视频及字幕播放正常；切换至 `LD_PRELOAD` 版 `path-mapping.so` 后，播放期间滚动播放列表与点击暂停/停止等按钮响应流畅。
 - **声音与蓝牙输出**：音频设备可选 `pulse [ALSA]`，常规音频与蓝牙音频输出正常。
-- **文件选择器与输入法**：`文件 → 打开媒体文件` 的 GTK3 文件选择器打开稳定且支持 Fcitx5 简体中文输入。
+- **文件选择器与输入法**：全新重置环境下首次打开 `文件 → 打开媒体文件` 直接进入用户主目录，不再弹出 `无法显示文件夹内容：不支持该操作`；已有配置环境下正常打开上次访问目录；支持 Fcitx5 简体中文输入。
 - **内嵌网页（JRWeb / YouTube）**：YouTube 页面加载、视频播放、音频输出以及网页搜索框 Fcitx5 简体中文输入均正常，终端无 `JRLoadLibrary` 报错。
 
 ## 维护说明与已知限制
 
-- **保留关键兼容机制**：`patches/pathmap-eager-dlsym.h`（防启动死锁）、主程序 `PATHMAP_REVERSE=1` 与 `Machine Settings.ini` 残留挂载前缀清洗（防止向配置写入临时挂载路径导致插件失效）、`JRWeb` 包装脚本独立保持 `PATHMAP_REVERSE=0` 并补回 `path-mapping.so`（应对主程序覆写 `LD_PRELOAD=libcef.so`）以及 `cef-runtime/*.so*` 调试段裁剪均已由实机问题验证，未经复测不要随意移除。
+- **保留关键兼容机制**：`patches/pathmap-eager-dlsym.h`（防启动死锁）、`patches/jriver-filechooser-empty-path.c`（防首次打开文件选择器传入空路径报错）、主程序 `PATHMAP_REVERSE=1` 与 `Machine Settings.ini` 残留挂载前缀清洗（防止向配置写入临时挂载路径导致插件失效）、`JRWeb` 包装脚本独立保持 `PATHMAP_REVERSE=0` 并补回 `path-mapping.so`（应对主程序覆写 `LD_PRELOAD=libcef.so`）以及 `cef-runtime/*.so*` 调试段裁剪均已由实机问题验证，未经复测不要随意移除。
+- **文件选择器侧边栏虚拟位置不启用属预期行为**：为避免跨发行版 GVFS / Portal ABI 冲突导致文件选择器崩溃，`AppRun` 固定设置 `GIO_USE_VFS=local` 与 `GTK_USE_PORTAL=0`；本地目录浏览与首次进入主目录均正常，手动点击侧边栏的“最近使用 / 回收站”虚拟位置不提供支持。
 - **影院视图（Theater View）鼠标点击卡顿属上游问题**：在部分 X11 平铺窗口管理器环境下，进入影院视图后用鼠标点击画面会导致画面卡住，而键盘方向键、`Enter`、`Esc` 交互正常，切换全屏快捷键也可立即恢复响应。该现象在不同打包路线及关闭合成器、关闭全屏与浮动后均一致复现，属于上游 Linux OpenGL 渲染行为，并非本 AppImage 打包引入。
 - **播放开头短暂停顿与内置预缓冲设置有关**：JRiver 默认音频预缓冲为 `6 秒`，开始播放媒体时界面可能伴随短暂等待；在软件内 `工具 → 选项 → 音频 → 设置 → 预缓冲` 调小数值（改后需先停止回放再生效）可相应缩短停顿。
 - **多个同名“播放器”标签页会抢占画面**：若主界面标签栏同时打开多个 `播放器` 标签页，非当前占用画面的标签页会显示灰底图标并提示“此区域显示属于不同的窗口”，关闭多余的同名标签页只保留一个即可。
@@ -97,3 +99,11 @@ chmod +x ./mediacenter.AppImage
 - **修改文件**：`mediacenter/build_mediacenter.sh`、`mediacenter/docs/template-deviations.md`、`mediacenter/README.md`。
 - **具体处理**：将 `AppRun` 中主程序的 `PATHMAP_REVERSE` 改为 `1`（使 `getcwd()` / `realpath()` / `readlink()` 还原回稳定的 `/usr/lib/jriver/...`，`JRWeb` 包装脚本继续独立保留 `PATHMAP_REVERSE=0`）；同时在 `AppRun` 启动前检查 `$JRIVER_HOME/Settings/Machine Settings.ini`，将已有 `Path="<临时前缀>\[Install Path\]` 还原为 `Path="\[Install Path\]`，保留原文件 BOM、CRLF 及用户自定义插件路径。
 - **已知结果**：基于提交 `253cdf7` 重建后实机复测通过，打开 `工具 → 选项 → 编码` 不再弹窗，终端无 `JRLoadLibrary` 报错，`Machine Settings.ini` 中临时挂载路径残留清零且用户自定义插件路径完好保留。
+
+### 2026-12-03：拦截文件选择器空路径调用修复首次打开文件报错（`5d37309`）
+
+- **现象**：全新环境首次运行 `mediacenter.AppImage` 并打开 `文件 → 打开媒体文件` 时，文件选择器弹窗报错 `无法显示文件夹内容：不支持该操作`，路径栏显示无效位置图标；手动切换至主目录并打开过文件后第二次不再报错。
+- **根因**：首次启动时 `User Settings.ini` 尚未记录 `Directory - Last Open File`，上游 `libJRTools.so` 创建 GTK3 文件选择器后直接调用 `gtk_file_chooser_set_current_folder(chooser, "")`。GTK3 将空字符串传给 GIO 的 `g_file_new_for_path("")`，构造出不支持目录列举的 `GDummyFile` 并返回 `G_IO_ERROR_NOT_SUPPORTED`。
+- **修改文件**：新增 `mediacenter/patches/jriver-filechooser-empty-path.c`，更新 `mediacenter/patches/prepare_jriver_runtime.sh`、`mediacenter/patches/finalize_jriver_appdir.sh`、`mediacenter/build_mediacenter.sh` 及文档。
+- **具体处理**：编译仅拦截 `gtk_file_chooser_set_current_folder()` 的轻量化兼容库 `jriver-filechooser-empty-path.so`（构建期校验导出符号并在封装前核验文件存在），收到空字符串 `""` 时替换为运行时 `$HOME`，非空路径与 `NULL` 原样透传；在 `AppRun` 启动主程序前记录只含 `path-mapping.so` 的 `JRIVER_FILECHOOSER_SAVED_PRELOAD` 并前置加载该库，由库构造函数立即恢复 `LD_PRELOAD`，避免传递到 `JRWeb` 或其他子进程。
+- **已知结果**：基于提交 `5d37309` 重建后实机复测通过：全新重置环境首次打开文件选择器直接进入用户主目录、无报错弹窗；已有配置环境正常保留并打开上次目录，主程序播放与浏览均无回归。
