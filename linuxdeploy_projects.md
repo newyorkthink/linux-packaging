@@ -216,7 +216,7 @@ hook 只能由当前官方插件实际生成。存在 hook 时由 linuxdeploy �
 | Alacritty | `alacritty/build_alacritty.sh` | LinuxDeploy 专用源码构建、X11 IME 补丁和公共封装；具体依据见[专属差异](./alacritty/docs/template-deviations.md)。 |
 | macchanger | `macchanger/build_macchanger.sh` | Kali Rolling 签名 APT DEB、CLI 无框架插件、包内厂商表重定位。 [专属差异](./macchanger/docs/template-deviations.md) |
 | MailMaster | `mailmaster/build_mailmaster.sh` | Ubuntu 24.04 原生 Runner，通过公共 AUR 入口下载校验官方 DEB，保留 `opt/mailmaster` 私有 Qt 5 / CEF 布局，无框架插件部署与官方 Type 2 封装。见 [专属差异](./mailmaster/docs/template-deviations.md)。 |
-| Media Center | `mediacenter/build_mediacenter.sh` | Ubuntu 24.04 原生 Runner，通过公共 AUR 入口校验下载官方 JRiver DEB，配合静态 `pathmap`、ALSA Pulse 音频插件、私有 CEF 与 WebKitGTK 4.1，使用 GTK3 插件与官方 Type 2 封装。见 [专属差异](./mediacenter/docs/template-deviations.md)。 |
+| Media Center | `mediacenter/build_mediacenter.sh` | Ubuntu 24.04 原生 Runner，通过公共 AUR 入口校验下载官方 JRiver DEB，配合 `path-mapping.so`（`LD_PRELOAD`）、`jriver-dlopen-remap.so`、ALSA Pulse 音频插件、私有 CEF 与 WebKitGTK 4.1，使用 GTK3 插件与官方 Type 2 封装。见 [专属差异](./mediacenter/docs/template-deviations.md)。 |
 | MediaInfo | `mediainfo/build_mediainfo_linuxdeploy.sh` | linuxdeploy |
 | PeaZip | `peazip/build_peazip.sh` | linuxdeploy + Qt 插件 |
 | Joplin | `joplin/build_joplin.sh` | linuxdeploy + GTK 插件 |

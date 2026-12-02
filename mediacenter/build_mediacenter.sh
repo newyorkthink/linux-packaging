@@ -53,7 +53,7 @@ ln -sfn zh_CN.UTF-8 "$APPDIR/usr/lib/locale/zh_CN.utf8"
 # 复制构建环境中的 NSS 核心库及其配套动态加载模块。
 "$SCRIPT_DIR/../Common/linuxdeploy/copy_nss_runtime.sh" "$APPDIR/usr/lib" --with-nspr
 
-# 本程序专属处理：编译静态 pathmap、按二进制匹配自动准备私有 CEF 与 JRWeb 包装、补齐 ALSA Pulse 音频插件及桌面图标。
+# 本程序专属处理：编译 path-mapping.so 与 dlopen 路径映射垫片、按二进制匹配自动准备私有 CEF 与 JRWeb 包装、补齐 ALSA Pulse 音频插件及桌面图标。
 "$SCRIPT_DIR/patches/prepare_jriver_runtime.sh" "$APPDIR" "$SOURCE_DIR" "$SCRIPT_DIR" "$SCRIPT_DIR/../Common" "$SOURCE_DIR/mc-major-version.txt"
 MC_VER="$(cat "$SOURCE_DIR/mc-major-version.txt")"
 JRIVER_DIR="$APPDIR/usr/lib/jriver/Media Center ${MC_VER}"
@@ -170,13 +170,14 @@ for jriver_subdir in Skins Data Plugins Visualizations; do
 done
 cd "$JRIVER_APPDIR"
 
-# 本程序专属处理：通过静态 pathmap 将硬编码的 /usr/lib/jriver 与 ALSA 配置目录映射到当前挂载路径。
+# 本程序专属处理：通过 LD_PRELOAD 加载 path-mapping.so 与 dlopen 路径映射，避免 ptrace 系统调用拦截带来的滚动与按钮延迟。
 export PATH_MAPPING="/usr/lib/jriver/Media Center $MC_MAJOR_VERSION:$JRIVER_APPDIR,/usr/lib/jriver/MC$MC_MAJOR_VERSION:$HERE/usr/lib/jriver/MC$MC_MAJOR_VERSION,/usr/share/alsa:$HERE/usr/share/alsa,/etc/alsa:$HERE/etc/alsa"
 export PATHMAP_RELSYMLINK=1
 export PATHMAP_REVERSE=0
+export LD_PRELOAD="$HERE/usr/lib/path-mapping.so:$HERE/usr/lib/jriver-dlopen-remap.so${LD_PRELOAD:+:$LD_PRELOAD}"
 
 # 启动包内程序，并保留传入的命令行参数。
-exec "$HERE/usr/libexec/pathmap" "$HERE/usr/bin/mediacenter$MC_MAJOR_VERSION" "$@"
+exec "$HERE/usr/bin/mediacenter$MC_MAJOR_VERSION" "$@"
 APPRUN
 
 # 本程序专属处理：将本次识别到的 JRiver 主版本号写入 AppRun。

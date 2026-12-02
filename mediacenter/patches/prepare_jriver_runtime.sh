@@ -47,7 +47,7 @@ fi
 # 保证 MC<N> 相对符号链接指向同级 Media Center <N> 目录。
 ln -sfn "Media Center ${MC_VER}" "$APPDIR/usr/lib/jriver/MC${MC_VER}"
 
-# 通过公共 GitHub 入口下载 VHSgunzo/pathmap 默认分支源码并编译静态映射工具。
+# 通过公共 GitHub 入口下载 VHSgunzo/pathmap 默认分支源码，编译零 ptrace 开销的 LD_PRELOAD 映射库 path-mapping.so。
 PATHMAP_ARCHIVE="$SOURCE_DIR/pathmap.tar.gz"
 PATHMAP_EXTRACT_DIR="$SOURCE_DIR/pathmap-src"
 rm -rf -- "$PATHMAP_ARCHIVE" "$PATHMAP_EXTRACT_DIR"
@@ -58,13 +58,20 @@ PATHMAP_SRC_DIR="$(find "$PATHMAP_EXTRACT_DIR" -mindepth 1 -maxdepth 1 -type d -
   echo "错误：pathmap 源码目录结构异常：$PATHMAP_EXTRACT_DIR" >&2
   exit 1
 }
-if make -C "$PATHMAP_SRC_DIR" pathmap-static; then
-  PATHMAP_BIN="$PATHMAP_SRC_DIR/pathmap-static"
-else
-  make -C "$PATHMAP_SRC_DIR" pathmap
-  PATHMAP_BIN="$PATHMAP_SRC_DIR/pathmap"
+if ! make -C "$PATHMAP_SRC_DIR" path-mapping.so; then
+  make -C "$PATHMAP_SRC_DIR"
 fi
-install -Dm755 "$PATHMAP_BIN" "$APPDIR/usr/libexec/pathmap"
+[[ -s "$PATHMAP_SRC_DIR/path-mapping.so" ]] || {
+  echo "错误：未生成 path-mapping.so：$PATHMAP_SRC_DIR" >&2
+  exit 1
+}
+install -Dm755 "$PATHMAP_SRC_DIR/path-mapping.so" "$APPDIR/usr/lib/path-mapping.so"
+
+# 编译 dlopen/posix_spawn 路径映射垫片，补齐动态加载插件与子进程启动的路径重映射。
+mkdir -p "$APPDIR/usr/lib"
+gcc -shared -fPIC -O2 -Wall -Wextra -Werror \
+  "$APP_SCRIPT_DIR/patches/jriver-dlopen-remap.c" \
+  -o "$APPDIR/usr/lib/jriver-dlopen-remap.so" -ldl
 
 # 从 libJRCEFWeb.so（36.0.51+）或 JRWeb 自动提取精确匹配的 CEF ABI 版本，并经公共入口拉取官方 minimal 运行库。
 CEF_VERSION=""
@@ -150,7 +157,10 @@ export LD_LIBRARY_PATH="$JRIVER_DIR/cef-runtime:$JRIVER_DIR:$APPDIR/usr/lib/x86_
 export WEBKIT_EXEC_PATH="$APPDIR/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1"
 export WEBKIT_INJECTED_BUNDLE_PATH="$APPDIR/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/injected-bundle"
 export JRIVER_CEF_SKIP_SHUTDOWN=1
-export LD_PRELOAD="$APPDIR/usr/lib/jriver-cef-shutdown-guard.so${LD_PRELOAD:+:$LD_PRELOAD}"
+case ":${LD_PRELOAD:-}:" in
+  *":$APPDIR/usr/lib/jriver-cef-shutdown-guard.so:"*) ;;
+  *) export LD_PRELOAD="$APPDIR/usr/lib/jriver-cef-shutdown-guard.so${LD_PRELOAD:+:$LD_PRELOAD}" ;;
+esac
 
 exec "$JRIVER_DIR/JRWeb.real" "$@"
 EOF_JRWEB
