@@ -1279,14 +1279,12 @@ AppImage 应只包含应用正常运行所需内容。
 
 ### AppImage 打包方式由 AI 根据项目自行判定
 
-本仓库不强制所有应用使用同一种 AppImage 打包工具。新增应用或处理尚未稳定的打包方案时，AI 必须先检查上游包类型、程序技术栈、ELF 与动态依赖、插件 / `dlopen` 依赖、目标发行版兼容性、glibc / loader 要求、FUSE / runtime 兼容性以及仓库中相近项目的成熟做法，然后选择**一套最合适的方案**。
-
-允许并常用的路线包括：
+本仓库不强制所有应用使用同一种 AppImage 打包工具。新增应用、重做未稳定方案或从不稳定方案迁移时，AI 必须先检查上游包类型、程序技术栈、ELF 与动态依赖、插件 / `dlopen` 依赖、目标发行版兼容性、glibc / loader 要求、FUSE / runtime 兼容性以及仓库中相近项目的成熟做法，然后按以下优先级选择**一套最合适的方案**（除上游已提供可用官方 AppImage 原样同步外，优先采用行为稳定、结构透明的 `linuxdeploy` / 纯官方 `appimagetool` 路线）：
 
 - **官方 AppImage 原样同步：** 上游已提供目标架构的正式 AppImage，且没有已确认需要修复的问题时，可以动态获取、校验后以稳定资产名发布。README 必须明确这是同步入口，说明统一下载与校验的用途，不得声称重新编译、补齐依赖或提升兼容性；不得仅为“自己打包一次”而拆包重封装。
-- **quick-sharun / sharun：** 适合需要较强跨发行版兼容性、自包含运行库、非 FHS / 较旧发行版兼容，或现有相近项目已经通过该路线稳定运行的应用。quick-sharun 使用的 uruntime 具备在 FUSE 不可用时回退到其他运行方式的能力，因此不能把它简单等同于传统 AppImage 的 FUSE 依赖模型。
-- **linuxdeploy + 官方 appimagetool：** 凡选择 linuxdeploy 路线，标准流程必须先用 `linuxdeploy --output appimage` 创建 / 整理 AppDir，再写入自定义 `AppRun`，然后按技术栈使用普通、Qt、GTK 或 GStreamer 插件再次执行带 `--output appimage` 的 linuxdeploy，让输出阶段处理中间 AppImage，并仅在官方输入插件实际生成 hook 时自动处理顶层 `AppRun` 与 `AppRun.wrapped`。**linuxdeploy 生成的 AppImage 仅是中间产物，不进入发布目录；最终 AppImage仍必须对同一个 AppDir 使用官方 appimagetool 和明确的 Type 2 runtime 重新封装。**
-- **官方 appimagetool 直接打包：** 适用于 AppDir 本身已经完整、依赖已经由上游、手工逻辑或其他工具正确部署的项目。appimagetool 的职责是把 AppDir 转为 AppImage，**不会替代 linuxdeploy / sharun 自动发现并补齐缺失运行库**。
+- **首选：`linuxdeploy + 官方 appimagetool`：** 凡没有可用官方 AppImage 且未满足“直接打包”条件时，**优先选择本路线**。其工具链固定使用官方 `appimagetool` 与明确 Type 2 runtime，依赖收集、框架插件与 `AppRun` 完全透明可控，不易受上游工具高频改版影响。若程序本身不引用 GTK、Qt 或 GStreamer（例如 CLI 工具，或自带完整私有 Qt/CEF 等运行时的商业/闭源客户端），应优先使用**不挂框架插件的纯 `linuxdeploy`**，避免引入多余资源或版本冲突插件。标准流程必须先用 `linuxdeploy --output appimage` 创建 / 整理 AppDir，再写入自定义 `AppRun`，然后按技术栈仅在确有需要时启用 Qt、GTK 或 GStreamer 插件并执行带 `--output appimage` 的 linuxdeploy（或按专属差异单次收齐依赖），仅在官方输入插件实际生成 hook 时自动处理顶层 `AppRun` 与 `AppRun.wrapped`。**linuxdeploy 生成的 AppImage 仅是中间产物，不进入发布目录；最终 AppImage 仍必须对同一个 AppDir 使用官方 appimagetool 和明确的 Type 2 runtime 重新封装。**
+- **首选（已有完整包结构时）：官方 `appimagetool` 直接打包：** 适用于 AppDir 本身已经完整、依赖已经由上游、手工逻辑或其他工具正确部署的项目，**与纯 `linuxdeploy` 同属首选**，过程最简单且不依赖额外依赖收集器。appimagetool 的职责是把 AppDir 转为 AppImage，**不会替代 linuxdeploy / sharun 自动发现并补齐缺失运行库**。
+- **次选（确有必要时再选）：`quick-sharun / sharun`：** 由于本仓库规定打包工具必须动态获取上游当前版本、禁止锁定旧版，而 `quick-sharun / sharun` 上游更新较频繁且默认行为容易变化（例如默认注入 `AppImage-Cache` 缓存重定向、开启 128 KiB `SQUASHFS_METADATA_SIDECAR` 导致部分大 `.DirIcon` 应用封装失败等），更容易因工具升级引入构建或运行回归。**因此仅在确有必要时选用**，例如：软件来源仅 Arch Linux / AUR 提供现成可用配方、明确需要 `uruntime` 在无 FUSE 环境下回退运行、需要强跨发行版底层库自包含，或 `linuxdeploy` / 纯官方 `appimagetool` 路线经核实无法稳定运行。已经验证稳定运行的现有 `quick-sharun` 应用继续按稳定基线维护，不以本优先级为由擅自批量迁移或重写。
 
 ### linuxdeploy 必须先完成 AppDir 与当前插件部署，再由 appimagetool 最终封装
 
