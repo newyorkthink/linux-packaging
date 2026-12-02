@@ -10,7 +10,6 @@ on:
       - 'runimage/browser/setup_browser.sh'
       - 'runimage/setup_general_env.sh'
       - 'runimage/setup_trading_env.sh'
-      - 'runimage/jriver-media-center/**'
       - 'runimage/setup_touchegg.sh'
       - '.github/workflows/build_runimage.yml'
   schedule:
@@ -27,7 +26,6 @@ on:
           - runimage/browser/setup_browser.sh
           - runimage/setup_general_env.sh
           - runimage/setup_trading_env.sh
-          - runimage/jriver-media-center/setup_jriver.sh
           - runimage/setup_touchegg.sh
 
 permissions:
@@ -43,7 +41,6 @@ jobs:
       browser: ${{ steps.plan.outputs.browser }}
       general_env: ${{ steps.plan.outputs.general_env }}
       trading_env: ${{ steps.plan.outputs.trading_env }}
-      jriver: ${{ steps.plan.outputs.jriver }}
       touchegg: ${{ steps.plan.outputs.touchegg }}
       should_build: ${{ steps.plan.outputs.should_build }}
     steps:
@@ -62,12 +59,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          KEYS=(browser general_env trading_env jriver touchegg)
+          KEYS=(browser general_env trading_env touchegg)
           SCRIPTS=(
             'runimage/browser/setup_browser.sh'
             'runimage/setup_general_env.sh'
             'runimage/setup_trading_env.sh'
-            'runimage/jriver-media-center/setup_jriver.sh'
             'runimage/setup_touchegg.sh'
           )
 
@@ -114,11 +110,6 @@ jobs:
                     BUILD[$key]=true
                   fi
                 done
-
-                # JRiver 的 setup、独立 Patch、启动器和 README 位于同一应用目录；目录内任一文件变化都只触发 JRiver 构建。
-                if grep -Eq '^runimage/jriver-media-center/' <<< "$CHANGED_FILES"; then
-                  BUILD[jriver]=true
-                fi
               fi
               ;;
 
@@ -239,14 +230,6 @@ jobs:
 
           gh release upload latest "$OUTPUT_PATH" --repo "$GITHUB_REPOSITORY" --clobber
 
-          # 大版本升级后文件名会变。同名资产由 --clobber 覆盖；旧的 mediacenterN 在新包上传成功后删除。
-          if [[ "$OUTPUT_NAME" =~ ^mediacenter[0-9]+$ ]]; then
-            while IFS= read -r old_name; do
-              [[ -z "$old_name" || "$old_name" == "$OUTPUT_NAME" ]] && continue
-              gh release delete-asset latest "$old_name" --repo "$GITHUB_REPOSITORY" --yes
-            done < <(gh release view latest --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name | select(test("^mediacenter[0-9]+$"))')
-          fi
-
   build_general_env:
     name: Build General Env RunImage
     needs: plan
@@ -263,15 +246,6 @@ jobs:
     runs-on: *runimage_runner
     permissions: *runimage_permissions
     env: {SCRIPT: 'runimage/setup_trading_env.sh'}
-    steps: *runimage_steps
-
-  build_jriver:
-    name: Build JRiver RunImage
-    needs: plan
-    if: needs.plan.outputs.jriver == 'true'
-    runs-on: *runimage_runner
-    permissions: *runimage_permissions
-    env: {SCRIPT: 'runimage/jriver-media-center/setup_jriver.sh'}
     steps: *runimage_steps
 
   build_touchegg:

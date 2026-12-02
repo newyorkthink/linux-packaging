@@ -62,8 +62,8 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `DESKTOP` | desktop 文件路径。quick-sharun 用它做菜单入口。 | 67 个脚本，例如 keyviz、adspower-global、aionui |
 | `ICON` | 图标文件路径。quick-sharun 用它做 AppImage 图标。 | 例如 keyviz、adspower-global、aionui；gemini 使用包内官方 PNG |
 | `STARTUPWMCLASS` | desktop 里的 StartupWMClass，让窗口能对上图标。 | 例如 keyviz、adspower-global、aionui、todesk |
-| `UPINFO` | AppImage 的 zsync 更新信息，指向本仓库 latest Release。 | 3 个脚本，例如 android-tools、jriver、virt-manager |
-| `OPTIMIZE_LAUNCH` | quick-sharun 打开启动优化。 | 2 个脚本，例如 jriver、virt-manager |
+| `UPINFO` | AppImage 的 zsync 更新信息，指向本仓库 latest Release。 | 2 个脚本，例如 android-tools、virt-manager |
+| `OPTIMIZE_LAUNCH` | quick-sharun 打开启动优化。 | virt-manager |
 | `URUNTIME_PRELOAD` | 使用 uruntime 的 preload。 | 2 个脚本，例如 adspower-global、chromium |
 | `RIM_ALLOW_ROOT` | 允许 RunImage 在 root 下运行。 | virt-manager |
 | `STRACE_MODE` | quick-sharun 是否用 strace 扫依赖。0 是不用。 | 12 个脚本，例如 aionui、bluemail、chatgpt |
@@ -219,7 +219,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `LC_NUMERIC` | 控制数值解析使用的 locale。`C` 使用小数点。 | smplayer 在 .env 中设置 `C`。 |
 | `LOCPATH` | 指定 locale 数据搜索目录；界面翻译和输入模块仍分别由应用资源和框架提供。 | goldendict、feishu、tencent-docs、parsec、gitkraken、wemeet、grok-app、joplin、xnviewmp、remmina、gemini、tradingview、ventoy、folo、copyq；bluemail 指向包内 `lib/locale` |
 | `TZ` | 时区。腾讯会议按官方脚本设成 Asia/Shanghai。 | wemeet |
-| `XDG_SESSION_TYPE` | 当前会话类型。Wayland 上回退到 X11 时改成 x11。 | 2 个脚本，例如 jriver、wemeet |
+| `XDG_SESSION_TYPE` | 当前会话类型。Wayland 上回退到 X11 时改成 x11。 | wemeet |
 
 ## 声音、浏览器和个别程序
 
@@ -245,7 +245,6 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `HOME` | 临时改家目录。只在该脚本明确需要时用。 | hermes-desktop |
 | `XDG_RUNTIME_DIR` | 运行时套接字和临时文件目录。 | hermes-desktop |
 | `SHELL` | 当前 shell。Remmina 用它启动本地终端。 | remmina |
-| `TERM` | 终端类型。没设置时用 xterm-256color。 | jriver |
 | `TERMINFO` | terminfo 数据库目录。 | kitty |
 | `TERMINFO_DIRS` | terminfo 的搜索目录列表。包内目录放前面。 | kitty |
 | `WEMEET_XWAYLAND` | 腾讯会议走 XWayland 时的标记，沿用官方启动脚本。 | wemeet |
@@ -263,8 +262,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `RVNC_HOST_LD_LIBRARY_PATH` | 改包内库路径之前，先记下宿主的 LD_LIBRARY_PATH，给 xdg-open 用。 | rvncconnect |
 | `RVNC_HOST_XDG_DATA_DIRS` | 改包内数据路径之前，先记下宿主的 XDG_DATA_DIRS，给 xdg-open 用。 | rvncconnect |
 | `PEAZIP_ORIGINAL_LD_PRELOAD` | PeaZip 先记下原来的 LD_PRELOAD。兼容层加载后立刻恢复，避免 7z 等子进程继承它。 | peazip |
-| `JRIVER_CEF_SKIP_SHUTDOWN` | 只给 JRiver 的指定进程用，退出时跳过 CEF 清理。 | jriver |
-| `JRIVER_FILECHOOSER_SAVED_PRELOAD` | 记下并清掉外层传来的 LD_PRELOAD，避免文件选择器继承别人的预加载库。 | runimage |
+| `JRIVER_CEF_SKIP_SHUTDOWN` | 只给 JRiver 的指定进程用，退出时跳过 CEF 清理。 | mediacenter |
 | `HOOK_NAME` | 生成 desktop 时写入的程序名。 | common |
 | `HOOK_COMMENT` | 生成 desktop 时写入的 Comment。 | common |
 | `HOOK_ICON` | 生成 desktop 时写入的图标名。 | common |

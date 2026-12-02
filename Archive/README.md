@@ -8,7 +8,6 @@
 
 | 目录 | 停用日期 | 原因 | 替代 |
 | --- | --- | --- | --- |
-| [jriver](./jriver/README.md) | 2026-09-25 | AppImage 启动慢，而且 bug 多 | [runimage/jriver-media-center](../runimage/jriver-media-center/README.md) 的 `mediacenter36` |
 | [xnconvert](./xnconvert/README.md) | 2026-10-13 | 官方 1.118.0 改用 Qt 6.8.9，这条打包用得少，不再单独维护 | 官方最新 `XnConvert-*-linux-x64.deb` |
 | [baidunetdisk](./baidunetdisk/README.md) | 2026-10-21 | linuxdeploy 产物在 glibc 2.41 及以上因 Koffi 可执行栈标记无法启动 | 暂无。重新启用时用 quick-sharun，不沿用这份 linuxdeploy 脚本 |
 | [deepseek-harness](./deepseek-harness/README.md) | 2026-10-29 | 这条命令行打包不再使用 | [deepseek-harness-desktop](../deepseek-harness-desktop/README.md) |
@@ -78,6 +77,6 @@ bash Scripts/release/delete_asset.sh --repo "<所有者>/<仓库>" --tag latest 
 
 清理使用 `contents: write` 权限，并与逐项发布 Action 共用 `software_versions.json.lock`。取得锁后重新读取最新清单和资产列表，保留等待期间其他 Job 写入的记录；写入后校验整个文件的摘要和内容。预检查没有变化就不创建写锁，也不上传。上传失败且原清单被替换操作移除时，仅在仍持有锁的前提下尝试恢复原快照，清理仍按失败处理。
 
-只删除符合归档条件的 AppImage 附件及对应软件记录，不删除归档源码、其他附件、整个 Release 或整个版本清单。结果写入日志和运行摘要。当前登记14个固定资产名；JRiver 的历史资产名会随主版本变化，未登记，也不会匹配仍在使用的 RunImage 资产。恢复项目时同步移除归档映射并恢复构建入口。
+只删除符合归档条件的 AppImage 附件及对应软件记录，不删除归档源码、其他附件、整个 Release 或整个版本清单。结果写入日志和运行摘要。当前登记 14 个固定资产名。恢复项目时同步移除归档映射并恢复构建入口。
 
 此工作流独立于构建和监督运行，不会把已经失败的运行自动改为成功。GitHub 不会为重跑发送 `workflow_run: requested` 事件；重跑结束仍由 completed 事件补查，也可手动运行本工作流。
