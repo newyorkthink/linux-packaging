@@ -138,7 +138,6 @@ htop 保留原有 MAIN_BIN、Open Files / Trace 辅助命令和运行时动态�
 
 | 已标准化项目 | 构建脚本 | 程序及版本来源 | 专属 export | 专属差异说明 |
 | --- | --- | --- | --- | --- |
-| MailMaster | [build_mailmaster.sh](../mailmaster/build_mailmaster.sh) | 按当前 AUR 配方安装，独立校验并解包主 DEB，公共入口读取同次下载的版本。 | export DEPLOY_GTK=1<br>export DEPLOY_OPENGL=1<br>export DEPLOY_VULKAN=1<br>export DEPLOY_PIPEWIRE=1 | [模板差异](../mailmaster/docs/template-deviations.md) |
 | Modern CSV | [build_moderncsv.sh](../moderncsv/build_moderncsv.sh) | 从本仓库 `original-package-archive` 选取匹配 `ModernCSV-Linux-v{version}.tar.gz` 的最高版本并校验 SHA-256。保留官方 Qt 6.4.3 和 `libqxcb.so`，从 Debian 12 Bookworm 签名仓库补入同代 Qt 6.4.2 输入法和 TLS 插件，以及 Adwaita 深色样式和配套库。 | export DEPLOY_QT=1<br>export DEPLOY_OPENGL=1<br>export QT_LOCATION="$SOURCE_DIR" | [应用说明](../moderncsv/README.md) · [模板差异](../moderncsv/docs/template-deviations.md) · [固定配置](../moderncsv/docs/hardcoded.md) |
 
 ### 从系统真实入口收集
@@ -191,6 +190,7 @@ OBS Studio 原样采用 pkgforge-dev 的程序与运行资源收集命令，以�
 | Gufw | [build_gufw.sh](../gufw/build_gufw.sh) | Ubuntu `resolute/universe` 签名 APT 仓库的 `gufw` 及当前构建环境的 Python/GI 运行包；仅解包 `gufw` 界面应用并取该包版本。 | Python / GI / GTK3；gtk | [模板差异](../gufw/docs/template-deviations.md) · [固定配置](../gufw/docs/hardcoded.md) · [当前核对与验证状态](../gufw/README.md#本次核对) |
 | Joplin | [build_joplin.sh](../joplin/build_joplin.sh) | 官方 GitHub 正式 Release DEB；公共入口校验后，将同一份包安装并按原布局解包，返回实际版本。 | Electron / GTK3；gtk | [专属差异](../joplin/docs/template-deviations.md) |
 | macchanger | [build_macchanger.sh](../macchanger/build_macchanger.sh) | Kali Rolling 签名 APT DEB | CLI；无框架插件 | [专属差异](../macchanger/docs/template-deviations.md) |
+| MailMaster | [build_mailmaster.sh](../mailmaster/build_mailmaster.sh) | 通过公共 AUR 入口下载并校验官方 DEB，按原始 `opt/mailmaster` 布局解包，版本取同次下载记录。 | 私有 Qt5 / CEF / GTK3；gtk | [专属差异](../mailmaster/docs/template-deviations.md) |
 | MediaInfo | [build_mediainfo_linuxdeploy.sh](../mediainfo/build_mediainfo_linuxdeploy.sh) | Ubuntu 24.04 仓库的 mediainfo；公共入口下载已安装的同一版本并解包，返回版本号。 | CLI；无框架插件 | [专属差异](../mediainfo/docs/template-deviations.md) |
 | PeaZip | [build_peazip.sh](../peazip/build_peazip.sh) | GitHub 正式 Release 的 Qt6 amd64 DEB。公共组合入口校验、安装并按上游布局解包同一份包，返回 Release 版本。 | Qt6 / Qt6Pas；qt | [专属差异](../peazip/docs/template-deviations.md) |
 | Poppler Utilities | [build_poppler-utils.sh](../poppler-utils/build_poppler-utils.sh) | Ubuntu 24.04 仓库的 poppler-utils 与 poppler-data；公共入口按已安装版本下载并解包，返回主程序版本。 | CLI（13 个命令）；无框架插件 | [专属差异](../poppler-utils/docs/template-deviations.md) |

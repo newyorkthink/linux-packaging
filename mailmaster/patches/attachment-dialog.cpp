@@ -8,8 +8,10 @@ extern "C" QStringList mailmaster_open_files(QWidget *parent, const QString &tit
     QFileDialog::Options options)
 {
     const QString appDir = qEnvironmentVariable("APPDIR");
-    if (directory.isEmpty() && title == QObject::tr("选择附件") &&
-        !appDir.isEmpty() && QDir::currentPath() == QDir(appDir).filePath("bin")) {
+    const QString currentPath = QDir::currentPath();
+    if (directory.isEmpty() && title == QObject::tr("选择附件") && !appDir.isEmpty() &&
+        (currentPath == QDir(appDir).filePath("opt/mailmaster") ||
+         currentPath == QDir(appDir).filePath("bin"))) {
         return QFileDialog::getOpenFileNames(parent, title, QDir::homePath(),
                                              filter, selectedFilter, options);
     }

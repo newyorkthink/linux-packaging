@@ -2,18 +2,20 @@
 
 ## 用途与产物
 
-本目录使用当前 AUR `mailmaster` 配方提供的应用文件，通过 quick-sharun 重新封装为 `mailmaster.AppImage`。正式构建入口为 `.github/workflows/build.yml` 的 `Build MailMaster` Job。
+本目录在 Ubuntu 24.04 原生构建环境中，通过公共 AUR 下载入口独立获取官方 MailMaster DEB，使用 `linuxdeploy`（GTK3 插件）与官方 `appimagetool`（Type 2 runtime）封装为 `mailmaster.AppImage`。正式构建入口为 `.github/workflows/build.yml` 的 `Build MailMaster` 独立 Job。
 
 ## 打包方式
 
-通过公共 Arch 入口按 AUR 配方安装应用和依赖，再从 AUR 当前来源单独下载、校验和解包主 DEB。将完整的 `opt/mailmaster` 内容放入 `AppDir/bin`，补齐 AUR 提供的兼容库和许可证，保持 Qt 5 / CEF 资源的相对布局。
+通过 `Common/apt/install_packages.sh` 安装 Ubuntu 24.04 构建依赖，通过 `Common/aur/download_deb_source.sh` 按 AUR 当前配方独立下载并校验主 DEB（`mailmaster-{version}.deb`），再通过 `Common/archive/extract_archive.sh` 按上游原始布局解包至 `AppDir/opt/mailmaster`。
 
-quick-sharun 生成启动入口。包内 `.env` 设置 Qt 插件路径、工作目录和中文 locale，启动 hook 保留主题隔离、输入法默认值和 CEF 参数。Qt 5 IBus 模块来自应用，Qt 5 Fcitx5 模块来自 Arch 的 `fcitx5-qt`。
+补齐 Ubuntu 24.04 的 `libnss_wrapper.so`、`libsasl2.so.2`、编译生成的 `libgconf-2.so.4` 桩库与 Qt 5 Fcitx5 输入法模块，禁用不兼容的 XCB GL 集成及旧 Fcitx 插件，并应用附件选择器起始目录补丁；通过 `Common/linuxdeploy/copy_nss_runtime.sh --with-nspr` 部署完整 NSS/NSPR 运行库，并生成包内 `zh_CN.UTF-8` locale。内联 `AppRun` 保持私有 Qt 5 插件路径、主题隔离、工作目录、`--no-sandbox` 与简体中文环境。
+
+原 `quick-sharun` 版脚本按仓库迁移规范暂存为同目录 `build_mailmaster_old.sh`（不参与任何 CI），待新版实机确认后再删除并清理引用。
 
 - [模板差异与来源](./docs/template-deviations.md)
 - [固定配置依据](./docs/hardcoded.md)
 - [Google 授权回跳排查记录](./docs/google-oauth-callback.md)
-- [打包分类](../Docs/packaging-classification.md#用-quick-sharun-打包的-qt-程序)
+- [打包分类](../Docs/packaging-classification.md#linuxdeploy)
 
 ## 运行
 
@@ -30,7 +32,7 @@ quick-sharun 生成启动入口。包内 `.env` 设置 Qt 插件路径、工作�
 ## 维护说明
 
 - 从 AUR 当前 `.SRCINFO` 读取下载地址、版本和摘要。`mailmaster-{version}.deb` 是主包的缓存文件名规则，AUR 更换镜像时会自动跟随。若配方改变命名规则，需要重新核对选择参数。
-- 保持现有程序目录、Qt / CEF 路径和 quick-sharun 兼容逻辑。
+- 保持现有程序目录、Qt / CEF 路径和 linuxdeploy 兼容逻辑。
 - 版本元数据与资产 SHA-256 分离使用。
 
 ## 修改记录
@@ -54,3 +56,10 @@ quick-sharun 生成启动入口。包内 `.env` 设置 Qt 插件路径、工作�
 - 构建时接入 MailMaster 专属兼容层。仅在「选择附件」收到空目录且当前工作目录是包内 `bin` 时，改用用户主目录。进程工作目录、显式路径和「插入图片」沿用原行为。
 - 已核对真实 ELF 的导入与兼容库导出，并用包内 Qt 验证五种目录和窗口标题组合。包含附件补丁的 [Build MailMaster](https://github.com/newyorkthink/linux-packaging/actions/runs/41558186995/job/125662182362) 已完成构建、发布和版本登记。
 - 修复后实机复测通过：添加附件窗口默认打开当前用户的主目录。附件文件名框和邮件搜索框均可显示中文候选，主界面、邮件列表和邮件正文正常显示。本次实测范围为附件窗口、输入法候选和界面显示。
+
+### 2026-12-02：迁移至 Ubuntu 24.04 linuxdeploy 打包路线
+
+- 按用户要求将原 `quick-sharun` 构建脚本原样备份为 `build_mailmaster_old.sh`（不接入工作流），改用 Ubuntu 24.04 原生 runner + `linuxdeploy`（GTK3 插件）+ 官方 `appimagetool`（Type 2 runtime）重新打包。
+- 沿用 `Common/aur/download_deb_source.sh` 独立下载并校验官方 DEB，保留 `AppDir/opt/mailmaster` 原始布局，补齐 `libnss_wrapper.so`、`libsasl2.so.2`、`libgconf-2.so.4` 桩库、NSS/NSPR 运行库、Ubuntu Qt 5 Fcitx5 插件、包内中文 locale 及适配 `opt/mailmaster` 工作目录的附件选择器补丁。
+- 同步将 `.github/appimage-apps.json` 中的 `mailmaster` 调整为 `special` 并在 `.github/workflows/build.yml` 接入 `Build MailMaster`（`ubuntu-24.04`）独立 Job。
+- 已完成脚本路径、公共入口调用、工作流配置及全仓 Git 文件模式静态核对；新版 `linuxdeploy` 构建与实机运行（含 Gmail 授权测试）待提交后验证。

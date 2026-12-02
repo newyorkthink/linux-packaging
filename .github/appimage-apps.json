@@ -568,14 +568,12 @@
     },
     {
       "key": "mailmaster",
-      "kind": "standard",
+      "kind": "special",
       "name": "MailMaster",
       "script": "mailmaster/build_mailmaster.sh",
       "dir": "mailmaster",
-      "artifact_dir": "mailmaster/dist",
       "release_name": "mailmaster.AppImage",
-      "software_key": "mailmaster",
-      "run_from_root": "false"
+      "software_key": "mailmaster"
     },
     {
       "key": "mediainfo",

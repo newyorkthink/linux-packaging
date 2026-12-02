@@ -979,6 +979,52 @@ jobs:
           github_token: ${{ github.token }}
 
 
+  build_mailmaster:
+    name: Build MailMaster
+    needs: plan
+    if: fromJSON(needs.plan.outputs.builds).mailmaster == 'true'
+    concurrency:
+      group: build-appimage-mailmaster.AppImage
+      queue: max
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      - name: Build MailMaster AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          chmod +x mailmaster/build_mailmaster.sh
+          ./mailmaster/build_mailmaster.sh
+          test -s mailmaster/dist/mailmaster.AppImage
+      - name: Upload software version metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: software-version-mailmaster
+          path: mailmaster/dist/version.txt
+          if-no-files-found: error
+          retention-days: 1
+      - name: Publish to Latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" mailmaster/dist/mailmaster.AppImage
+      - name: Publish software version immediately
+        uses: ./.github/actions/publish-software-versions
+        with:
+          software_key: 'mailmaster'
+          version_file: 'mailmaster/dist/version.txt'
+          asset_name: 'mailmaster.AppImage'
+          artifact_dir: 'mailmaster/dist'
+          github_token: ${{ github.token }}
+
+
   build_mediainfo:
     name: Build MediaInfo
     needs: plan
