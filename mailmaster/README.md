@@ -8,7 +8,7 @@
 
 通过 `Common/apt/install_packages.sh` 安装 Ubuntu 24.04 构建依赖，通过 `Common/aur/download_deb_source.sh` 按 AUR 当前配方独立下载并校验主 DEB（`mailmaster-{version}.deb`），再通过 `Common/archive/extract_archive.sh` 按上游原始布局解包至 `AppDir/opt/mailmaster`。
 
-补齐 Ubuntu 24.04 的 `libnss_wrapper.so`、`libsasl2.so.2`、编译生成的 `libgconf-2.so.4` 桩库与 Qt 5 Fcitx5 输入法模块，禁用不兼容的 XCB GL 集成及旧 Fcitx 插件，并应用附件选择器起始目录补丁；通过 `Common/linuxdeploy/copy_nss_runtime.sh --with-nspr` 部署完整 NSS/NSPR 运行库，并生成包内 `zh_CN.UTF-8` locale。内联 `AppRun` 保持私有 Qt 5 插件路径、主题隔离、工作目录、`--no-sandbox` 与简体中文环境。
+补齐 Ubuntu 24.04 的 `libnss_wrapper.so`、`libsasl2.so.2`、编译生成的 `libgconf-2.so.4` 桩库与 Qt 5 Fcitx5 输入法模块，禁用不兼容的 XCB GL 集成及旧 Fcitx 插件，应用附件选择器起始目录补丁，并复用官方 DEB 内置 `mailmaster.desktop` 修正字段及由 `logo.ico` 转换 256×256 PNG 图标；通过 `Common/linuxdeploy/copy_nss_runtime.sh --with-nspr` 部署完整 NSS/NSPR 运行库，生成包内 `zh_CN.UTF-8` locale，收集 `libqxcb.so` 等依赖后清理 `usr/lib/` 中重复复制的包内私有库。内联 `AppRun` 按模板顺序设置基础路径与 GTK 环境变量，并保持私有 Qt 5 插件路径、主题隔离、工作目录、`--no-sandbox` 与简体中文环境。
 
 原 `quick-sharun` 版脚本按仓库迁移规范暂存为同目录 `build_mailmaster_old.sh`（不参与任何 CI），待新版实机确认后再删除并清理引用。
 
@@ -63,3 +63,9 @@
 - 沿用 `Common/aur/download_deb_source.sh` 独立下载并校验官方 DEB，保留 `AppDir/opt/mailmaster` 原始布局，补齐 `libnss_wrapper.so`、`libsasl2.so.2`、`libgconf-2.so.4` 桩库、NSS/NSPR 运行库、Ubuntu Qt 5 Fcitx5 插件、包内中文 locale 及适配 `opt/mailmaster` 工作目录的附件选择器补丁。
 - 同步将 `.github/appimage-apps.json` 中的 `mailmaster` 调整为 `special` 并在 `.github/workflows/build.yml` 接入 `Build MailMaster`（`ubuntu-24.04`）独立 Job。
 - 已完成脚本路径、公共入口调用、工作流配置及全仓 Git 文件模式静态核对；新版 `linuxdeploy` 构建与实机运行（含 Gmail 授权测试）待提交后验证。
+
+### 2026-12-02：修复 Qt xcb 平台插件缺库、清理私有库重复打包并精简脚本与 AppRun
+
+- 故障：新版 `mailmaster.AppImage` 实机启动时报错 `Qt: This application failed to start because no Qt platform plugin could be initialized`，核查解包产物确认 `plugins/platforms/libqxcb.so` 缺少 `libxcb-icccm.so.4`、`libxcb-image.so.0`、`libxcb-keysyms.so.1`、`libxcb-render-util.so.0`、`libxcb-xinerama.so.0`、`libxcb-xkb.so.1` 与 `libxkbcommon-x11.so.0`，原因是 `linuxdeploy` 漏传了 `libqxcb.so`；同时 `usr/lib/` 重复复制了 `opt/mailmaster/` 及 `opt/mailmaster/lib/` 内自带的 `libcef.so`、`libQt5*.so.5`、`libicu*.so.56` 等 12 个私有库（约 216 MB 未压缩冗余）。
+- 处理：将整理产物阶段的 `linuxdeploy --deploy-deps-only` 精简为单行直接传参并补齐 `libqxcb.so`，随后清理 `usr/lib/` 中与 `opt/mailmaster` 同名的重复私有库；复用官方 DEB 内置的 `mailmaster.desktop` 就地修正字段，精简未链接的 `apt` 包并显式补齐 `libxcb-util1`，删除多余的 `chrome-sandbox` 权限修改；优化 `AppRun` 对齐模板顺序，改用 `exec env LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8 LANGUAGE=zh_CN:zh`，移除重复的 `QT_QPA_PLATFORM_PLUGIN_PATH` 与 `QT_IM_MODULE` 强制默认值。
+- 验证：已完成脚本语法、全仓 Git 文件模式及完整变更核对；重新构建后的实机运行待提交后验证。

@@ -16,7 +16,7 @@ source "$SCRIPT_DIR/../Common/linuxdeploy/prepare_build_workspace.sh" "$SCRIPT_D
 ############# 准备构建环境 #############
 
 # 安装构建工具和应用所需的依赖包。
-"$SCRIPT_DIR/../Common/apt/install_packages.sh" adwaita-icon-theme dpkg-dev fcitx5-frontend-qt5 gnome-themes-extra-data imagemagick libasound2t64 libcups2t64 libegl1 libfcitx5-qt1 libgbm1 libgdk-pixbuf2.0-bin libgl1 libglib2.0-bin libgtk-3-bin libgtk-3-dev libnotify4 libnspr4 libnss-wrapper libnss3 libpulse0 librsvg2-bin libsasl2-2 libsecret-1-0 libva2 libvdpau1 libvulkan1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 libxss1 libxtst6 locales qtbase5-dev
+"$SCRIPT_DIR/../Common/apt/install_packages.sh" adwaita-icon-theme dpkg-dev fcitx5-frontend-qt5 gnome-themes-extra-data imagemagick libasound2t64 libcups2t64 libegl1 libgbm1 libgdk-pixbuf2.0-bin libgl1 libglib2.0-bin libgtk-3-bin libgtk-3-dev libnspr4 libnss-wrapper libnss3 libpulse0 librsvg2-bin libsasl2-2 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-util1 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 locales qtbase5-dev
 
 ############# 下载打包工具 #############
 
@@ -61,11 +61,6 @@ if [[ -f "$APP_ROOT/plugins/platforminputcontexts/libfcitxplatforminputcontextpl
 fi
 install -m 0644 "$FCITX5_QT5_PLUGIN" "$APP_ROOT/plugins/platforminputcontexts/"
 
-# 本程序专属处理：配合 CEF 的 --no-sandbox 启动参数，清除 chrome-sandbox 的 setuid 位。
-if [[ -f "$APP_ROOT/chrome-sandbox" ]]; then
-  chmod 0755 "$APP_ROOT/chrome-sandbox"
-fi
-
 # 本程序专属处理：修正附件选择器的起始目录，避免默认落在包内运行目录。
 bash "$SCRIPT_DIR/patches/prepare_attachment_dialog.sh" "$APP_ROOT" "$SOURCE_DIR"
 
@@ -75,24 +70,13 @@ bash "$SCRIPT_DIR/patches/prepare_attachment_dialog.sh" "$APP_ROOT" "$SOURCE_DIR
 # 下载并解包应用所需的图标与主题资源。
 "$SCRIPT_DIR/../Common/apt/download_and_extract_packages.sh" "$APPDIR" adwaita-icon-theme gnome-themes-extra-data
 
-# 本程序专属处理：准备标准桌面入口及 256×256 PNG 图标供 linuxdeploy 部署。
+# 本程序专属处理：复用官方 desktop 并修正 AppImage 所需字段，将 logo.ico 转为 256×256 PNG 图标供 linuxdeploy 部署。
 DESKTOP_FILE="$APPDIR/usr/share/applications/mailmaster.desktop"
 ICON_FILE="$APPDIR/usr/share/icons/hicolor/256x256/apps/mailmaster.png"
-mkdir -p "$(dirname "$DESKTOP_FILE")" "$(dirname "$ICON_FILE")" "$SOURCE_DIR/ico-frames"
-cat > "$DESKTOP_FILE" <<'DESKTOP'
-[Desktop Entry]
-Type=Application
-Name=网易邮箱大师
-GenericName=邮箱
-Comment=高效强大的全平台邮箱客户端
-Exec=mailmaster %U
-Icon=mailmaster
-Terminal=false
-StartupNotify=true
-StartupWMClass=mailmaster
-Categories=Network;Email;
-MimeType=message/rfc822;x-scheme-handler/mailto;text/calendar;text/vcard;text/x-vcard;x-scheme-handler/webcal;x-scheme-handler/webcals;x-scheme-handler/mid;
-DESKTOP
+sed -i -e 's|^Exec=.*$|Exec=mailmaster %U|' -e 's|^Icon=.*$|Icon=mailmaster|' -e 's|^Keywords=\(.*[^;]\)$|Keywords=\1;|' "$DESKTOP_FILE"
+grep -q '^Categories=' "$DESKTOP_FILE" || printf 'Categories=Network;Email;\n' >> "$DESKTOP_FILE"
+grep -q '^StartupWMClass=' "$DESKTOP_FILE" || printf 'StartupWMClass=mailmaster\n' >> "$DESKTOP_FILE"
+mkdir -p "$(dirname "$ICON_FILE")" "$SOURCE_DIR/ico-frames"
 convert "$APP_ROOT/logo.ico" "$SOURCE_DIR/ico-frames/frame-%02d.png"
 BEST_ICON_FRAME="$(identify -format '%[fx:w*h] %i\n' "$SOURCE_DIR/ico-frames"/frame-*.png | sort -rn | awk 'NR==1 { print $2 }')"
 convert "$BEST_ICON_FRAME" -resize 256x256 "$ICON_FILE"
@@ -115,14 +99,6 @@ set -Eeuo pipefail
 # 获取脚本所在目录的绝对路径。
 HERE="$(dirname "$(readlink -f "${0}")")"
 
-# 本程序专属处理：向附件选择器兼容层传递包根目录。
-export APPDIR="$HERE"
-
-# 设置简体中文界面环境。
-export LOCPATH="$HERE/usr/lib/locale${LOCPATH:+:$LOCPATH}"
-export LANG=zh_CN.UTF-8
-export LANGUAGE=zh_CN:zh
-
 # 设置程序、运行库和共享数据的搜索路径。
 export PATH="$HERE/opt/mailmaster:$HERE/usr/bin${PATH:+:$PATH}"
 export LD_LIBRARY_PATH="$HERE/opt/mailmaster:$HERE/opt/mailmaster/lib:$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -132,19 +108,19 @@ export XDG_DATA_DIRS="$HERE/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
 export GSETTINGS_SCHEMA_DIR="$HERE/usr/share/glib-2.0/schemas${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}"
 export GIO_MODULE_DIR="$HERE/usr/lib/x86_64-linux-gnu/gio/modules"
 
-# 本程序专属处理：保持私有 Qt 5 插件路径、主题隔离、XCB 后端与输入法默认值。
+# 本程序专属处理：保持包根目录变量、包内简体中文 locale、私有 Qt 5 插件路径、主题隔离与 XCB 后端。
+export APPDIR="${APPDIR:-$HERE}"
+export LOCPATH="$HERE/usr/lib/locale${LOCPATH:+:$LOCPATH}"
 unset QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE QT_QUICK_CONTROLS_STYLE
 export QT_QPA_PLATFORM=xcb
 export QT_XCB_GL_INTEGRATION=none
 export QT_PLUGIN_PATH="$HERE/opt/mailmaster/plugins"
-export QT_QPA_PLATFORM_PLUGIN_PATH="$HERE/opt/mailmaster/plugins/platforms"
-export QT_IM_MODULE="${QT_IM_MODULE:-ibus}"
 
 # 本程序专属处理：在官方运行目录中启动程序，保持 CEF 与相邻资源的相对路径。
 cd "$HERE/opt/mailmaster"
 
 # 启动包内程序，并保留传入的命令行参数。
-exec "$HERE/opt/mailmaster/mailmaster" --no-sandbox "$@"
+exec env LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8 LANGUAGE=zh_CN:zh "$HERE/opt/mailmaster/mailmaster" --no-sandbox "$@"
 APPRUN
 
 # 为启动脚本添加执行权限。
@@ -163,23 +139,16 @@ export ARCH=x86_64; linuxdeploy --appdir AppDir --desktop-file "$DESKTOP_FILE" -
 
 ############### 整理产物 ###############
 
-# 本程序专属处理：GTK 部署完成后，以包内私有库优先收集主程序、CEF、Qt 5 输入法模块与音频库依赖。
+# 本程序专属处理：GTK 部署完成后，以包内私有库优先收集主程序、CEF、Qt 5 XCB 平台插件、Fcitx5 输入法模块与音频库依赖。
 MULTIARCH="$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
-DEPLOY_DEPS=(
-  --deploy-deps-only "$APP_ROOT/mailmaster"
-  --deploy-deps-only "$APP_ROOT/plugins/platforminputcontexts/libfcitx5platforminputcontextplugin.so"
-)
-if [[ -f "$APP_ROOT/libmastercore.so" ]]; then
-  DEPLOY_DEPS+=(--deploy-deps-only "$APP_ROOT/libmastercore.so")
-fi
-if [[ -f "$APP_ROOT/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so" ]]; then
-  DEPLOY_DEPS+=(--deploy-deps-only "$APP_ROOT/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so")
-fi
-CEF_LIB="$(find "$APP_ROOT" -maxdepth 2 -name 'libcef.so' -print -quit)"
-if [[ -n "$CEF_LIB" ]]; then
-  DEPLOY_DEPS+=(--deploy-deps-only "$CEF_LIB")
-fi
-LD_LIBRARY_PATH="$APP_ROOT:$APP_ROOT/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" linuxdeploy --appdir "$APPDIR" --desktop-file "$DESKTOP_FILE" "${DEPLOY_DEPS[@]}" --library "/usr/lib/$MULTIARCH/libpulse.so.0" --library "/usr/lib/$MULTIARCH/libpulse-simple.so.0"
+LD_LIBRARY_PATH="$APP_ROOT:$APP_ROOT/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" linuxdeploy --appdir "$APPDIR" --desktop-file "$DESKTOP_FILE" --deploy-deps-only "$APP_ROOT/mailmaster" --deploy-deps-only "$APP_ROOT/libmastercore.so" --deploy-deps-only "$APP_ROOT/libcef.so" --deploy-deps-only "$APP_ROOT/plugins/platforms/libqxcb.so" --deploy-deps-only "$APP_ROOT/plugins/platforminputcontexts/libfcitx5platforminputcontextplugin.so" --library "/usr/lib/$MULTIARCH/libpulse.so.0" --library "/usr/lib/$MULTIARCH/libpulse-simple.so.0"
+
+# 本程序专属处理：清理 linuxdeploy 重复复制到 usr/lib 的包内私有库，避免与 opt/mailmaster 重复占用体积。
+shopt -s nullglob
+for lib in "$APP_ROOT"/*.so* "$APP_ROOT"/lib/*.so*; do
+  rm -f "$APPDIR/usr/lib/$(basename "$lib")"
+done
+shopt -u nullglob
 
 # 封装最终 AppImage，成功后输出 SHA-256 校验值并保存版本号。
 "$SCRIPT_DIR/../Common/linuxdeploy/package_appimage.sh" "$APPIMAGETOOL" "$APPDIR" "$OUTFILE" "$RUNTIME_FILE" "$VERSION"
