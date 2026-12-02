@@ -50,6 +50,7 @@ on:
           - falkon/build_falkon.sh
           - feishu/build_feishu.sh
           - file-roller/build_file-roller.sh
+          - filezilla/build_filezilla.sh
           - folo/build_folo.sh
           - freedownloadmanager/build_freedownloadmanager.sh
           - freerdp/build_freerdp.sh
@@ -833,6 +834,52 @@ jobs:
           version_file: 'file-roller/dist/version.txt'
           asset_name: 'file-roller.AppImage'
           artifact_dir: 'file-roller/dist'
+          github_token: ${{ github.token }}
+
+
+  build_filezilla:
+    name: Build FileZilla
+    needs: plan
+    if: fromJSON(needs.plan.outputs.builds).filezilla == 'true'
+    concurrency:
+      group: build-appimage-filezilla.AppImage
+      queue: max
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      - name: Build FileZilla AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          chmod +x filezilla/build_filezilla.sh
+          ./filezilla/build_filezilla.sh
+          test -s filezilla/dist/filezilla.AppImage
+      - name: Upload software version metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: software-version-filezilla
+          path: filezilla/dist/version.txt
+          if-no-files-found: error
+          retention-days: 1
+      - name: Publish to Latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" filezilla/dist/filezilla.AppImage
+      - name: Publish software version immediately
+        uses: ./.github/actions/publish-software-versions
+        with:
+          software_key: 'filezilla'
+          version_file: 'filezilla/dist/version.txt'
+          asset_name: 'filezilla.AppImage'
+          artifact_dir: 'filezilla/dist'
           github_token: ${{ github.token }}
 
 

@@ -706,6 +706,15 @@
       "software_key": "file-roller"
     },
     {
+      "key": "filezilla",
+      "kind": "special",
+      "name": "FileZilla",
+      "script": "filezilla/build_filezilla.sh",
+      "dir": "filezilla",
+      "release_name": "filezilla.AppImage",
+      "software_key": "filezilla"
+    },
+    {
       "key": "joplin",
       "kind": "special",
       "name": "Joplin",
