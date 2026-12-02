@@ -26,9 +26,10 @@ chmod +x ./mediacenter.AppImage
 
 ## 实机验证
 
-2026-12-03：基于提交 `6ec2eba` 构建的 `mediacenter.AppImage`（版本 `36.0.51`，产物约 `326 MiB` / `327M`，解包目录约 `1.1G`）在 Linux X11 桌面环境完成实机验收：
+2026-12-03：基于提交 `253cdf7` 构建的 `mediacenter.AppImage`（版本 `36.0.51`，产物约 `326 MiB` / `327M`，解包目录约 `1.1G`）在 Linux X11 桌面环境完成实机验收：
 
 - **启动与界面**：启动正常，无死锁，简体中文界面、主题与菜单显示正常。
+- **插件与编码器配置**：重启打开 `工具 → 选项 → 编码` 无编码器加载报错弹窗，终端无 `JRLoadLibrary` 报错；`Machine Settings.ini` 中残留临时挂载前缀已自动清零，内置插件还原为 `\[Install Path\]Plugins/...`，用户自定义插件路径保持不变。
 - **本地音视频播放与交互**：本地音频、视频及字幕播放正常；切换至 `LD_PRELOAD` 版 `path-mapping.so` 后，播放期间滚动播放列表与点击暂停/停止等按钮响应流畅。
 - **声音与蓝牙输出**：音频设备可选 `pulse [ALSA]`，常规音频与蓝牙音频输出正常。
 - **文件选择器与输入法**：`文件 → 打开媒体文件` 的 GTK3 文件选择器打开稳定且支持 Fcitx5 简体中文输入。
@@ -89,10 +90,10 @@ chmod +x ./mediacenter.AppImage
 - **具体处理**：在 `JRWeb` 包装脚本中补回 `PATH_MAPPING`、`PATHMAP_RELSYMLINK=1`、`PATHMAP_REVERSE=0`，并用去重 `case` 将 `$APPDIR/usr/lib/path-mapping.so` 追加至 `LD_PRELOAD` 末尾（顺序为 `jriver-cef-shutdown-guard.so:libcef.so:path-mapping.so`）。经 `nm -D` 核实 `libcef.so` 不导出任何 POSIX 文件或 `dlopen` 符号，此顺序既能让退出保护库拦截 `cef_shutdown`，又能让 `path-mapping.so` 的 `constructor(101)` 先于 `libcef.so` 完成预解析。
 - **已知结果**：基于提交 `6ec2eba` 重建后实机验证通过，YouTube 正常加载播放，网页内 Fcitx5 中文输入可用，终端无 `JRLoadLibrary` 报错。
 
-### 2026-12-03：开启主程序反向路径映射并自动清洗 Machine Settings.ini 残留挂载前缀
+### 2026-12-03：开启主程序反向路径映射并自动清洗 Machine Settings.ini 残留挂载前缀（`253cdf7`）
 
 - **现象**：重启 `mediacenter.AppImage` 打开设置后弹窗提示“载入所选的编码器时遇到问题。已自动选择默认编码器。”，终端报错 `ERROR in JRLoadLibrary: error=/tmp/.mount_mediac.../usr/lib/jriver/Media Center 36/Plugins/libenc_Main.so: cannot open shared object file: No such file or directory`。
 - **根因**：主程序先前使用 `PATHMAP_REVERSE=0`，导致 `mediacenter36` 调用 `realpath()` / `getcwd()` 取得带随机临时挂载前缀的路径（`/tmp/.mount_mediac.../usr/lib/jriver/Media Center 36/Plugins/...`）；JRiver 写入 `Machine Settings.ini` 时将中间的 `/usr/lib/jriver/Media Center 36/` 替换为 `\[Install Path\]`，在条目开头残留了临时挂载目录（如 `Path="/tmp/.mount_mediac...\[Install Path\]Plugins/libenc_Main.so"`），下次启动挂载目录变化后即失效。
 - **修改文件**：`mediacenter/build_mediacenter.sh`、`mediacenter/docs/template-deviations.md`、`mediacenter/README.md`。
 - **具体处理**：将 `AppRun` 中主程序的 `PATHMAP_REVERSE` 改为 `1`（使 `getcwd()` / `realpath()` / `readlink()` 还原回稳定的 `/usr/lib/jriver/...`，`JRWeb` 包装脚本继续独立保留 `PATHMAP_REVERSE=0`）；同时在 `AppRun` 启动前检查 `$JRIVER_HOME/Settings/Machine Settings.ini`，将已有 `Path="<临时前缀>\[Install Path\]` 还原为 `Path="\[Install Path\]`，保留原文件 BOM、CRLF 及用户自定义插件路径。
-- **已知结果**：待提交推送并经 GitHub Actions 重建后实机复测确认不再弹窗。
+- **已知结果**：基于提交 `253cdf7` 重建后实机复测通过，打开 `工具 → 选项 → 编码` 不再弹窗，终端无 `JRLoadLibrary` 报错，`Machine Settings.ini` 中临时挂载路径残留清零且用户自定义插件路径完好保留。
