@@ -2,13 +2,13 @@
 
 ## 用途与产物
 
-本目录在 Ubuntu 24.04 原生构建环境中，通过公共 AUR 下载入口独立获取官方 MailMaster DEB，使用 `linuxdeploy`（GTK3 插件）与官方 `appimagetool`（Type 2 runtime）封装为 `mailmaster.AppImage`。正式构建入口为 `.github/workflows/build.yml` 的 `Build MailMaster` 独立 Job。
+本目录在 Ubuntu 24.04 原生构建环境中，通过公共 AUR 下载入口独立获取官方 MailMaster DEB，使用纯 `linuxdeploy`（无框架插件）与官方 `appimagetool`（Type 2 runtime）封装为 `mailmaster.AppImage`。正式构建入口为 `.github/workflows/build.yml` 的 `Build MailMaster` 独立 Job。
 
 ## 打包方式
 
 通过 `Common/apt/install_packages.sh` 安装 Ubuntu 24.04 构建依赖，通过 `Common/aur/download_deb_source.sh` 按 AUR 当前配方独立下载并校验主 DEB（`mailmaster-{version}.deb`），再通过 `Common/archive/extract_archive.sh` 按上游原始布局解包至 `AppDir/opt/mailmaster`。
 
-补齐 Ubuntu 24.04 的 `libnss_wrapper.so`、`libsasl2.so.2`、编译生成的 `libgconf-2.so.4` 桩库与 Qt 5 Fcitx5 输入法模块，禁用不兼容的 XCB GL 集成及旧 Fcitx 插件，应用附件选择器起始目录补丁，并复用官方 DEB 内置 `mailmaster.desktop` 修正字段及由 `logo.ico` 转换 256×256 PNG 图标；通过 `Common/linuxdeploy/copy_nss_runtime.sh --with-nspr` 部署完整 NSS/NSPR 运行库，生成包内 `zh_CN.UTF-8` locale，收集 `libqxcb.so` 等依赖后清理 `usr/lib/` 中重复复制的包内私有库。内联 `AppRun` 按模板顺序设置基础路径与 GTK 环境变量，并保持私有 Qt 5 插件路径、主题隔离、工作目录、`--no-sandbox` 与简体中文环境。
+补齐 Ubuntu 24.04 的 `libnss_wrapper.so`、`libsasl2.so.2`、编译生成的 `libgconf-2.so.4` 桩库与 Qt 5 Fcitx5 输入法模块，禁用不兼容的 XCB GL 集成及旧 Fcitx 插件，应用附件选择器起始目录补丁与 Google OAuth 回调参数规范化补丁，并复用官方 DEB 内置 `mailmaster.desktop` 修正字段及由 `logo.ico` 转换 256×256 PNG 图标；通过 `Common/linuxdeploy/copy_nss_runtime.sh --with-nspr` 部署完整 NSS/NSPR 运行库，生成包内 `zh_CN.UTF-8` locale，单次 `linuxdeploy` 收集主程序、CEF、`libqxcb.so` 与 Fcitx5 依赖后清理 `usr/lib/` 中重复复制的包内私有库。内联 `AppRun` 保持私有 Qt 5 插件路径、主题隔离、工作目录、`--no-sandbox` 与简体中文环境。
 
 原 `quick-sharun` 版脚本按仓库迁移规范暂存为同目录 `build_mailmaster_old.sh`（不参与任何 CI），待新版实机确认后再删除并清理引用。
 
@@ -68,4 +68,11 @@
 
 - 故障：新版 `mailmaster.AppImage` 实机启动时报错 `Qt: This application failed to start because no Qt platform plugin could be initialized`，核查解包产物确认 `plugins/platforms/libqxcb.so` 缺少 `libxcb-icccm.so.4`、`libxcb-image.so.0`、`libxcb-keysyms.so.1`、`libxcb-render-util.so.0`、`libxcb-xinerama.so.0`、`libxcb-xkb.so.1` 与 `libxkbcommon-x11.so.0`，原因是 `linuxdeploy` 漏传了 `libqxcb.so`；同时 `usr/lib/` 重复复制了 `opt/mailmaster/` 及 `opt/mailmaster/lib/` 内自带的 `libcef.so`、`libQt5*.so.5`、`libicu*.so.56` 等 12 个私有库（约 216 MB 未压缩冗余）。
 - 处理：将整理产物阶段的 `linuxdeploy --deploy-deps-only` 精简为单行直接传参并补齐 `libqxcb.so`，随后清理 `usr/lib/` 中与 `opt/mailmaster` 同名的重复私有库；复用官方 DEB 内置的 `mailmaster.desktop` 就地修正字段，精简未链接的 `apt` 包并显式补齐 `libxcb-util1`，删除多余的 `chrome-sandbox` 权限修改；优化 `AppRun` 对齐模板顺序，改用 `exec env LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8 LANGUAGE=zh_CN:zh`，移除重复的 `QT_QPA_PLATFORM_PLUGIN_PATH` 与 `QT_IM_MODULE` 强制默认值。
-- 验证：已完成脚本语法、全仓 Git 文件模式及完整变更核对；重新构建后的实机运行待提交后验证。
+- 验证：已完成脚本语法、全仓 Git 文件模式及完整变更核对；重新构建后的实机验证确认主界面、深色主题、中文界面与 Fcitx5 中文候选框均已正常，产物由 `208M` 降至 `152M`，无缺库与重复私有库。
+
+### 2026-12-02：移除多余 GTK 插件改为纯 linuxdeploy，并接入 Gmail OAuth 回调参数规范化兼容层
+
+- 精简原因：全量核查 `opt/mailmaster/` 二进制与插件确认 MailMaster 自带私有 Qt 5.15.2 与 CEF 87，完全不引用 GTK3；移除 `--plugin gtk`、Adwaita 主题解包及 `AppRun` 中的 GTK 变量，显式保留 `libcef.so` 实际依赖的 ATK/Pango/X11 运行库包，并将 `linuxdeploy` 合并为 2 次调用。
+- Gmail 故障根因：实机 `--log-net-log` 抓包确认 Google 授权点“继续”后回跳地址为 `http://localhost/?iss=https://accounts.google.com&code=...&scope=...`（RFC 9207 前置 `iss=`）；而 `libmastercore.so` 的 `OnBeforeBrowse`、`OnLoadError` 与取码逻辑均硬编码匹配 `http://localhost/?code=` 并从偏移 `+23` 字节截取授权码，导致漏匹配并直连 `localhost:80` 报 `ERR_CONNECTION_REFUSED`（详情见 [Google 授权回跳排查记录](./docs/google-oauth-callback.md)）。
+- 兼容处理：新增 `patches/oauth-callback.c` 与 `patches/prepare_oauth_callback.sh`，仅重定向 `libmastercore.so` 自身对 `cef_string_utf16_to_utf8` 的导入；在遇到 `http://localhost/?<前置参数>&code=<非空值>...` 时原地将 `code=<值>&` 移至查询串首位，字节长度与缓冲区不变，其余字符串不做修改。
+- 验证：已完成脚本语法、全仓 Git 文件模式及完整变更核对；本次改动后的构建、包体检查与 Gmail 实机授权待提交后验证。

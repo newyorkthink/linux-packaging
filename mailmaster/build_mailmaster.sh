@@ -16,12 +16,12 @@ source "$SCRIPT_DIR/../Common/linuxdeploy/prepare_build_workspace.sh" "$SCRIPT_D
 ############# 准备构建环境 #############
 
 # 安装构建工具和应用所需的依赖包。
-"$SCRIPT_DIR/../Common/apt/install_packages.sh" adwaita-icon-theme dpkg-dev fcitx5-frontend-qt5 gnome-themes-extra-data imagemagick libasound2t64 libcups2t64 libegl1 libgbm1 libgdk-pixbuf2.0-bin libgl1 libglib2.0-bin libgtk-3-bin libgtk-3-dev libnspr4 libnss-wrapper libnss3 libpulse0 librsvg2-bin libsasl2-2 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-util1 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 locales qtbase5-dev
+"$SCRIPT_DIR/../Common/apt/install_packages.sh" dpkg-dev fcitx5-frontend-qt5 imagemagick libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libatspi2.0-0t64 libcairo2 libcups2t64 libegl1 libgbm1 libgl1 libglib2.0-0t64 libnspr4 libnss-wrapper libnss3 libpango-1.0-0 libpangocairo-1.0-0 libpulse0 libsasl2-2 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-util1 libxcb-xinerama0 libxcb-xkb1 libxcomposite1 libxdamage1 libxfixes3 libxkbcommon-x11-0 libxrandr2 locales patchelf qtbase5-dev
 
 ############# 下载打包工具 #############
 
 # 下载并校验打包工具及所需插件，随后加载构建环境配置。
-source "$SCRIPT_DIR/../Common/linuxdeploy/prepare_linuxdeploy_tools.sh" "$TOOLS_DIR" gtk "$INTERMEDIATE_APPIMAGE" "$RUNTIME_FILE"
+source "$SCRIPT_DIR/../Common/linuxdeploy/prepare_linuxdeploy_tools.sh" "$TOOLS_DIR" "" "$INTERMEDIATE_APPIMAGE" "$RUNTIME_FILE"
 
 ############ 初始化 AppDir #############
 
@@ -64,11 +64,11 @@ install -m 0644 "$FCITX5_QT5_PLUGIN" "$APP_ROOT/plugins/platforminputcontexts/"
 # 本程序专属处理：修正附件选择器的起始目录，避免默认落在包内运行目录。
 bash "$SCRIPT_DIR/patches/prepare_attachment_dialog.sh" "$APP_ROOT" "$SOURCE_DIR"
 
+# 本程序专属处理：规范化 localhost OAuth 回调中的 code 参数顺序，兼容 Google RFC 9207 前置 iss 参数。
+bash "$SCRIPT_DIR/patches/prepare_oauth_callback.sh" "$APP_ROOT" "$SOURCE_DIR"
+
 # 复制构建环境中的 NSS 核心库及其配套动态加载模块。
 "$SCRIPT_DIR/../Common/linuxdeploy/copy_nss_runtime.sh" "$APPDIR/usr/lib" --with-nspr
-
-# 下载并解包应用所需的图标与主题资源。
-"$SCRIPT_DIR/../Common/apt/download_and_extract_packages.sh" "$APPDIR" adwaita-icon-theme gnome-themes-extra-data
 
 # 本程序专属处理：复用官方 desktop 并修正 AppImage 所需字段，将 logo.ico 转为 256×256 PNG 图标供 linuxdeploy 部署。
 DESKTOP_FILE="$APPDIR/usr/share/applications/mailmaster.desktop"
@@ -104,10 +104,6 @@ export PATH="$HERE/opt/mailmaster:$HERE/usr/bin${PATH:+:$PATH}"
 export LD_LIBRARY_PATH="$HERE/opt/mailmaster:$HERE/opt/mailmaster/lib:$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export XDG_DATA_DIRS="$HERE/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
 
-# GTK 运行环境：指定 GSettings schema 和 GIO 动态模块的目录。
-export GSETTINGS_SCHEMA_DIR="$HERE/usr/share/glib-2.0/schemas${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}"
-export GIO_MODULE_DIR="$HERE/usr/lib/x86_64-linux-gnu/gio/modules"
-
 # 本程序专属处理：保持包根目录变量、包内简体中文 locale、私有 Qt 5 插件路径、主题隔离与 XCB 后端。
 export APPDIR="${APPDIR:-$HERE}"
 export LOCPATH="$HERE/usr/lib/locale${LOCPATH:+:$LOCPATH}"
@@ -128,20 +124,14 @@ chmod +x "$APPDIR/AppRun"
 
 ############### 核心打包 ###############
 
-# 指定 GTK 主版本。
-export DEPLOY_GTK_VERSION=3
-
-# 本程序专属处理：部署时保留私有运行库原始符号。
+# 本程序专属处理：部署时保留私有运行库原始符号，并以包内私有库优先收集主程序、CEF、Qt 5 XCB 平台插件、Fcitx5 输入法模块与音频库依赖。
+MULTIARCH="$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
 export NO_STRIP=1
 
 # 再次运行 linuxdeploy，部署运行资源并生成中间 AppImage。
-export ARCH=x86_64; linuxdeploy --appdir AppDir --desktop-file "$DESKTOP_FILE" --icon-file "$ICON_FILE" --plugin gtk --output appimage
+export ARCH=x86_64; LD_LIBRARY_PATH="$APP_ROOT:$APP_ROOT/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" linuxdeploy --appdir AppDir --desktop-file "$DESKTOP_FILE" --icon-file "$ICON_FILE" --deploy-deps-only "$APP_ROOT/mailmaster" --deploy-deps-only "$APP_ROOT/libmastercore.so" --deploy-deps-only "$APP_ROOT/libcef.so" --deploy-deps-only "$APP_ROOT/plugins/platforms/libqxcb.so" --deploy-deps-only "$APP_ROOT/plugins/platforminputcontexts/libfcitx5platforminputcontextplugin.so" --library "/usr/lib/$MULTIARCH/libpulse.so.0" --library "/usr/lib/$MULTIARCH/libpulse-simple.so.0" --output appimage
 
 ############### 整理产物 ###############
-
-# 本程序专属处理：GTK 部署完成后，以包内私有库优先收集主程序、CEF、Qt 5 XCB 平台插件、Fcitx5 输入法模块与音频库依赖。
-MULTIARCH="$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
-LD_LIBRARY_PATH="$APP_ROOT:$APP_ROOT/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" linuxdeploy --appdir "$APPDIR" --desktop-file "$DESKTOP_FILE" --deploy-deps-only "$APP_ROOT/mailmaster" --deploy-deps-only "$APP_ROOT/libmastercore.so" --deploy-deps-only "$APP_ROOT/libcef.so" --deploy-deps-only "$APP_ROOT/plugins/platforms/libqxcb.so" --deploy-deps-only "$APP_ROOT/plugins/platforminputcontexts/libfcitx5platforminputcontextplugin.so" --library "/usr/lib/$MULTIARCH/libpulse.so.0" --library "/usr/lib/$MULTIARCH/libpulse-simple.so.0"
 
 # 本程序专属处理：清理 linuxdeploy 重复复制到 usr/lib 的包内私有库，避免与 opt/mailmaster 重复占用体积。
 shopt -s nullglob

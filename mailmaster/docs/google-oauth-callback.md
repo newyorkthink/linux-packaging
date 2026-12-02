@@ -2,9 +2,11 @@
 
 ## 当前状态
 
-2026-11-06：本次检查的 MailMaster 版本为 `5.0.2.1011`。Google 账号登录及权限页面可以打开，确认授权后出现 `ERR_CONNECTION_REFUSED`，邮箱添加未完成。具体根因尚未确认；按本次维护决定记录现状、暂缓处理，不将该问题记为已修复。
+2026-11-06：首次记录 MailMaster `5.0.2.1011` 在 Google 账号登录及权限页面确认授权后出现 `ERR_CONNECTION_REFUSED`，邮箱添加未完成。当时日志未记录最终失败回跳 URL，因此暂缓处理。
 
-本记录属于运行问题排查，不是构建失败记录。既有界面显示、中文输入和附件选择器的实机通过结论继续保留。
+2026-12-02：在实机使用 CEF `--log-net-log` 取得脱敏回跳地址，并对照 `libmastercore.so` 反汇编定位到确切根因（Google 按 RFC 9207 将 `iss=https://accounts.google.com` 放在查询串首位，触发客户端硬编码前缀 `http://localhost/?code=` 漏匹配）。已新增最小符号重定向兼容层 `patches/oauth-callback.c` 与 `patches/prepare_oauth_callback.sh`；构建及 Gmail 授权实机复测待提交后验证。
+
+本记录同时用于向后续维护者说明 `patches/prepare_oauth_callback.sh` 的存在依据：**除非确认上游新版本已不再硬编码 `http://localhost/?code=` 前缀匹配并通过 Gmail 实机授权验证，否则不得删除该兼容层。** 既有界面显示、中文输入和附件选择器的实机通过结论继续保留。
 
 ## 检查范围与已有证据
 
@@ -45,8 +47,23 @@
 - `Could not bind NETLINK socket`、营销页缺失及推送消息解析异常，与本次授权回跳分别记录和判断。现有材料不足以认定它们造成了此次失败，也不足以断言上游推送协议已经更换。
 - 不将“客户端版本旧”“肯定与 AppImage 无关”或“应用专用密码已验证可用”作为本次结论。
 
-## 本次处理
+## 2026-12-02 根因实锤与兼容层处理
 
-只补充本记录和 README 入口，保留现有构建脚本、运行参数、附件选择器补丁及公共构建流程。本次没有加入 OAuth hook、HTTP 监听、二进制修改、代理设置或其他运行时干预。
+### 真实回跳证据与二进制定位
 
-Google 授权问题继续按“未解决、暂缓处理”保留。后续只有在明确继续处理并取得新的失败回调证据或上游修复依据后，再评估对应改动；不因本记录自动重试、要求重复采集相同日志或改写已验证的其他功能。
+1. **实机网络日志脱敏结果**：在 Gmail 权限页点击“继续”后，Google 实际回跳地址格式为：
+   ```text
+   http://localhost/?iss=https://accounts.google.com&code=<已隐藏>&scope=...&authuser=0&prompt=consent
+   ```
+   Google 服务端已正常签发 `code=`，并非拒绝授权，只是按 RFC 9207 在查询串首位加入了 `iss=https://accounts.google.com`。
+2. **`libmastercore.so` 回调处理逻辑**：
+   - `OnBeforeBrowse`、`OnLoadError` 及授权码提取函数全部调用 `std::string::find("http://localhost/?code=", 0, 23)` 进行前缀匹配，提取函数并直接从偏移 `+23` 字节起截到 `&` 作为授权码。
+   - 当查询串首位为 `iss=...&` 时，上述匹配全部落空，`OnBeforeBrowse` 未拦截跳转，CEF 直接尝试访问本机 `http://localhost:80`，最终在窗口中报 `ERR_CONNECTION_REFUSED`。
+   - 核对调用链确认，`libmastercore.so` 将 CEF 的 UTF-16 URL 转为 UTF-8 `std::string` 时，经由 `libcef.so` 导出的无版本动态符号 `cef_string_utf16_to_utf8` 完成。
+
+### 兼容层实现（`patches/oauth-callback.c`、`patches/prepare_oauth_callback.sh`）
+
+- 构建时先核对 `libmastercore.so` 存在未定义导入 `cef_string_utf16_to_utf8`（若上游未来改名则跳过，不强行破坏程序），编译生成 `opt/mailmaster/lib/libmailmaster-oauth.so`（仅链接包内 `libcef.so`，且通过 version script 只导出 `mailmaster_cef_string_utf16_to_utf8`），并用 `patchelf --rename-dynamic-symbols` 与 `--add-needed` **仅重定向 `libmastercore.so` 自身对该符号的导入**。
+- 运行时先调用原 `cef_string_utf16_to_utf8`；仅当输出字符串以 `http://localhost/?` 开头、不以 `http://localhost/?code=` 开头且查询串中包含非空 `&code=` 时，在原缓冲区内将 `code=<值>&` 原地移至 `?` 紧后方（总字节长度、`output->length` 与 `output->dtor` 均保持不变），规范为 `http://localhost/?code=<值>&iss=...&scope=...` 交回原逻辑；其余所有字符串零修改直通。
+- 不设置全局 `LD_PRELOAD`，不修改 `libcef.so`，不启动本地 80 端口监听服务，也不修改 `libmastercore.so` 的机器指令。
+- 实机复测状态：已完成兼容层源码、符号导入/导出及脚本静态核对；重新构建后的 Gmail 实机授权登录待提交后验证并补录结果。
