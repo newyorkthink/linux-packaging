@@ -576,6 +576,15 @@
       "software_key": "mailmaster"
     },
     {
+      "key": "mediacenter",
+      "kind": "special",
+      "name": "Media Center",
+      "script": "mediacenter/build_mediacenter.sh",
+      "dir": "mediacenter",
+      "release_name": "mediacenter.AppImage",
+      "software_key": "mediacenter"
+    },
+    {
       "key": "mediainfo",
       "kind": "special",
       "name": "MediaInfo",

@@ -71,6 +71,7 @@ on:
           - kitty/build_kitty.sh
           - macchanger/build_macchanger.sh
           - mailmaster/build_mailmaster.sh
+          - mediacenter/build_mediacenter.sh
           - mediainfo/build_mediainfo_linuxdeploy.sh
           - mission-center/build_mission-center.sh
           - moderncsv/build_moderncsv.sh
@@ -1022,6 +1023,52 @@ jobs:
           version_file: 'mailmaster/dist/version.txt'
           asset_name: 'mailmaster.AppImage'
           artifact_dir: 'mailmaster/dist'
+          github_token: ${{ github.token }}
+
+
+  build_mediacenter:
+    name: Build Media Center
+    needs: plan
+    if: fromJSON(needs.plan.outputs.builds).mediacenter == 'true'
+    concurrency:
+      group: build-appimage-mediacenter.AppImage
+      queue: max
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      - name: Build Media Center AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          chmod +x mediacenter/build_mediacenter.sh
+          ./mediacenter/build_mediacenter.sh
+          test -s mediacenter/dist/mediacenter.AppImage
+      - name: Upload software version metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: software-version-mediacenter
+          path: mediacenter/dist/version.txt
+          if-no-files-found: error
+          retention-days: 1
+      - name: Publish to Latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" mediacenter/dist/mediacenter.AppImage
+      - name: Publish software version immediately
+        uses: ./.github/actions/publish-software-versions
+        with:
+          software_key: 'mediacenter'
+          version_file: 'mediacenter/dist/version.txt'
+          asset_name: 'mediacenter.AppImage'
+          artifact_dir: 'mediacenter/dist'
           github_token: ${{ github.token }}
 
 

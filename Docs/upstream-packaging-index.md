@@ -90,6 +90,7 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 | [kitty](../kitty/build_kitty.sh) |  |  | [README](../kitty/README.md) |
 | [macchanger](../macchanger/build_macchanger.sh) |  |  | [模板差异](../macchanger/docs/template-deviations.md) · [README](../macchanger/README.md) |
 | [mailmaster](../mailmaster/build_mailmaster.sh) |  |  | [模板差异](../mailmaster/docs/template-deviations.md) · [固定参数](../mailmaster/docs/hardcoded.md) · [README](../mailmaster/README.md) |
+| [mediacenter](../mediacenter/build_mediacenter.sh) |  |  | [模板差异](../mediacenter/docs/template-deviations.md) · [README](../mediacenter/README.md) |
 | [mediainfo](../mediainfo/build_mediainfo_linuxdeploy.sh) |  |  | [README](../mediainfo/README.md) |
 | [mission-center](../mission-center/build_mission-center.sh) |  |  | [模板差异](../mission-center/docs/template-deviations.md) · [README](../mission-center/README.md) |
 | [moderncsv](../moderncsv/build_moderncsv.sh) |  |  | [模板差异](../moderncsv/docs/template-deviations.md) · [固定配置](../moderncsv/docs/hardcoded.md) · [README](../moderncsv/README.md) |
