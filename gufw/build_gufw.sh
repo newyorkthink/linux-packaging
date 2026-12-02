@@ -71,6 +71,10 @@ mapfile -t RUNTIME_PACKAGES < <(
       ibus-gtk3
   } | awk 'NF && !seen[$0]++'
 )
+
+# 本程序专属处理：将动态识别的运行包同步到当前 APT 索引版本，避免沿用构建镜像旧版导致精确下载失败。
+"$SCRIPT_DIR/../Common/apt/install_packages.sh" --no-update "${RUNTIME_PACKAGES[@]}"
+
 for package in "${RUNTIME_PACKAGES[@]}"; do
   status="$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
   [[ "$status" == "install ok installed" ]] || {

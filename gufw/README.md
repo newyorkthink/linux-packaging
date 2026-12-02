@@ -214,3 +214,10 @@ ImportError: /usr/lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.43' not found
 - 修复位于 `patches/prepare_gufw_sources.py`：为配置文件选择器显式指定启动用户的主目录，按授权器提供的 UID 查询系统账号；目录不存在时逐级回退。补丁识别已有插入内容，避免重复添加；插入点不唯一时明确退出。
 - 后续用户实机截图确认，导出窗口默认打开启动用户的主目录；结果见[实机验证](#实机验证)。
 - 已核对当前上游调用位置、现有提权环境传递、GTK 目录接口及完整补丁差异。依据：[预设规则读取](https://github.com/costales/gufw/blob/51397e7d6d660194d4d8d4c654f0ab89f67c7a6a/gufw/gufw/view/add.py#L503-L508)、[文件对话框](https://github.com/costales/gufw/blob/51397e7d6d660194d4d8d4c654f0ab89f67c7a6a/gufw/gufw/view/gufw.py#L670-L698)、[GTK 目录接口](https://docs.gtk.org/gtk3/method.FileChooser.set_current_folder.html)、[pkexec 启动用户信息](https://www.freedesktop.org/software/polkit/docs/latest/pkexec.1.html)、[sudo 环境变量](https://manpages.ubuntu.com/manpages/noble/man8/sudo.8.html)。
+
+### 2026-12-02
+
+- 故障现象为“下载并准备应用”阶段在 `Common/apt/extract_installed_package.sh` 中报错 `Can't find a source to download version '3.12.3-1ubuntu0.17'`（`libpython3.12-minimal`、`libpython3.12-stdlib`、`python3.12`、`python3.12-minimal`）并以退出码 `100` 终止；其上方输出的 `Desktop file not found, aborting` 为 `initialize_appdir.sh` 空 AppDir 初始化的预期提示，并非失败原因。[构建日志](https://github.com/newyorkthink/linux-packaging/actions/runs/46783168147/job/143145602253)
+- 根因是 `ubuntu-24.04` 构建镜像预装的 4 个 `python3.12` 具体运行包停留在旧安全修订版 `3.12.3-1ubuntu0.17`，而 Ubuntu 仓库已更新至 `3.12.3-1ubuntu0.18`（USN-9293-1）；`build_gufw.sh` 初始仅安装元包 `python3` 和 `python3-minimal`，未触发这 4 个具体包升级，导致精确版本下载找不到源。
+- 修复位于 `build_gufw.sh`：在组装 `RUNTIME_PACKAGES` 后、调用 `extract_installed_package.sh` 之前，通过 `Common/apt/install_packages.sh --no-update "${RUNTIME_PACKAGES[@]}"` 将动态识别的运行包同步到当前 APT 索引版本，不写死 Python 次版本号。完整故障原文与差异说明见[构建故障记录](./docs/error.md)和[模板差异](./docs/template-deviations.md)。
+- 已完成日志与调用链静态核对；修复后的 GitHub Actions 构建尚未验证。

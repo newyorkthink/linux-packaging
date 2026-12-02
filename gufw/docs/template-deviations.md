@@ -6,7 +6,7 @@
 
 | 位置 | 差异 | 原因 |
 | --- | --- | --- |
-| 下载并准备应用 | 原生运行库从当前 Ubuntu 24.04 环境显式解包 `python3-minimal`、当前版本的 `pythonX.Y-minimal`、`pythonX.Y`、`libpythonX.Y-minimal`、`libpythonX.Y-stdlib`、`python3-gi` 和 GTK/GI 包。仅当 `ldd` 看到共享 `libpython` 时追加其软件包 | 公共解包入口不递归依赖。解释器可能静态链接 Python 核心，没有共享库时不能把空包名交给解包入口 |
+| 下载并准备应用 | 原生运行库从当前 Ubuntu 24.04 环境显式解包 `python3-minimal`、当前版本的 `pythonX.Y-minimal`、`pythonX.Y`、`libpythonX.Y-minimal`、`libpythonX.Y-stdlib`、`python3-gi` 和 GTK/GI 包，并在解包前通过 `Common/apt/install_packages.sh --no-update` 将 `RUNTIME_PACKAGES` 同步到当前 APT 索引版本。仅当 `ldd` 看到共享 `libpython` 时追加其软件包 | 公共解包入口不递归依赖且不重装软件；解释器可能静态链接 Python 核心，没有共享库时不能把空包名交给解包入口；仅安装 `python3` 元包不会升级构建镜像预装的旧版 `pythonX.Y` 具体运行包，须先同步到当前索引版本再精确下载，详见[构建故障记录](./error.md) |
 | 下载并准备应用 | 通过公共签名 APT 下载入口从 `resolute / universe` 的 `amd64` 索引选择 `gufw` 的 `all` 包，仅解包界面应用 | 保留当前不依赖 WebKit 的应用版本，避免将 Ubuntu 26.04 的原生库带入包内；来源版本来自签名索引，原始 GLIBC 故障见 [README](../README.md#glibc-运行库兼容性) |
 | 准备桌面资源和运行库 | 调用 `patches/prepare_gufw_sources.py` | 改界面路径、将三个窗口的绝对图标路径改为 `icon_name=gufw`、让普通规则与日志继承主题前景色、为配置文件导入导出指定宿主用户目录，并在 `ufw_backend.py` 的 `_run_cmd` 中清理宿主命令环境 |
 | 准备 AppRun | 第二次 linuxdeploy 之前安装独立 `AppRun` | 正文较长，且必须在插件包装前就位 |
