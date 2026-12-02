@@ -104,6 +104,15 @@ mkdir -p "$CEF_PRIVATE_DIR"
 cp -a "$CEF_ROOT/Release/." "$CEF_PRIVATE_DIR/"
 cp -a "$CEF_ROOT/Resources/." "$CEF_PRIVATE_DIR/"
 
+# 仅移除 CEF 私有共享库中的 DWARF 调试段，保留动态符号表，显著缩小成品体积且不动 JRiver 本体。
+shopt -s nullglob
+for cef_so in "$CEF_PRIVATE_DIR"/*.so*; do
+  if [[ -f "$cef_so" && ! -L "$cef_so" ]]; then
+    strip --strip-debug "$cef_so"
+  fi
+done
+shopt -u nullglob
+
 for cef_resource in \
   chrome_100_percent.pak \
   chrome_200_percent.pak \

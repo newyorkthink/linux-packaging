@@ -69,6 +69,15 @@ cat > "$APPDIR/AppRun" <<'APPRUN'
 # 启用严格模式，在命令执行失败、引用未定义变量或管道执行失败时退出。
 set -Eeuo pipefail
 
+# 设置时间标记文件路径，文件名部分支持 * 通配符，后续按需修改路径
+cache_file="$HOME/.cache/.alsautils*.cache"
+# 设置不删除的保护天数，后续按需修改为对应整数天数
+keep_days=29
+# 判断目录中是否不存在保护期内的匹配文件，不存在或均已超期时进入删除分支
+if [ -z "$(find -L "$(dirname "$cache_file")" -maxdepth 1 -type f -name "$(basename "$cache_file")" -mtime -"$keep_days" 2>/dev/null)" ]; then
+    rm -rf "$HOME/.cache"/.alsautils*.cache
+fi
+
 # 获取脚本所在目录的绝对路径。
 HERE="$(dirname "$(readlink -f "${0}")")"
 export APPDIR="$HERE"
