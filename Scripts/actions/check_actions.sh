@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 只读查询 GitHub Actions 运行状态、Step 耗时与日志；脚本本身仓库无关，可直接复制到其他公开或私密仓库。
 set -Eeuo pipefail
+shopt -s inherit_errexit 2>/dev/null || true
 
 usage() {
   cat <<'HELP'
@@ -431,18 +432,27 @@ init_auth() {
 }
 
 handle_anon_http_error() {
-  local code="$1" header_file="$2" body_file="$3" endpoint="$4"
+  local code="$1" header_file="$2" body_file="$3" endpoint="$4" allow_server_error="${5:-false}"
   local api_msg remaining
   api_msg="$(jq -r '.message // empty' "$body_file" 2>/dev/null || true)"
   remaining="$(grep -i '^x-ratelimit-remaining:' "$header_file" 2>/dev/null | head -n 1 | tr -d '\r' | sed -E 's/^[^:]+:[[:space:]]*//' || true)"
 
   case "$code" in
+    500|502|504)
+      if [[ "$allow_server_error" == true ]]; then
+        return 20
+      fi
+      fail "GitHub API 服务端错误（HTTP $code${api_msg:+：$api_msg}）：$endpoint"
+      ;;
     401)
       auth_fail "匿名请求未获授权（HTTP 401）：$endpoint。如目标为私密仓库，请先执行 gh auth login 登录后重试。"
       ;;
     403)
       if [[ "$remaining" == "0" || "$api_msg" == *"rate limit"* ]]; then
         auth_fail "GitHub 匿名 API 限额已用尽（HTTP 403）。请先执行 gh auth login 登录以提升限额后重试。"
+      fi
+      if [[ "$endpoint" == */logs ]]; then
+        auth_fail "GitHub 公开仓库可匿名查看 Runs/Jobs 状态，但 /logs 纯文本日志接口要求身份认证（HTTP 403${api_msg:+：$api_msg}）；请先执行 gh auth login 后重试。"
       fi
       auth_fail "GitHub API 拒绝访问（HTTP 403${api_msg:+：$api_msg}）。请检查权限或执行 gh auth login。"
       ;;
@@ -456,11 +466,14 @@ handle_anon_http_error() {
 }
 
 handle_gh_api_error() {
-  local err_file="$1" body_file="$2" endpoint="$3"
+  local err_file="$1" body_file="$2" endpoint="$3" allow_server_error="${4:-false}"
   local err_msg api_msg
   err_msg="$(tr '\n' ' ' < "$err_file" | sed -E 's/[[:space:]]+/ /g; s/[[:space:]]+$//')"
   api_msg="$(jq -r '.message // empty' "$body_file" 2>/dev/null || true)"
 
+  if [[ "$allow_server_error" == true ]] && [[ "$err_msg" == *"HTTP 500"* || "$err_msg" == *"HTTP 502"* || "$err_msg" == *"HTTP 504"* || "$err_msg" == *"Server Error"* ]]; then
+    return 20
+  fi
   if [[ "$err_msg" == *"HTTP 401"* || "$err_msg" == *"Bad credentials"* || "$err_msg" == *"gh auth login"* ]]; then
     auth_fail "gh 认证失效或权限不足（HTTP 401）。请先执行 gh auth login 重新登录：$err_msg"
   fi
@@ -474,7 +487,7 @@ handle_gh_api_error() {
 }
 
 github_get_json() {
-  local endpoint="$1" out_file="$2"
+  local endpoint="$1" out_file="$2" allow_server_error="${3:-false}"
   local header_file err_file http_code url
 
   if [[ "$transport" == "gh" ]]; then
@@ -482,7 +495,7 @@ github_get_json() {
     if GH_PROMPT_DISABLED=1 gh api -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' -- "$endpoint" >"$out_file" 2>"$err_file"; then
       return 0
     fi
-    handle_gh_api_error "$err_file" "$out_file" "$endpoint"
+    handle_gh_api_error "$err_file" "$out_file" "$endpoint" "$allow_server_error"
   else
     header_file="$work_dir/curl_headers.txt"
     url="https://api.github.com${endpoint}"
@@ -494,7 +507,7 @@ github_get_json() {
     if [[ "$http_code" == "200" ]]; then
       return 0
     fi
-    handle_anon_http_error "$http_code" "$header_file" "$out_file" "$endpoint"
+    handle_anon_http_error "$http_code" "$header_file" "$out_file" "$endpoint" "$allow_server_error"
   fi
 }
 
@@ -502,11 +515,16 @@ github_get_json() {
 github_get_job_log() {
   local target_job_id="$1" job_status="$2" out_file="$3"
   local endpoint="/repos/$repo/actions/jobs/$target_job_id/logs"
-  local header_file err_file http_code url
+  local header_file err_file http_code url gh_help
+  local -a gh_args=(-H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28')
 
   if [[ "$transport" == "gh" ]]; then
+    gh_help="$(gh api --help 2>&1 || true)"
+    if [[ "$gh_help" == *"--allow-escape-sequences"* ]]; then
+      gh_args+=(--allow-escape-sequences)
+    fi
     err_file="$work_dir/gh_log_err.txt"
-    if GH_PROMPT_DISABLED=1 gh api -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' -- "$endpoint" >"$out_file" 2>"$err_file"; then
+    if GH_PROMPT_DISABLED=1 gh api "${gh_args[@]}" -- "$endpoint" >"$out_file" 2>"$err_file"; then
       return 0
     fi
     if grep -qE 'HTTP 404|HTTP 410|BlobNotFound' "$err_file" 2>/dev/null; then
@@ -544,9 +562,8 @@ url_encode() {
 }
 
 resolve_workflow_endpoint() {
-  local base="/repos/$repo/actions/runs"
+  WORKFLOW_ENDPOINT="/repos/$repo/actions/runs"
   if [[ -z "$workflow_filter" ]]; then
-    printf '%s\n' "$base"
     return 0
   fi
 
@@ -554,7 +571,7 @@ resolve_workflow_endpoint() {
   key="${workflow_filter#.github/workflows/}"
   if [[ "$key" =~ ^[0-9]+$ || "$key" =~ \.ya?ml$ ]]; then
     encoded="$(url_encode "$key")"
-    printf '%s\n' "/repos/$repo/actions/workflows/$encoded/runs"
+    WORKFLOW_ENDPOINT="/repos/$repo/actions/workflows/$encoded/runs"
     return 0
   fi
 
@@ -567,12 +584,12 @@ resolve_workflow_endpoint() {
     | .[0].id // empty
   ' "$workflows_file")"
   [[ -n "$match_id" ]] || fail "仓库 $repo 中未找到匹配的工作流：$workflow_filter"
-  printf '%s\n' "/repos/$repo/actions/workflows/$match_id/runs"
+  WORKFLOW_ENDPOINT="/repos/$repo/actions/workflows/$match_id/runs"
 }
 
 build_runs_query_endpoint() {
-  local req_limit="$1" base query=""
-  base="$(resolve_workflow_endpoint)"
+  local req_limit="$1" query=""
+  resolve_workflow_endpoint
   query="per_page=$req_limit"
   if [[ -n "$branch_filter" ]]; then
     query+="&branch=$(url_encode "$branch_filter")"
@@ -583,12 +600,12 @@ build_runs_query_endpoint() {
   if [[ -n "$event_filter" ]]; then
     query+="&event=$(url_encode "$event_filter")"
   fi
-  printf '%s?%s\n' "$base" "$query"
+  RUNS_ENDPOINT="${WORKFLOW_ENDPOINT}?${query}"
 }
 
 fetch_all_run_jobs() {
   local target_run_id="$1" out_file="$2"
-  local page=1 fetched=0 total=0 count=0 page_file base_path pages_list
+  local base_path pages_list per_page
   local -a page_files=()
   if [[ -n "$attempt_num" ]]; then
     base_path="/repos/$repo/actions/runs/$target_run_id/attempts/$attempt_num/jobs"
@@ -596,23 +613,35 @@ fetch_all_run_jobs() {
     base_path="/repos/$repo/actions/runs/$target_run_id/jobs"
   fi
   pages_list="$work_dir/job_pages_list.txt"
-  : > "$pages_list"
 
-  while :; do
-    page_file="$work_dir/jobs_page_${page}.json"
-    github_get_json "${base_path}?per_page=100&page=${page}" "$page_file"
-    count="$(jq '.jobs | length' "$page_file")"
-    total="$(jq '.total_count // 0' "$page_file")"
-    printf '%s\n' "$page_file" >> "$pages_list"
-    fetched=$(( fetched + count ))
-    if (( count == 0 || count < 100 || (total > 0 && fetched >= total) )); then
-      break
-    fi
-    page=$(( page + 1 ))
+  for per_page in 100 10 5; do
+    local page=1 fetched=0 total=0 count=0 page_file rc=0 allow_retry=false
+    (( per_page <= 5 )) || allow_retry=true
+    : > "$pages_list"
+
+    while :; do
+      page_file="$work_dir/jobs_ps${per_page}_page_${page}.json"
+      rc=0
+      github_get_json "${base_path}?per_page=${per_page}&page=${page}" "$page_file" "$allow_retry" || rc=$?
+      if (( rc == 20 )); then
+        printf '%s单页 %d 条触发 GitHub 服务端超时，正在缩小每页条数继续拉取……\n' "$(note_prefix 2)" "$per_page" >&2
+        break
+      elif (( rc != 0 )); then
+        return "$rc"
+      fi
+
+      count="$(jq '.jobs | length' "$page_file")"
+      total="$(jq '.total_count // 0' "$page_file")"
+      printf '%s\n' "$page_file" >> "$pages_list"
+      fetched=$(( fetched + count ))
+      if (( count == 0 || count < per_page || (total > 0 && fetched >= total) )); then
+        mapfile -t page_files < "$pages_list"
+        jq -s '[ .[].jobs[] ]' "${page_files[@]}" > "$out_file"
+        return 0
+      fi
+      page=$(( page + 1 ))
+    done
   done
-
-  mapfile -t page_files < "$pages_list"
-  jq -s '[ .[].jobs[] ]' "${page_files[@]}" > "$out_file"
 }
 
 # 状态显示标签与对应 ANSI 色码映射（按你的 scripts 习惯：32 绿/31 红/33 黄/90 灰）。
@@ -752,7 +781,7 @@ render_log_output() {
 
   filtered_file="$work_dir/log_clean_${target_job_id}.txt"
   if use_color_for_fd 1; then
-    tr -d '\r' < "$log_file" > "$filtered_file"
+    tr -d '\r' < "$log_file" | sed -E $'s/\x1B\\[[0-9;?]*[ -/]*[@-ln-z~]//g' > "$filtered_file"
   else
     tr -d '\r' < "$log_file" | sed -E $'s/\x1B\\[[0-9;?]*[ -/]*[@-~]//g' > "$filtered_file"
   fi
@@ -775,6 +804,9 @@ render_log_output() {
   else
     printf '%s\n' "$(colorize 1 90 "共 ${total_lines} 行：")"
     cat "$display_file"
+  fi
+  if use_color_for_fd 1; then
+    printf '\033[0m'
   fi
 }
 
@@ -806,7 +838,7 @@ render_runs_list() {
     } < <(
       jq -j --argjson i "$i" '.workflow_runs[$i] | [
         (.id | tostring),
-        (.name // "-"),
+        ((.name // "-") | split("\n")[0] | gsub("[\\r\\n]+"; " ")),
         (.status // ""),
         (.conclusion // ""),
         (.head_branch // "-"),
@@ -850,7 +882,7 @@ render_run_detail() {
   } < <(
     jq -j '[
       (.id | tostring),
-      (.name // "-"),
+      ((.name // "-") | split("\n")[0] | gsub("[\\r\\n]+"; " ")),
       (.status // ""),
       (.conclusion // ""),
       (.head_branch // "-"),
@@ -1140,9 +1172,9 @@ main() {
   fi
 
   if [[ "$latest_mode" == true ]]; then
-    local latest_list_file="$work_dir/latest_runs.json" endpoint
-    endpoint="$(build_runs_query_endpoint 1)"
-    github_get_json "$endpoint" "$latest_list_file"
+    local latest_list_file="$work_dir/latest_runs.json"
+    build_runs_query_endpoint 1
+    github_get_json "$RUNS_ENDPOINT" "$latest_list_file"
     run_id="$(jq -r '.workflow_runs[0].id // empty' "$latest_list_file")"
     if [[ -z "$run_id" ]]; then
       if [[ "$json_mode" == true ]]; then
@@ -1166,9 +1198,9 @@ main() {
     return 0
   fi
 
-  local runs_file="$work_dir/runs.json" endpoint
-  endpoint="$(build_runs_query_endpoint "$limit")"
-  github_get_json "$endpoint" "$runs_file"
+  local runs_file="$work_dir/runs.json"
+  build_runs_query_endpoint "$limit"
+  github_get_json "$RUNS_ENDPOINT" "$runs_file"
   if [[ "$json_mode" == true ]]; then
     emit_json_list "$runs_file"
   else

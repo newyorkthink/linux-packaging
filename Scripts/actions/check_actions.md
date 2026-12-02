@@ -9,8 +9,8 @@
 ## 运行条件
 
 - Bash 4.4+、`jq`、`date`、`wc` 等常用 Linux 工具。
-- 已登录 GitHub CLI（`gh`）时优先走 `gh api`；未登录时仅在公开仓库场景自动回退到匿名 `curl` 只读请求（需安装 `curl`，且受每小时 60 次匿名限额约束）。
-- 目标为**私密仓库**或传入 `--private` / `--gh` 时，必须先在终端完成 `gh auth login` 认证；未登录直接返回退出码 `3` 并提示登录。
+- 已登录 GitHub CLI（`gh`）时优先走 `gh api`；未登录时仅在公开仓库的 Runs/Jobs/Steps 元数据查询自动回退到匿名 `curl` 只读请求（需安装 `curl`，且受每小时 60 次匿名限额约束）。GitHub 对纯文本 `/logs` 日志接口即使在公开仓库也要求身份认证。
+- 目标为**私密仓库**、需要拉取纯文本日志或传入 `--private` / `--gh` 时，必须先在终端完成 `gh auth login` 认证；未登录或匿名请求遇到无权访问的 `401`/`403`/`404` 时返回退出码 `3` 并提示登录。
 - 默认从当前工作目录所在 Git 仓库解析 `origin`（若当前目录不在仓库中，则回退解析脚本自身所在仓库）；也可通过 `-R` 或 `--url` 跨仓库查询。
 
 ## 使用方法
@@ -54,11 +54,11 @@
 | `--all-jobs` | 展开全部成功 Job；默认成功数超过 15 项时折叠汇总，避免大矩阵刷屏。 |
 | `--show-skipped` | 展开 `skipped` 项；默认仅显示跳过总数。 |
 | `--steps` | 为展开的每个 Job 一并列出 Step 列表与耗时（异常及进行中 Job 默认展示）。 |
-| `--logs`、`--failed-logs` | 抓取指定 Job 或失败 Job 的纯文本日志；若 Job 仍在 `in_progress`，遇到 `404 BlobNotFound` 时优雅降级为实时 Step 状态提示。 |
+| `--logs`、`--failed-logs` | 抓取指定 Job 或失败 Job 的纯文本日志（需已登录 `gh`）；若 Job 仍在 `in_progress`，遇到 `404 BlobNotFound` 时优雅降级为实时 Step 状态提示。 |
 | `--tail <行数>`、`--grep <正则>` | 控制单份日志截取末尾行数（默认 `80`，`0` 为全文）或按扩展正则筛选日志行。 |
 | `--json` | 输出结构化 JSON，便于外层脚本或 AI 解析。 |
 | `--color <auto\|always\|never>` | 默认 `auto` 仅在交互终端给状态关键字和编号着色；管道、重定向、设了 `NO_COLOR` 或 `TERM=dumb` 时自动输出纯文本。 |
-| `--auto` / `--gh` / `--anon` / `--private` | 选择认证方式。`--private` 要求已登录 `gh` 且不回退匿名请求；`--anon` 与 `--private` 互斥。 |
+| `--auto` / `--gh` / `--anon` / `--private` | 选择认证方式。`--anon` 仅支持公开仓库 Runs/Jobs/Steps，不支持 `/logs`；`--private` 要求已登录 `gh` 且不回退匿名请求；`--anon` 与 `--private` 互斥。 |
 | `--help`、`-h`、`/help` | 输出完整用法说明。 |
 
 ## 执行结果
