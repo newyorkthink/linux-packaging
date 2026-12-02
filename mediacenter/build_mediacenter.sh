@@ -182,6 +182,10 @@ export PATHMAP_RELSYMLINK=1
 export PATHMAP_REVERSE=1
 export LD_PRELOAD="$HERE/usr/lib/path-mapping.so${LD_PRELOAD:+:$LD_PRELOAD}"
 
+# 本程序专属处理：仅对 JRiver 主进程前置加载文件选择器空目录兼容库，加载后立即恢复只含 path-mapping.so 的 LD_PRELOAD。
+export JRIVER_FILECHOOSER_SAVED_PRELOAD="$LD_PRELOAD"
+export LD_PRELOAD="$HERE/usr/lib/jriver-filechooser-empty-path.so:$LD_PRELOAD"
+
 # 启动包内程序，并保留传入的命令行参数。
 exec "$HERE/usr/bin/mediacenter$MC_MAJOR_VERSION" "$@"
 APPRUN

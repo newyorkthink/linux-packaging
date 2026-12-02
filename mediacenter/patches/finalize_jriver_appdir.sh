@@ -37,6 +37,7 @@ for required_file in \
   "$APPDIR/etc/alsa/conf.d/99-pulseaudio-default.conf" \
   "$APPDIR/usr/lib/libpulse.so.0" \
   "$APPDIR/usr/lib/jriver-cef-shutdown-guard.so" \
+  "$APPDIR/usr/lib/jriver-filechooser-empty-path.so" \
   "$APPDIR/usr/lib/gtk-3.0/3.0.0/immodules/im-fcitx5.so" \
   "$JRIVER_DIR/JRWeb" \
   "$JRIVER_DIR/JRWeb.real" \

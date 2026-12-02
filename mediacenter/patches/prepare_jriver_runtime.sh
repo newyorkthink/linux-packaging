@@ -186,6 +186,17 @@ gcc -shared -fPIC -O2 -Wall -Wextra -Werror \
   "$APP_SCRIPT_DIR/patches/jriver-cef-shutdown-guard.c" \
   -o "$APPDIR/usr/lib/jriver-cef-shutdown-guard.so" -ldl
 
+# 编译仅对 JRiver 主进程生效的文件选择器空目录兼容库，避免首次打开文件选择器传入空路径报错。
+gcc -shared -fPIC -O2 -Wall -Wextra -Werror \
+  "$APP_SCRIPT_DIR/patches/jriver-filechooser-empty-path.c" \
+  -o "$APPDIR/usr/lib/jriver-filechooser-empty-path.so" -ldl -pthread
+if ! nm -D --defined-only -P "$APPDIR/usr/lib/jriver-filechooser-empty-path.so" \
+     | awk '$2 == "T" { sub(/@.*/, "", $1); print $1 }' \
+     | grep -qxF 'gtk_file_chooser_set_current_folder'; then
+  echo "错误：jriver-filechooser-empty-path.so 未导出 gtk_file_chooser_set_current_folder。" >&2
+  exit 1
+fi
+
 # 为 JRWeb 建立包装脚本：仅对该子进程及其派生的 JRWebChromium 补充私有 cef-runtime 与 WebKitGTK 路径。
 if [[ -x "$JRIVER_DIR/JRWeb" && ! -e "$JRIVER_DIR/JRWeb.real" ]]; then
   mv -- "$JRIVER_DIR/JRWeb" "$JRIVER_DIR/JRWeb.real"
