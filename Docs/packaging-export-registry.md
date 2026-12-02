@@ -116,9 +116,9 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `DEPLOY_COMMON_LIBS` | quick-sharun 是否打入一批常见系统库。 | chatgpt |
 | `DEPLOY_P11KIT` | quick-sharun 是否打入 p11-kit 证书模块。 | chatgpt |
 | `DEPLOY_DATADIR` | quick-sharun 是否把数据目录打进包。0 是不打。 | deepseek-harness |
-| `SHARUN_WORKING_DIR` | quick-sharun 的工作目录，一般是主程序所在目录。 | 例如 aionui、chatgpt；feishu、tencent-docs、tradingview 和 mailmaster 在 `.env` 中指向包内 `bin`，todesk 在运行 hook 中指向可写副本 bin；discord 的旧 quick 备份在 `.env` 中指向真实程序树 `shared/bin`；bluemail 在 `.env` 中指向包内 `shared/bin` |
-| `SHARUN_EXTRA_LIBRARY_PATH` | quick-sharun 额外扫描这些目录里的库。 | 例如 aionui、chatgpt；feishu 和 tencent-docs 在 `.env` 中指向包内 `bin`，mailmaster 在 `.env` 中加入包内 `bin` 和 `bin/lib`，todesk 在运行 hook 中指向可写副本 `bin`；discord 的旧 quick 备份在 `.env` 中保留 `shared/bin` 相邻库路径；bluemail 在 `.env` 中追加包内 `shared/bin` |
-| `SHARUN_ALLOW_QT_PLUGIN_PATH` | 允许 quick-sharun 保留应用自己设的 QT_PLUGIN_PATH，不把它清掉。 | mailmaster 和 wps-office-cn 在 `AppDir/.env` 中设置。 |
+| `SHARUN_WORKING_DIR` | quick-sharun 的工作目录，一般是主程序所在目录。 | 例如 aionui、chatgpt；feishu、tencent-docs 和 tradingview 在 `.env` 中指向包内 `bin`，todesk 在运行 hook 中指向可写副本 bin；discord 的旧 quick 备份在 `.env` 中指向真实程序树 `shared/bin`；bluemail 在 `.env` 中指向包内 `shared/bin` |
+| `SHARUN_EXTRA_LIBRARY_PATH` | quick-sharun 额外扫描这些目录里的库。 | 例如 aionui、chatgpt；feishu 和 tencent-docs 在 `.env` 中指向包内 `bin`，todesk 在运行 hook 中指向可写副本 `bin`；discord 的旧 quick 备份在 `.env` 中保留 `shared/bin` 相邻库路径；bluemail 在 `.env` 中追加包内 `shared/bin` |
+| `SHARUN_ALLOW_QT_PLUGIN_PATH` | 允许 quick-sharun 保留应用自己设的 QT_PLUGIN_PATH，不把它清掉。 | wps-office-cn 在 `AppDir/.env` 中设置。 |
 | `NO_AT_BRIDGE` | 不连接无障碍总线，避免启动时卡住或刷警告。 | 3 个脚本，例如 joplin、peazip、ventoy |
 
 ## 启动路径
@@ -153,10 +153,10 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | 变量 | 干什么 | 哪里在用 |
 | --- | --- | --- |
 | `QT_PLUGIN_PATH` | Qt 插件目录。官方或应用自带目录放前面，linuxdeploy 的 usr/plugins 放后面。 | 10 个脚本，例如 dingtalk、kde-suite、mailmaster |
-| `QT_QPA_PLATFORM_PLUGIN_PATH` | 只放平台插件的目录，比 QT_PLUGIN_PATH 更窄。官方目录放前面。 | 6 个脚本，例如 dingtalk、mailmaster、wemeet |
+| `QT_QPA_PLATFORM_PLUGIN_PATH` | 只放平台插件的目录，比 QT_PLUGIN_PATH 更窄。官方目录放前面。 | 5 个脚本，例如 dingtalk、wemeet |
 | `QT_QPA_PLATFORM` | Qt 用哪个平台插件。xcb 是 X11，wayland 是 Wayland。 | 例如 dingtalk、mailmaster |
 | `QT_QPA_PLATFORMTHEME` | Qt 平台主题，用来跟桌面外观。例如 qt6ct。 | kde-suite、peazip、falkon（运行时 hook 默认值） |
-| `QT_IM_MODULE` | Qt 输入法模块，常见是 fcitx 或 ibus。 | 5 个脚本，例如 dingtalk、kde-suite、mailmaster、xnviewmp |
+| `QT_IM_MODULE` | Qt 输入法模块，常见是 fcitx 或 ibus。 | 4 个脚本，例如 dingtalk、kde-suite、xnviewmp |
 | `QT_IM_MODULES` | Qt 6.7 及更新版本的输入法模块列表，分号分隔，优先于 QT_IM_MODULE。XnView 固定为 ibus，避免宿主的 wayland;fcitx 盖掉自带 IBus 插件。 | xnviewmp |
 | `QT_TRANSLATIONS_PATH` | Qt 翻译文件目录。 | 3 个脚本，例如 goldendict、peazip、xnviewmp |
 | `QML_IMPORT_PATH` | QML 模块目录。 | 3 个脚本，例如 kde-suite、xnviewmp |

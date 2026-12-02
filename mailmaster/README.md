@@ -10,8 +10,6 @@
 
 补齐 Ubuntu 24.04 的 `libnss_wrapper.so`、`libsasl2.so.2`、编译生成的 `libgconf-2.so.4` 桩库与 Qt 5 Fcitx5 输入法模块，禁用不兼容的 XCB GL 集成及旧 Fcitx 插件，应用附件选择器起始目录补丁与 Google OAuth 回调参数规范化补丁，并复用官方 DEB 内置 `mailmaster.desktop` 修正字段及由 `logo.ico` 转换 256×256 PNG 图标；通过 `Common/linuxdeploy/copy_nss_runtime.sh --with-nspr` 部署完整 NSS/NSPR 运行库，生成包内 `zh_CN.UTF-8` locale，单次 `linuxdeploy` 收集主程序、CEF、`libqxcb.so` 与 Fcitx5 依赖后清理 `usr/lib/` 中重复复制的包内私有库。内联 `AppRun` 保持私有 Qt 5 插件路径、主题隔离、工作目录、`--no-sandbox` 与简体中文环境。
 
-原 `quick-sharun` 版脚本按仓库迁移规范暂存为同目录 `build_mailmaster_old.sh`（不参与任何 CI），待新版实机确认后再删除并清理引用。
-
 - [模板差异与来源](./docs/template-deviations.md)
 - [固定配置依据](./docs/hardcoded.md)
 - [Google 授权回跳排查记录](./docs/google-oauth-callback.md)
@@ -25,6 +23,14 @@
 ./mailmaster.AppImage
 ```
 
+## 实机验证
+
+2026-12-02：基于提交 `ce1cc42` 重新构建的纯 `linuxdeploy`（无框架插件）产物 `mailmaster.AppImage`（版本 `5.0.2.1011`，产物约 `132M`，解包目录约 `353M`）完成实机验收：
+- 解包核对确认包内无 GTK3/Adwaita 冗余文件、无 `usr/lib/` 私有库重复打包、全部二进制与插件无缺库，`libmailmaster-oauth.so` 与 `libmailmaster-attachment.so` 均已就位。
+- 实机运行确认深色主题、简体中文界面、邮件正文显示与 Fcitx5 中文输入候选框正常。
+- Gmail 账号 OAuth 授权最后一步点击“继续”不再出现 `ERR_CONNECTION_REFUSED`，已成功完成授权回调并同步收件箱与 Google 安全提醒邮件。
+- 启动或同步完成后静置及最小化到托盘时，各 `mailmaster` 进程 CPU 均回落至 `0%`。
+
 ## 版本元数据
 
 构建版本取自本次下载的 DEB。公共入口核对 DEB 版本与 AUR `pkgver` 一致，封装成功后写入 `mailmaster/dist/version.txt`。workflow 上传为 `software-version-mailmaster` 并增量写入 `latest/software_versions.json`。
@@ -32,7 +38,9 @@
 ## 维护说明
 
 - 从 AUR 当前 `.SRCINFO` 读取下载地址、版本和摘要。`mailmaster-{version}.deb` 是主包的缓存文件名规则，AUR 更换镜像时会自动跟随。若配方改变命名规则，需要重新核对选择参数。
-- 保持现有程序目录、Qt / CEF 路径和 linuxdeploy 兼容逻辑。
+- 保持现有程序目录、Qt / CEF 路径和 linuxdeploy 兼容逻辑；未经上游修复与实机复测不得移除 `patches/prepare_oauth_callback.sh`（详见 [Google 授权回跳排查记录](./docs/google-oauth-callback.md)）。
+- **启动或收信同步期间短暂高 CPU 属程序既有行为**：刚启动或定时收信同步（刷新动画运行期间），主线程可能会短暂占满约 1 个核心十余秒（原客户端邮件列表重绘未缓存发件人头像与 `/etc/localtime`），同步完成后或最小化到托盘后会自动回落至接近 `0%`，遇到时稍等观察即可，并非死循环或打包异常。
+- **包内三个 `.disabled` 插件文件为有意停用**：`opt/mailmaster/plugins/platforminputcontexts/libfcitxplatforminputcontextplugin.so.disabled`（旧版 Fcitx 4 插件）与 `opt/mailmaster/plugins/xcbglintegrations/*.so.disabled`（不兼容的 XCB GL 集成插件）在构建时改名停用；Qt 仅加载 `.so` 后缀，三个文件合计约 `400 KB` 且不影响运行，并非打包异常残留。
 - 版本元数据与资产 SHA-256 分离使用。
 
 ## 修改记录
@@ -59,10 +67,10 @@
 
 ### 2026-12-02：迁移至 Ubuntu 24.04 linuxdeploy 打包路线
 
-- 按用户要求将原 `quick-sharun` 构建脚本原样备份为 `build_mailmaster_old.sh`（不接入工作流），改用 Ubuntu 24.04 原生 runner + `linuxdeploy`（GTK3 插件）+ 官方 `appimagetool`（Type 2 runtime）重新打包。
+- 改用 Ubuntu 24.04 原生 runner + `linuxdeploy` + 官方 `appimagetool`（Type 2 runtime）重新打包。
 - 沿用 `Common/aur/download_deb_source.sh` 独立下载并校验官方 DEB，保留 `AppDir/opt/mailmaster` 原始布局，补齐 `libnss_wrapper.so`、`libsasl2.so.2`、`libgconf-2.so.4` 桩库、NSS/NSPR 运行库、Ubuntu Qt 5 Fcitx5 插件、包内中文 locale 及适配 `opt/mailmaster` 工作目录的附件选择器补丁。
 - 同步将 `.github/appimage-apps.json` 中的 `mailmaster` 调整为 `special` 并在 `.github/workflows/build.yml` 接入 `Build MailMaster`（`ubuntu-24.04`）独立 Job。
-- 已完成脚本路径、公共入口调用、工作流配置及全仓 Git 文件模式静态核对；新版 `linuxdeploy` 构建与实机运行（含 Gmail 授权测试）待提交后验证。
+- 已完成脚本路径、公共入口调用、工作流配置及全仓 Git 文件模式静态核对。
 
 ### 2026-12-02：修复 Qt xcb 平台插件缺库、清理私有库重复打包并精简脚本与 AppRun
 
@@ -75,4 +83,4 @@
 - 精简原因：全量核查 `opt/mailmaster/` 二进制与插件确认 MailMaster 自带私有 Qt 5.15.2 与 CEF 87，完全不引用 GTK3；移除 `--plugin gtk`、Adwaita 主题解包及 `AppRun` 中的 GTK 变量，显式保留 `libcef.so` 实际依赖的 ATK/Pango/X11 运行库包，并将 `linuxdeploy` 合并为 2 次调用。
 - Gmail 故障根因：实机 `--log-net-log` 抓包确认 Google 授权点“继续”后回跳地址为 `http://localhost/?iss=https://accounts.google.com&code=...&scope=...`（RFC 9207 前置 `iss=`）；而 `libmastercore.so` 的 `OnBeforeBrowse`、`OnLoadError` 与取码逻辑均硬编码匹配 `http://localhost/?code=` 并从偏移 `+23` 字节截取授权码，导致漏匹配并直连 `localhost:80` 报 `ERR_CONNECTION_REFUSED`（详情见 [Google 授权回跳排查记录](./docs/google-oauth-callback.md)）。
 - 兼容处理：新增 `patches/oauth-callback.c` 与 `patches/prepare_oauth_callback.sh`，仅重定向 `libmastercore.so` 自身对 `cef_string_utf16_to_utf8` 的导入；在遇到 `http://localhost/?<前置参数>&code=<非空值>...` 时原地将 `code=<值>&` 移至查询串首位，字节长度与缓冲区不变，其余字符串不做修改。
-- 验证：已完成脚本语法、全仓 Git 文件模式及完整变更核对；本次改动后的构建、包体检查与 Gmail 实机授权待提交后验证。
+- 验证：提交 `ce1cc42` 构建后的 `132M` 产物已完成实机验收，Gmail 授权回跳成功并同步收件箱，界面、输入法与静置 CPU 占用均正常（详见上方「实机验证」）；同时清理附件补丁中的旧 `bin` 路径兼容判断。
