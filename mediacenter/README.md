@@ -36,7 +36,7 @@ chmod +x ./mediacenter.AppImage
 
 ## 维护说明与已知限制
 
-- **保留关键兼容机制**：`patches/pathmap-eager-dlsym.h`（防启动死锁）、`PATHMAP_REVERSE=0`（防止反向路径改写破坏子进程定位）、`JRWeb` 包装脚本补回 `path-mapping.so`（应对主程序覆写 `LD_PRELOAD=libcef.so`）以及 `cef-runtime/*.so*` 调试段裁剪均已由实机问题验证，未经复测不要随意移除。
+- **保留关键兼容机制**：`patches/pathmap-eager-dlsym.h`（防启动死锁）、主程序 `PATHMAP_REVERSE=1` 与 `Machine Settings.ini` 残留挂载前缀清洗（防止向配置写入临时挂载路径导致插件失效）、`JRWeb` 包装脚本独立保持 `PATHMAP_REVERSE=0` 并补回 `path-mapping.so`（应对主程序覆写 `LD_PRELOAD=libcef.so`）以及 `cef-runtime/*.so*` 调试段裁剪均已由实机问题验证，未经复测不要随意移除。
 - **影院视图（Theater View）鼠标点击卡顿属上游问题**：在部分 X11 平铺窗口管理器环境下，进入影院视图后用鼠标点击画面会导致画面卡住，而键盘方向键、`Enter`、`Esc` 交互正常，切换全屏快捷键也可立即恢复响应。该现象在不同打包路线及关闭合成器、关闭全屏与浮动后均一致复现，属于上游 Linux OpenGL 渲染行为，并非本 AppImage 打包引入。
 - **播放开头短暂停顿与内置预缓冲设置有关**：JRiver 默认音频预缓冲为 `6 秒`，开始播放媒体时界面可能伴随短暂等待；在软件内 `工具 → 选项 → 音频 → 设置 → 预缓冲` 调小数值（改后需先停止回放再生效）可相应缩短停顿。
 - **多个同名“播放器”标签页会抢占画面**：若主界面标签栏同时打开多个 `播放器` 标签页，非当前占用画面的标签页会显示灰底图标并提示“此区域显示属于不同的窗口”，关闭多余的同名标签页只保留一个即可。
@@ -88,3 +88,11 @@ chmod +x ./mediacenter.AppImage
 - **修改文件**：`mediacenter/patches/prepare_jriver_runtime.sh`、`mediacenter/docs/template-deviations.md`。
 - **具体处理**：在 `JRWeb` 包装脚本中补回 `PATH_MAPPING`、`PATHMAP_RELSYMLINK=1`、`PATHMAP_REVERSE=0`，并用去重 `case` 将 `$APPDIR/usr/lib/path-mapping.so` 追加至 `LD_PRELOAD` 末尾（顺序为 `jriver-cef-shutdown-guard.so:libcef.so:path-mapping.so`）。经 `nm -D` 核实 `libcef.so` 不导出任何 POSIX 文件或 `dlopen` 符号，此顺序既能让退出保护库拦截 `cef_shutdown`，又能让 `path-mapping.so` 的 `constructor(101)` 先于 `libcef.so` 完成预解析。
 - **已知结果**：基于提交 `6ec2eba` 重建后实机验证通过，YouTube 正常加载播放，网页内 Fcitx5 中文输入可用，终端无 `JRLoadLibrary` 报错。
+
+### 2026-12-03：开启主程序反向路径映射并自动清洗 Machine Settings.ini 残留挂载前缀
+
+- **现象**：重启 `mediacenter.AppImage` 打开设置后弹窗提示“载入所选的编码器时遇到问题。已自动选择默认编码器。”，终端报错 `ERROR in JRLoadLibrary: error=/tmp/.mount_mediac.../usr/lib/jriver/Media Center 36/Plugins/libenc_Main.so: cannot open shared object file: No such file or directory`。
+- **根因**：主程序先前使用 `PATHMAP_REVERSE=0`，导致 `mediacenter36` 调用 `realpath()` / `getcwd()` 取得带随机临时挂载前缀的路径（`/tmp/.mount_mediac.../usr/lib/jriver/Media Center 36/Plugins/...`）；JRiver 写入 `Machine Settings.ini` 时将中间的 `/usr/lib/jriver/Media Center 36/` 替换为 `\[Install Path\]`，在条目开头残留了临时挂载目录（如 `Path="/tmp/.mount_mediac...\[Install Path\]Plugins/libenc_Main.so"`），下次启动挂载目录变化后即失效。
+- **修改文件**：`mediacenter/build_mediacenter.sh`、`mediacenter/docs/template-deviations.md`、`mediacenter/README.md`。
+- **具体处理**：将 `AppRun` 中主程序的 `PATHMAP_REVERSE` 改为 `1`（使 `getcwd()` / `realpath()` / `readlink()` 还原回稳定的 `/usr/lib/jriver/...`，`JRWeb` 包装脚本继续独立保留 `PATHMAP_REVERSE=0`）；同时在 `AppRun` 启动前检查 `$JRIVER_HOME/Settings/Machine Settings.ini`，将已有 `Path="<临时前缀>\[Install Path\]` 还原为 `Path="\[Install Path\]`，保留原文件 BOM、CRLF 及用户自定义插件路径。
+- **已知结果**：待提交推送并经 GitHub Actions 重建后实机复测确认不再弹窗。

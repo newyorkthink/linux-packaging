@@ -170,10 +170,16 @@ for jriver_subdir in Skins Data Plugins Visualizations; do
 done
 cd "$JRIVER_APPDIR"
 
-# 本程序专属处理：通过 LD_PRELOAD 加载预解析 dlsym 的 path-mapping.so，避免 ptrace 系统调用拦截开销与 dlopen 构造函数子线程死锁。
+# 本程序专属处理：清理 Machine Settings.ini 中由旧挂载目录残留的临时前缀，保留 BOM、CRLF 与用户自定义插件路径。
+JRIVER_MACHINE_INI="$JRIVER_HOME/Settings/Machine Settings.ini"
+if [[ -f "$JRIVER_MACHINE_INI" ]] && grep -Eq 'Path="[^"\]+\\\[Install Path\\\]' "$JRIVER_MACHINE_INI"; then
+  sed -i -E 's|(Path=")[^"\]+\\\[Install Path\\\]|\1\\[Install Path\\]|g' "$JRIVER_MACHINE_INI"
+fi
+
+# 本程序专属处理：通过 LD_PRELOAD 加载预解析 dlsym 的 path-mapping.so，并开启反向路径还原，避免 ptrace 卡顿、dlopen 启动死锁及向配置写入临时挂载路径。
 export PATH_MAPPING="/usr/lib/jriver/Media Center $MC_MAJOR_VERSION:$JRIVER_APPDIR,/usr/lib/jriver/MC$MC_MAJOR_VERSION:$HERE/usr/lib/jriver/MC$MC_MAJOR_VERSION,/usr/share/alsa:$HERE/usr/share/alsa,/etc/alsa:$HERE/etc/alsa"
 export PATHMAP_RELSYMLINK=1
-export PATHMAP_REVERSE=0
+export PATHMAP_REVERSE=1
 export LD_PRELOAD="$HERE/usr/lib/path-mapping.so${LD_PRELOAD:+:$LD_PRELOAD}"
 
 # 启动包内程序，并保留传入的命令行参数。
