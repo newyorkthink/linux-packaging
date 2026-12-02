@@ -203,9 +203,16 @@ export LD_LIBRARY_PATH="$JRIVER_DIR/cef-runtime:$JRIVER_DIR:$APPDIR/usr/lib/x86_
 export WEBKIT_EXEC_PATH="$APPDIR/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1"
 export WEBKIT_INJECTED_BUNDLE_PATH="$APPDIR/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/injected-bundle"
 export JRIVER_CEF_SKIP_SHUTDOWN=1
+export PATH_MAPPING="${PATH_MAPPING:-/usr/lib/jriver/Media Center __MC_VER__:$JRIVER_DIR,/usr/lib/jriver/MC__MC_VER__:$APPDIR/usr/lib/jriver/MC__MC_VER__,/usr/share/alsa:$APPDIR/usr/share/alsa,/etc/alsa:$APPDIR/etc/alsa}"
+export PATHMAP_RELSYMLINK=1
+export PATHMAP_REVERSE=0
 case ":${LD_PRELOAD:-}:" in
   *":$APPDIR/usr/lib/jriver-cef-shutdown-guard.so:"*) ;;
   *) export LD_PRELOAD="$APPDIR/usr/lib/jriver-cef-shutdown-guard.so${LD_PRELOAD:+:$LD_PRELOAD}" ;;
+esac
+case ":${LD_PRELOAD:-}:" in
+  *":$APPDIR/usr/lib/path-mapping.so:"*) ;;
+  *) export LD_PRELOAD="${LD_PRELOAD:+$LD_PRELOAD:}$APPDIR/usr/lib/path-mapping.so" ;;
 esac
 
 exec "$JRIVER_DIR/JRWeb.real" "$@"
