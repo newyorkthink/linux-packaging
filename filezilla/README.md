@@ -57,6 +57,22 @@ rm -f "$HOME/.config/filezilla/queue.sqlite3"
 
 `Common/apt/extract_installed_package.sh` 读取 Ubuntu 24.04 实际安装的 `filezilla` 版本并去掉 epoch 与 Debian 修订号作为上游版本；`Common/linuxdeploy/package_appimage.sh` 在封装成功后写入 `dist/version.txt`，由 `.github/workflows/build.yml` 的 `Build FileZilla` Job 发布资产并更新 `latest` Release 的 `software_versions.json`。
 
+## 实机验证
+
+### 2026-12-02：用户实机验证通过
+
+用户已确认 FileZilla `3.66.5` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 启动与深色主题 | 启动无旧队列库弹窗，应用显示 Adwaita 深色界面；关于信息确认版本为 3.66.5 |
+| 中文界面与输入法 | 菜单、标签、本地与远程视图及队列栏显示简体中文，Fcitx5 候选框可正常上屏 |
+| 站点管理与 SFTP 连接 | 站点管理器配置可用，已通过 fzsftp 与 SSH Agent 公钥连接远程并列出目录 |
+
+#### 运行观察
+
+- 终端日志输出 Fontconfig 初始化提示，以及开启调试菜单且打开站点管理器端口框时的 GtkSpinButton 尺寸警告与 wxTextCtrl 焦点调试信息，界面操作与连接均正常。
+
 ## 核对与状态
 
 - 2026-12-02：首次新增 `filezilla` 的 Ubuntu 24.04 `linuxdeploy` 构建脚本、文档与工作流接入；GitHub Actions `Build FileZilla`（`46799476703`）构建并发布 `filezilla.AppImage`（v`3.66.5`）成功。
