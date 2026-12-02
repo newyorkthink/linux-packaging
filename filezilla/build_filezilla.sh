@@ -56,22 +56,23 @@ set -Eeuo pipefail
 # 获取脚本所在目录的绝对路径。
 HERE="$(dirname "$(readlink -f "${0}")")"
 
-# 设置简体中文界面环境。
-export LOCPATH="$HERE/usr/lib/locale${LOCPATH:+:$LOCPATH}"
-export LANG=zh_CN.UTF-8
-export LANGUAGE=zh_CN:zh
-
 # 设置程序、运行库和共享数据的搜索路径。
 export PATH="$HERE/usr/bin${PATH:+:$PATH}"
-export LD_LIBRARY_PATH="$HERE/usr/lib/x86_64-linux-gnu:$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export XDG_DATA_DIRS="$HERE/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
 
 # GTK 运行环境：指定 GSettings schema 和 GIO 动态模块的目录。
 export GSETTINGS_SCHEMA_DIR="$HERE/usr/share/glib-2.0/schemas${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}"
 export GIO_MODULE_DIR="$HERE/usr/lib/x86_64-linux-gnu/gio/modules"
 
+# 本程序专属处理：覆盖 linuxdeploy GTK 插件写入的浅色主题，固定使用包内 Adwaita 深色主题。
+export GTK_THEME=Adwaita:dark
+
+# 本程序专属处理：加载包内简体中文 locale 并传入 LC_ALL，覆盖宿主继承的高优先级 locale，避免启动脚本提前报警。
+export LOCPATH="$HERE/usr/lib/locale${LOCPATH:+:$LOCPATH}"
+
 # 启动包内程序，并保留传入的命令行参数。
-exec "$HERE/usr/bin/filezilla" "$@"
+exec env LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8 LANGUAGE=zh_CN:zh "$HERE/usr/bin/filezilla" "$@"
 APPRUN
 
 # 为启动脚本添加执行权限。
