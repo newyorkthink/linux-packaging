@@ -34,7 +34,7 @@
 ### 最终结论与路线切换（禁用 `quick-sharun`）
 
 - **明确禁止再用 `quick-sharun` 打包 `i3wm`**：`i3` 作为整个桌面会话的根父进程，所有终端、快捷键命令和嵌套 AppImage 都由其 `execl` 派生；`quick-sharun` 每次构建动态拉取上游 `pkgforge-dev/Anylinux-sharun`，只要上游调整运行时拦截逻辑，就会引起 `i3wm` 打包与全桌面子进程环境持续不稳定，且旧版（如 `3.2.2`）还会把 `XDG_CACHE_HOME=~/.cache/AppImage-Cache`、`SHARUN_DIR`、`PERLLIB` 与含 `/etc` 的 `XDG_DATA_DIRS` 连带透传给所有子进程（导致系统原生程序及 `linuxdeploy`、`appimagetool` 打包的 AppImage 也被迫写入 `~/.cache/AppImage-Cache`）。
-- **已切换为 Ubuntu 24.04 + `linuxdeploy` 正式方案**：2026-12-03 已将原草稿正式迁入 [i3wm/build_i3wm.sh](../../i3wm/build_i3wm.sh) 与 [i3wm/patches/i3.svg](../../i3wm/patches/i3.svg)（原脚本暂留为 `i3wm/build_i3wm_old.sh` 待实机验收后移除）。该路线不含 `anylinux.so` / `LD_PRELOAD`，全部包内 ELF 通过 RPATH 查找随包运行库，根 `AppRun` 不导出 `LD_LIBRARY_PATH`、不改写 `XDG_CACHE_HOME` 与 `XDG_DATA_DIRS`，并在 `exec` 前显式 `unset APPDIR APPIMAGE ARGV0 OWD`。
+- **已切换为 Ubuntu 24.04 + `linuxdeploy` 正式方案**：2026-12-03 已将原草稿正式迁入 [i3wm/build_i3wm.sh](../../i3wm/build_i3wm.sh) 与 [i3wm/patches/i3.svg](../../i3wm/patches/i3.svg)。该路线不含 `anylinux.so` / `LD_PRELOAD`，全部包内 ELF 通过 RPATH 查找随包运行库，根 `AppRun` 不导出 `LD_LIBRARY_PATH`、不改写 `XDG_CACHE_HOME` 与 `XDG_DATA_DIRS`，并在 `exec` 前显式 `unset APPDIR APPIMAGE ARGV0 OWD`。
 - **切换后 `XDG_CACHE_HOME` 与宿主 `~/.cache/fontconfig` 坏缓存排查结论（2026-12-03 实机核实）**：
   - **2026-11-27 与 2026-12-03 两次两款 `Qt6` 应用崩溃的真正元凶**：实机核对确认独立截图工具与商业终端客户端均崩溃在宿主机 `libfontconfig.so.1` 的 `FcCharSetHasChar` 同一偏移处。原因是宿主 `~/.cache/fontconfig/` 中早年遗留了错版本的缓存软链接（`*-le64.cache-9 -> *-le64.cache-12`），连宿主机自带 `fc-cat` 读取对应缓存文件都会当场段错误；旧版 `quick-sharun` `i3.AppImage` 长期强行将子进程 `XDG_CACHE_HOME` 指往 `~/.cache/AppImage-Cache`，反而一直绕开并掩盖了这颗早已损坏的宿主缓存。一旦恢复正常 `~/.cache`，直接调用宿主 `libfontconfig` 的外部 `Qt6` 应用便会集中暴露该故障。
   - **验证与恢复方法**：备份移除 `~/.cache/fontconfig` 并用宿主机 `fc-cache -f` 重建纯 `.cache-9` 缓存后，两款程序（含商业终端客户端内启动 tmux 渲染字体）立即完全恢复正常，不再闪退。
@@ -42,7 +42,7 @@
   - **目录隔离边界**：
     - 从 `linuxdeploy` 版 `i3.AppImage` 启动的**普通系统程序、脚本以及 `linuxdeploy` / `appimagetool` 打包的 AppImage**，回归正常的宿主默认 `~/.cache`（不再被外层 `i3` 塞进 `~/.cache/AppImage-Cache`）；
     - 其他使用 **`quick-sharun` 打包的 AppImage**，无论从哪里启动，仍由各自自带的 `AppRun.lib` 主动将缓存放进 `~/.cache/AppImage-Cache`，不受 `i3` 改回 `linuxdeploy` 影响。
-- **旧版备份与实机刷新**：本地替换更新后的 `i3.AppImage` 时，正在运行的旧 `i3` 会话执行 `i3-msg restart` 仍会沿用原挂载目录，需重启系统或退出并重新进入 X11 会话才切换到新包。
+- **实机刷新与验证记录**：本地替换更新后的 `i3.AppImage` 时，正在运行的旧 `i3` 会话执行 `i3-msg restart` 仍会沿用原挂载目录，需重启系统或退出并重新进入 X11 会话才切换到新包。当前已确认实机通过，完整记录见 [i3wm 实机验证](../../i3wm/README.md#实机验证)。
 
 ---
 

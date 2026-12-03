@@ -533,6 +533,8 @@ GTK 3 输入模块由 quick-sharun 收集。构建环境里要已经装有这些
 
 同一个应用不要两套一起上。选错路线时改脚本，不要用一个 `AppRun.sh` 把两条路线粘起来。
 
+- **禁止使用 `quick-sharun` 打包 `i3wm`**：`i3` 作为 X11 桌面会话根父进程通过 `execl` 派生所有终端与桌面应用；`quick-sharun` 会强制写入并透传 `XDG_CACHE_HOME=~/.cache/AppImage-Cache`、`SHARUN_DIR`、`PERLLIB` 与 `XDG_DATA_DIRS`，且上游 `Anylinux-sharun` 更新（如 `3.2.2` → `3.11.0`）会导致全桌面子进程环境变化与运行不稳定（崩溃或缓存错乱）。`i3wm` 已永久固定使用 [`linuxdeploy_projects.md`](./linuxdeploy_projects.md) 路线，禁止改回 `quick-sharun`（详见 [从 i3wm AppImage 启动别的程序](./Docs/known-risks/i3wm-appimage-child-launch.md)）。
+
 ### Qt 配置项
 
 | 打包工具 | 变量 | 用法 |

@@ -7,7 +7,7 @@
 | 事项 | 决定 | 说明 |
 | --- | --- | --- |
 | quick-sharun 的 Mesa / LLVM 红字 | 保留 | 原文未改，见 [quick-sharun-mesa-llvm-explanation.md](./quick-sharun-mesa-llvm-explanation.md) |
-| 从 i3wm AppImage 再启动别的程序 | 已改用 `linuxdeploy`；禁用 `quick-sharun` | 原 `quick-sharun` 会泄漏 `AppImage-Cache` / 库路径且受上游 `Anylinux-sharun` 更新冲击；已切换 [i3wm](../../i3wm/README.md) 为 Ubuntu 24.04 + `linuxdeploy`（待实机复测后删旧备份），见 [i3wm-appimage-child-launch.md](./i3wm-appimage-child-launch.md) |
+| 从 i3wm AppImage 再启动别的程序 | 已改用 `linuxdeploy`；禁用 `quick-sharun` | 原 `quick-sharun` 会向桌面子进程透传 `AppImage-Cache` / 库路径且受上游 `Anylinux-sharun` 更新冲击引发不稳定；已切换 [i3wm](../../i3wm/README.md#实机验证) 为 Ubuntu 24.04 + `linuxdeploy`（已实机验证通过），见 [i3wm-appimage-child-launch.md](./i3wm-appimage-child-launch.md) |
 | Ubuntu 上 Electron AppImage 报 chrome-sandbox 权限 | 先不改包 | 宿主限制 user namespace。见 [electron-appimage-userns.md](./electron-appimage-userns.md) |
 | pkgforge Arch 容器第一条源有时候下载超时 | 不改 | 2026-10-28 有成功构建记录，同日 AionUi 和微信又出现超时。见 [pkgforge-arch-mirror-slow.md](./pkgforge-arch-mirror-slow.md) |
 

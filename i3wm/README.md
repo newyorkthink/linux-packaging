@@ -29,7 +29,6 @@ i3 为 X11 窗口管理器，主体使用 C。构建脚本 [build_i3wm.sh](./bui
   - Ubuntu 24.04 官方仓库版 `i3` / `i3status` 分别为 `4.23` 与 `2.14`（`gaps` 已于 `4.22` 合入，不支持 `i3 4.24+` 关键字及 `i3status 2.15` 新增的 `status_idle` 配置项）。
   - 为保证宿主机未安装系统级 `alsa-lib` Pulse 插件时状态栏音量模块仍正常工作，[build_i3wm.sh](./build_i3wm.sh) 引入 `libasound2-plugins` 与 ALSA 基础配置，仅通过 `usr/bin/i3status` 包装脚本向 `usr/libexec/i3status` 注入 `ALSA_PLUGIN_DIR` / `ALSA_CONFIG_DIR` / `ALSA_CONFIG_PATH` / `PULSE_SERVER`，不导出给 `i3` 及其他桌面子进程。
 - **更新后生效方式**：替换本地 `i3.AppImage` 时，正在运行的旧 `i3` 会话执行 `i3-msg restart` 仍会复用旧挂载点下的二进制；需重启系统或退出当前 X11 会话并重新进入，才会切换到新包。
-- **旧版备份状态**：原 `quick-sharun` 脚本暂按 [AGENTS.md](../AGENTS.md) 规则原样备份为 `build_i3wm_old.sh`（已排除在所有 GitHub Actions 外），待本版实机验证完全通过后再予删除并清理引用。
 
 ## 版本元数据
 
@@ -39,9 +38,9 @@ i3 为 X11 窗口管理器，主体使用 C。构建脚本 [build_i3wm.sh](./bui
 
 ### 2026-12-03：正式切换为 Ubuntu 24.04 + `linuxdeploy` 路线
 
-- 将原 `Temporary/i3wm/build_i3wm_linuxdeploy.sh` 与 `patches/i3.svg` 正式迁入本目录为 [build_i3wm.sh](./build_i3wm.sh) 与 [patches/i3.svg](./patches/i3.svg)，原 `quick-sharun` 脚本暂存为 `build_i3wm_old.sh`。
+- 将原 `Temporary/i3wm/build_i3wm_linuxdeploy.sh` 与 `patches/i3.svg` 正式迁入本目录为 [build_i3wm.sh](./build_i3wm.sh) 与 [patches/i3.svg](./patches/i3.svg)，脱离 `quick-sharun` 路线并严禁改回。
 - 更新 `.github/appimage-apps.json`（`kind: "special"`）与 `.github/workflows/build.yml`（`ubuntu-24.04` 独立 `build_i3wm` Job），Release 资产名 `i3.AppImage`、版本键 `i3` 及 20 个命令入口名保持不变。
-- 本版构建与实机运行待 GitHub Actions 产出后按下方核对清单完成实机复测。
+- 补充 `libasound2-plugins`、随包 ALSA Pulse 配置与 `i3status` 独立包装脚本（按 `usr/libexec/i3status` 分离 ELF），解决宿主机无系统级 Pulse 插件时状态栏音量输出异常的问题。
 
 ### 2026-11-27：按标准模板重写原 Arch `quick-sharun` 脚本（历史版本）
 
@@ -53,5 +52,14 @@ i3 为 X11 窗口管理器，主体使用 C。构建脚本 [build_i3wm.sh](./bui
 
 ## 实机验证
 
-- **当前状态（2026-12-03 切换与状态栏修复）**：首次 `linuxdeploy` 版已在实机验证 `i3`、`AppImage-Cache` 回归与字体缓存重建后外部程序运行正常，同时发现 `i3status 2.14` 需移除 `status_idle` 且需随包提供 `ALSA Pulse` 插件。本次已补充 `i3status` 独立 ALSA Pulse 包装，**待 CI 构建后实机复测状态栏与音量输出**；确认无误后删掉 `build_i3wm_old.sh`。
+### 2026-12-03：用户实机验证通过
+
+用户已确认 i3wm `4.23` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 重启并重新进入 `i3` 会话 | 正常启动与重启，无环境或缓存回归 |
+| 底部状态栏 `i3status` 与音量显示 | 状态栏、音量及系统托盘均正常显示 |
+| `i3` 会话下截图与启动外部应用（独立截图工具、商业终端客户端） | 重启后均正常启动、截图与运行，无闪退 |
+
 - **历史基线记录（2026-11-27）**：原 Arch `quick-sharun` 版 `4.25.1` 曾确认自身启动、`i3 --version` 与窗口管理基础功能正常，但受 `Anylinux-sharun` 子进程环境变动影响已弃用。
