@@ -36,6 +36,8 @@ chmod +x ./mediacenter.AppImage
 - **文件选择器与输入法**：全新重置环境下首次打开 `文件 → 打开媒体文件` 直接进入用户主目录，不再弹出 `无法显示文件夹内容：不支持该操作`；已有配置环境下正常打开上次访问目录；支持 Fcitx5 简体中文输入。
 - **内嵌网页（JRWeb / YouTube）**：YouTube 页面加载、视频播放、音频输出以及网页搜索框 Fcitx5 简体中文输入均正常，终端无 `JRLoadLibrary` 报错。
 
+2026-12-03：基于提交 `ac3e67b` 重建并实机复测，确认通过 Rofi 等桌面启动器以及终端启动时均可直接弹出主界面，不再卡在 3 线程无窗口状态；常规播放与退出日志无缺库或显卡驱动报错。
+
 ## 维护说明与已知限制
 
 - **保留关键兼容机制**：`patches/pathmap-eager-dlsym.h`（防 `path-mapping.so` 懒解析 `dlsym` 启动死锁）、`patches/jriver-filechooser-empty-path.c`（主进程单线程预初始化 Fontconfig 防止 `dlopen("libJRImage.so")` 期间触发宿主 `libfreetype` 动态加载 HarfBuzz 导致无窗口死锁，并拦截首次文件选择器空路径报错）、主程序 `PATHMAP_REVERSE=1` 与 `Machine Settings.ini` 残留挂载前缀清洗（防止向配置写入临时挂载路径导致插件失效）、`JRWeb` 包装脚本独立保持 `PATHMAP_REVERSE=0` 并补回 `path-mapping.so`（应对主程序覆写 `LD_PRELOAD=libcef.so`）以及 `cef-runtime/*.so*` 调试段裁剪均已由实机问题验证，未经复测不要随意移除。
@@ -44,6 +46,8 @@ chmod +x ./mediacenter.AppImage
 - **影院视图（Theater View）鼠标点击卡顿属上游问题**：在部分 X11 平铺窗口管理器环境下，进入影院视图后用鼠标点击画面会导致画面卡住，而键盘方向键、`Enter`、`Esc` 交互正常，切换全屏快捷键也可立即恢复响应。该现象在不同打包路线及关闭合成器、关闭全屏与浮动后均一致复现，属于上游 Linux OpenGL 渲染行为，并非本 AppImage 打包引入。
 - **播放开头短暂停顿与内置预缓冲设置有关**：JRiver 默认音频预缓冲为 `6 秒`，开始播放媒体时界面可能伴随短暂等待；在软件内 `工具 → 选项 → 音频 → 设置 → 预缓冲` 调小数值（改后需先停止回放再生效）可相应缩短停顿。
 - **多个同名“播放器”标签页会抢占画面**：若主界面标签栏同时打开多个 `播放器` 标签页，非当前占用画面的标签页会显示灰底图标并提示“此区域显示属于不同的窗口”，关闭多余的同名标签页只保留一个即可。
+- **启动时在平铺窗口管理器下会自动切到目标工作区属上游行为**：在 i3wm 等窗口管理器中配合 `assign` 将 JRiver 分配到指定工作区后，无论从终端还是桌面启动器启动，都会立即切到该工作区。反汇编核实上游 `libJRTools.so`（`0x2f5c1d`）发送 `_NET_ACTIVE_WINDOW` 时将来源字段 `data.l[0]` 写死为 `2`（Pager 来源），会绕过窗口管理器的防抢焦策略；这属于上游 X11 行为，与打包和启动器无关，当前不作拦截。
+- **偶发空指针闪退与首次播放偶发灰屏记录**：`systemd-coredump` 与反汇编核实，上游闭源库 `libJRDisc.so`（`+0x12f718`）和 `libJRTools.so`（`+0x2f1d4d`）在获取主应用指针后存在漏判空导致的偶发 `SIGSEGV`（`segfault at 0`）；该崩溃在 `ac3e67b` 之前就已出现，与打包补丁无关，需待官方后续版本修复。另外实机曾偶发首次启动播放视频停在纯深灰画面、重启后恢复正常的现象，运行日志与内核日志均无报错，原因尚未确认，留待后续复现并抓到现场日志后再排查。
 
 ## 修复与变更记录
 
@@ -109,7 +113,7 @@ chmod +x ./mediacenter.AppImage
 - **具体处理**：编译仅拦截 `gtk_file_chooser_set_current_folder()` 的轻量化兼容库 `jriver-filechooser-empty-path.so`（构建期校验导出符号并在封装前核验文件存在），收到空字符串 `""` 时替换为运行时 `$HOME`，非空路径与 `NULL` 原样透传；在 `AppRun` 启动主程序前记录只含 `path-mapping.so` 的 `JRIVER_FILECHOOSER_SAVED_PRELOAD` 并前置加载该库，由库构造函数立即恢复 `LD_PRELOAD`，避免传递到 `JRWeb` 或其他子进程。
 - **已知结果**：基于提交 `5d37309` 重建后实机复测通过：全新重置环境首次打开文件选择器直接进入用户主目录、无报错弹窗；已有配置环境正常保留并打开上次目录，主程序播放与浏览均无回归。
 
-### 2026-12-03：启动期单线程预初始化 Fontconfig 修复非终端启动无 GUI 死锁
+### 2026-12-03：启动期单线程预初始化 Fontconfig 修复非终端启动无 GUI 死锁（`ac3e67b`）
 
 - **现象**：从桌面启动器（如 Rofi）或直接经窗口管理器（如 `i3-msg 'exec --no-startup-id mediacenter'`）启动 `mediacenter.AppImage` 时，后台存在 `mediacenter36` 进程但始终不弹出 X11 窗口，进程停在 3 个线程、约 `30M` 内存、`0.0%` CPU；同一成品在终端中运行却能正常显示 GUI。该现象在历史 RunImage 与 `quick-sharun` 路线中也曾反复出现，且首个实例卡死后再次启动会继续卡在后台。
 - **直接证据与根因（`strace -f` + `/proc` + 反汇编实证）**：
@@ -122,4 +126,4 @@ chmod +x ./mediacenter.AppImage
   3. **为何历史猜测均无效**：清理 fontconfig 缓存反而必然触发 `FcDirCacheScan()` → `FT_Init_FreeType()`；修改 `TERM`、`XDG_SESSION_TYPE`、stdio 重定向或替换启动器均不能打破上述 `_dl_load_lock` 持锁顺序。
 - **修改文件**：`mediacenter/patches/jriver-filechooser-empty-path.c`、`mediacenter/README.md`、`mediacenter/docs/template-deviations.md`。
 - **具体处理**：反汇编核实 `libpangoft2-1.0.so.0` 的 `fontcon` 线程仅调用 `FcInit()`，而 `libfontconfig.so.1` 的 `FcInit()`（`FcConfigEnsure()`）只要检测到进程全局 `_fcConfig` 已初始化即直接快路径返回 `FcTrue`，不再扫描目录、不再调用 FreeType，也不再触碰 `_dl_load_lock`。因此在仅作用于 `mediacenter36` 主进程的 `mediacenter/patches/jriver-filechooser-empty-path.c` 构造函数中，在立即恢复只含 `path-mapping.so` 的 `LD_PRELOAD` 后、进入 `main()` 与 `dlopen("libJRImage.so")` 之前的单线程阶段，新增 `preinit_fontconfig()` 通过 `dlopen("libfontconfig.so.1", RTLD_LAZY | RTLD_LOCAL)` 解析并调用一次 `FcInit()`（保留库句柄不 `dlclose` 以保持 `_fcConfig` 驻留，并清理 `dlerror()`、恢复 `errno`）。
-- **验证状态**：本次已完成静态核对，待提交触发 `Build Media Center` 构建并在实机复测 Rofi 启动、窗口管理器直接启动与终端启动后补充最终验证结论。
+- **已知结果**：基于提交 `ac3e67b` 重建后实机复测通过，通过 Rofi 与终端启动均可直接弹出主界面，不再出现 3 线程无窗口死锁。
