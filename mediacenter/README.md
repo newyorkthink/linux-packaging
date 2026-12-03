@@ -11,7 +11,7 @@
 - **硬编码路径映射**：通过 `Common/github/download_default_branch_source.sh` 获取 `VHSgunzo/pathmap` 源码，编译 `path-mapping.so`（`LD_PRELOAD` 模式），并在构建期注入 [pathmap-eager-dlsym.h](./patches/pathmap-eager-dlsym.h) 于启动阶段单线程预解析全部 `RTLD_NEXT` 符号。运行时将 `/usr/lib/jriver/Media Center <N>`、`/usr/lib/jriver/MC<N>`、`/usr/share/alsa` 与 `/etc/alsa` 映射到当前 AppImage 挂载路径，不引入 `ptrace` 系统调用拦截开销。
 - **声音与蓝牙输出**：打包 Ubuntu 24.04 同源 `libasound2-plugins`（`libasound_module_pcm_pulse.so` / `libasound_module_ctl_pulse.so`）、`libpulse0`（含 `libpulsecommon`）以及 `/usr/share/alsa`、`/etc/alsa/conf.d`（含 `50-pulseaudio.conf` 与由模板复制的 `99-pulseaudio-default.conf`），启动时导出 ALSA 路径并自动衔接宿主 `PULSE_SERVER`（兼容 PulseAudio 与 `pipewire-pulse`）。
 - **内嵌浏览器（JRWeb / CEF）**：从 `libJRCEFWeb.so`（36.0.51 起）或 `JRWeb` 自动提取精确 `CEF_VERSION`，经 `Common/download/download_file.sh` 拉取对应官方 CEF minimal 运行库至私有 `cef-runtime`，并仅对 `cef-runtime/*.so*` 剥离 DWARF 调试段以缩小体积；同时部署 Ubuntu 24.04 `webkit2gtk-4.1` 子进程、仅作用于 `JRWeb.real` 的退出保护库 [jriver-cef-shutdown-guard.c](./patches/jriver-cef-shutdown-guard.c)，以及补回 `path-mapping.so` 的 `JRWeb` 包装脚本。
-- **文件选择器空路径兼容**：编译仅作用于 JRiver 主进程的 [jriver-filechooser-empty-path.c](./patches/jriver-filechooser-empty-path.c)，拦截 `gtk_file_chooser_set_current_folder()` 收到的空字符串并替换为运行时 `$HOME`；加载后立即恢复只含 `path-mapping.so` 的 `LD_PRELOAD`，避免传递到 `JRWeb` 或外部子进程。
+- **主进程启动期 Fontconfig 预初始化与文件选择器空路径兼容**：编译仅作用于 JRiver 主进程的 [jriver-filechooser-empty-path.c](./patches/jriver-filechooser-empty-path.c)，在构造函数恢复只含 `path-mapping.so` 的 `LD_PRELOAD` 后（避免传递到 `JRWeb` 或外部子进程），先于主线程 `dlopen("libJRImage.so")` 在单线程阶段预调用 `libfontconfig.so.1` 的 `FcInit()`，彻底规避 `libpangoft2` 后台线程与宿主 `libfreetype` 动态加载 HarfBuzz 抢占 `_dl_load_lock` 造成的无窗口死锁；同时拦截 `gtk_file_chooser_set_current_folder()` 收到的空字符串并替换为运行时 `$HOME`。
 - **专用流程说明**：见 [模板差异说明](./docs/template-deviations.md)。
 
 ## 运行方法
@@ -38,7 +38,8 @@ chmod +x ./mediacenter.AppImage
 
 ## 维护说明与已知限制
 
-- **保留关键兼容机制**：`patches/pathmap-eager-dlsym.h`（防启动死锁）、`patches/jriver-filechooser-empty-path.c`（防首次打开文件选择器传入空路径报错）、主程序 `PATHMAP_REVERSE=1` 与 `Machine Settings.ini` 残留挂载前缀清洗（防止向配置写入临时挂载路径导致插件失效）、`JRWeb` 包装脚本独立保持 `PATHMAP_REVERSE=0` 并补回 `path-mapping.so`（应对主程序覆写 `LD_PRELOAD=libcef.so`）以及 `cef-runtime/*.so*` 调试段裁剪均已由实机问题验证，未经复测不要随意移除。
+- **保留关键兼容机制**：`patches/pathmap-eager-dlsym.h`（防 `path-mapping.so` 懒解析 `dlsym` 启动死锁）、`patches/jriver-filechooser-empty-path.c`（主进程单线程预初始化 Fontconfig 防止 `dlopen("libJRImage.so")` 期间触发宿主 `libfreetype` 动态加载 HarfBuzz 导致无窗口死锁，并拦截首次文件选择器空路径报错）、主程序 `PATHMAP_REVERSE=1` 与 `Machine Settings.ini` 残留挂载前缀清洗（防止向配置写入临时挂载路径导致插件失效）、`JRWeb` 包装脚本独立保持 `PATHMAP_REVERSE=0` 并补回 `path-mapping.so`（应对主程序覆写 `LD_PRELOAD=libcef.so`）以及 `cef-runtime/*.so*` 调试段裁剪均已由实机问题验证，未经复测不要随意移除。
+- **非终端启动（Rofi / 窗口管理器直接拉起）无窗口的排查边界**：此前在旧版 RunImage、旧版 `quick-sharun` 及 `linuxdeploy` 路线中均出现过“终端启动正常出窗、Rofi 或窗口管理器直接执行卡在 3 线程 / 0% CPU 无窗口”的现象。已通过绕开 Rofi 直接执行 `i3-msg 'exec --no-startup-id mediacenter'` 复现以及 `strace -f` + 动态库反汇编证实，**该问题与 `rofi/` 打包路线无关（不要为此改动 `rofi/` 或切换 `rofi` 打包方式）**，根因是上游 `libJRImage.so` 静态构造函数与宿主新版 `libfreetype` 动态加载 HarfBuzz 争抢 `_dl_load_lock` 造成的 AB-BA 死锁（详情见下方变更记录）；清空 fontconfig 缓存反而会强制触发缓存重建，切勿把清缓存、改 `TERM` / `XDG_SESSION_TYPE` 或改启动器当作修复方向。
 - **文件选择器侧边栏虚拟位置不启用属预期行为**：为避免跨发行版 GVFS / Portal ABI 冲突导致文件选择器崩溃，`AppRun` 固定设置 `GIO_USE_VFS=local` 与 `GTK_USE_PORTAL=0`；本地目录浏览与首次进入主目录均正常，手动点击侧边栏的“最近使用 / 回收站”虚拟位置不提供支持。
 - **影院视图（Theater View）鼠标点击卡顿属上游问题**：在部分 X11 平铺窗口管理器环境下，进入影院视图后用鼠标点击画面会导致画面卡住，而键盘方向键、`Enter`、`Esc` 交互正常，切换全屏快捷键也可立即恢复响应。该现象在不同打包路线及关闭合成器、关闭全屏与浮动后均一致复现，属于上游 Linux OpenGL 渲染行为，并非本 AppImage 打包引入。
 - **播放开头短暂停顿与内置预缓冲设置有关**：JRiver 默认音频预缓冲为 `6 秒`，开始播放媒体时界面可能伴随短暂等待；在软件内 `工具 → 选项 → 音频 → 设置 → 预缓冲` 调小数值（改后需先停止回放再生效）可相应缩短停顿。
@@ -107,3 +108,18 @@ chmod +x ./mediacenter.AppImage
 - **修改文件**：新增 `mediacenter/patches/jriver-filechooser-empty-path.c`，更新 `mediacenter/patches/prepare_jriver_runtime.sh`、`mediacenter/patches/finalize_jriver_appdir.sh`、`mediacenter/build_mediacenter.sh` 及文档。
 - **具体处理**：编译仅拦截 `gtk_file_chooser_set_current_folder()` 的轻量化兼容库 `jriver-filechooser-empty-path.so`（构建期校验导出符号并在封装前核验文件存在），收到空字符串 `""` 时替换为运行时 `$HOME`，非空路径与 `NULL` 原样透传；在 `AppRun` 启动主程序前记录只含 `path-mapping.so` 的 `JRIVER_FILECHOOSER_SAVED_PRELOAD` 并前置加载该库，由库构造函数立即恢复 `LD_PRELOAD`，避免传递到 `JRWeb` 或其他子进程。
 - **已知结果**：基于提交 `5d37309` 重建后实机复测通过：全新重置环境首次打开文件选择器直接进入用户主目录、无报错弹窗；已有配置环境正常保留并打开上次目录，主程序播放与浏览均无回归。
+
+### 2026-12-03：启动期单线程预初始化 Fontconfig 修复非终端启动无 GUI 死锁
+
+- **现象**：从桌面启动器（如 Rofi）或直接经窗口管理器（如 `i3-msg 'exec --no-startup-id mediacenter'`）启动 `mediacenter.AppImage` 时，后台存在 `mediacenter36` 进程但始终不弹出 X11 窗口，进程停在 3 个线程、约 `30M` 内存、`0.0%` CPU；同一成品在终端中运行却能正常显示 GUI。该现象在历史 RunImage 与 `quick-sharun` 路线中也曾反复出现，且首个实例卡死后再次启动会继续卡在后台。
+- **直接证据与根因（`strace -f` + `/proc` + 反汇编实证）**：
+  1. **排除启动器打包问题**：完全绕开 `rofi.AppImage`，直接通过 `i3-msg 'exec --no-startup-id mediacenter'` 启动仍稳定复现无窗口卡死，证实触发点不在 `rofi/`。
+  2. **抓到精确 AB-BA 死锁链**：以 `APPIMAGE_EXTRACT_AND_RUN=1 strace -f` 采集卡死现场并结合宿主动态库反汇编，确认与 `b07178a` 同属 `dlopen("libJRImage.so")` 持锁期间的跨线程死锁，但此次触发者是宿主新版 `libfreetype.so.6`：
+     - **主线程持锁等待工作线程**：`mediacenter36` 主线程在 `dlopen("libJRImage.so")` 期间持有 glibc 动态链接器全局锁 `_rtld_global._dl_load_lock`；`libJRImage.so` 的静态构造函数触发 `libpangoft2-1.0.so.0`，派生工作线程（`[pango] fontcon`）执行 `FcInit()`，主线程随即阻塞在 `libpangoft2` 条件变量等待工作线程返回，**期间未释放 `_dl_load_lock`**。
+     - **缓存未命中触发 FreeType 扫描**：经窗口管理器 / 启动器拉起时，若继承了含 `/etc` 的 `XDG_DATA_DIRS` 与跨版本共享缓存目录（例如 `~/.cache/AppImage-Cache/fontconfig` 中 `.cache-9` 实际指向版本 `12` 的缓存文件），或任何系统首次运行/缓存缺失过期，Fontconfig 的 `FcInit()` 会把对应目录（本次现场为 `/etc/fonts`）判定为需重建，持有缓存文件 `F_WRLCK` 写锁进入 `FcDirCacheScan()` → `FcFreeTypeQueryAll()` → `FT_Init_FreeType()`。
+     - **工作线程反向争抢 `_dl_load_lock`**：宿主新版 `libfreetype6`（`>= 2.13.3`，实测为 `2.14.3`，启用动态 HarfBuzz 支持）在 `FT_Init_FreeType()` 的自动微调器初始化中调用 `dlsym(RTLD_DEFAULT, "hb_version_atleast")`（未加载时继续 `dlopen("libharfbuzz.so.0", RTLD_LAZY | RTLD_GLOBAL)`），反向请求 **`_rtld_global._dl_load_lock`**。
+     - **永久互等与锁级联**：主线程持有 `_dl_load_lock` 等待 Pango 工作线程，工作线程等待 `_dl_load_lock` 无法唤醒主线程，双方永久卡死在 `FUTEX_WAIT_PRIVATE`；同时工作线程未释放该 fontconfig 缓存文件的 `POSIX ADVISORY WRITE` 锁，导致后续再次启动在 `fcntl(F_SETLKW)`（`wchan=fcntl_setlk`）上继续卡死。
+  3. **为何历史猜测均无效**：清理 fontconfig 缓存反而必然触发 `FcDirCacheScan()` → `FT_Init_FreeType()`；修改 `TERM`、`XDG_SESSION_TYPE`、stdio 重定向或替换启动器均不能打破上述 `_dl_load_lock` 持锁顺序。
+- **修改文件**：`mediacenter/patches/jriver-filechooser-empty-path.c`、`mediacenter/README.md`、`mediacenter/docs/template-deviations.md`。
+- **具体处理**：反汇编核实 `libpangoft2-1.0.so.0` 的 `fontcon` 线程仅调用 `FcInit()`，而 `libfontconfig.so.1` 的 `FcInit()`（`FcConfigEnsure()`）只要检测到进程全局 `_fcConfig` 已初始化即直接快路径返回 `FcTrue`，不再扫描目录、不再调用 FreeType，也不再触碰 `_dl_load_lock`。因此在仅作用于 `mediacenter36` 主进程的 `mediacenter/patches/jriver-filechooser-empty-path.c` 构造函数中，在立即恢复只含 `path-mapping.so` 的 `LD_PRELOAD` 后、进入 `main()` 与 `dlopen("libJRImage.so")` 之前的单线程阶段，新增 `preinit_fontconfig()` 通过 `dlopen("libfontconfig.so.1", RTLD_LAZY | RTLD_LOCAL)` 解析并调用一次 `FcInit()`（保留库句柄不 `dlclose` 以保持 `_fcConfig` 驻留，并清理 `dlerror()`、恢复 `errno`）。
+- **验证状态**：本次已完成静态核对，待提交触发 `Build Media Center` 构建并在实机复测 Rofi 启动、窗口管理器直接启动与终端启动后补充最终验证结论。
