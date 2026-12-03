@@ -47,7 +47,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `ARCH` | 向打包工具传入目标架构。 | 例如 keyviz、adspower-global、aionui、gemini |
 | `QMAKE` | 告诉 linuxdeploy 的 Qt 插件用哪个 qmake。Qt5 和 Qt6 不能混。 | 4 个脚本，例如 goldendict、peazip、wemeet、xnviewmp |
 | `QT_SELECT` | 为 qtchooser 显式选择已配置的 Qt 安装；仅在实际调用该包装器且需要选择时使用。 | 例如 wemeet；goldendict 使用明确的 Qt5 QMAKE，不设置此变量。 |
-| `DEPLOY_GTK_VERSION` | 选择 linuxdeploy GTK 插件部署的主版本。 | 例如 baidunetdisk、binance、joplin、wechat；discord 归档前使用 3 |
+| `DEPLOY_GTK_VERSION` | 选择 linuxdeploy GTK 插件部署的主版本。 | 例如 baidunetdisk、binance、joplin、wechat、filezilla、mediacenter；discord 归档前使用 3 |
 | `APPIMAGE_EXTRACT_AND_RUN` | 让 AppImage 先解包再跑，不靠 FUSE。只在构建机使用，不写进最终包。 | 10 个脚本，例如 kitty、mediainfo、poppler-utils |
 | `LDAI_OUTPUT` | linuxdeploy 中间 AppImage 的输出路径。这个文件不进发布目录。 | 3 个脚本，例如 mediainfo、poppler-utils |
 | `LDAI_NO_APPSTREAM` | linuxdeploy 不生成 AppStream 元数据。 | 3 个脚本，例如 mediainfo、poppler-utils |
@@ -69,8 +69,10 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `STRACE_MODE` | quick-sharun 是否用 strace 扫依赖。0 是不用。 | 12 个脚本，例如 aionui、bluemail、chatgpt |
 | `STRACE_BINARY` | quick-sharun 用 strace 跟踪哪个程序来找动态库。只在构建容器里用。 | 3 个脚本，例如 adspower-global、chromium、deepseek-harness |
 | `STRACE_FLAGS` | 上面那个 strace 的附加参数，例如 --no-sandbox。不写进运行入口。 | 3 个脚本，例如 adspower-global、chromium、deepseek-harness |
-| `PATH_MAPPING` | AnyLinux 把宿主路径映射到包内路径。 | 例如 freerdp、i3wm、parsec、wps-office-cn、todesk；todesk 构建时对应 bin/todesk，运行 hook 对应包装入口和可写副本 |
+| `PATH_MAPPING` | AnyLinux 把宿主路径映射到包内路径。 | 例如 freerdp、i3wm、parsec、wps-office-cn、mediacenter、todesk；todesk 构建时对应 bin/todesk，运行 hook 对应包装入口和可写副本 |
 | `PATH_MAPPING_HARDCODED` | AnyLinux 按文件名固定做路径映射，不靠自动扫描。 | obs-studio |
+| `PATHMAP_RELSYMLINK` | 配合 `path-mapping.so` 启用相对符号链接映射兼容。 | mediacenter（`AppRun` 与 `JRWeb` 包装脚本） |
+| `PATHMAP_REVERSE` | 控制 `path-mapping.so` 是否将 `getcwd()`、`realpath()`、`readlink()` 结果反向还原为映射前原始路径（`1` 开启、`0` 关闭）。 | mediacenter（主程序 `AppRun` 设为 `1` 避免配置写入临时挂载前缀，`JRWeb` 包装脚本保持 `0`） |
 | `DWARFS_COMP` | dwarfs 压缩方式和级别。 | antigravity-ide |
 | `CSC_IDENTITY_AUTO_DISCOVERY` | electron-builder 不自动找签名证书。这里只打 Linux 包，避免它去找 macOS 证书。 | hermes-desktop |
 | `CPPFLAGS` | 编译时附加的头文件参数。只用于 alttab 编译。 | alttab |
@@ -130,7 +132,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `XDG_DATA_DIRS` | 共享数据搜索目录，包括 desktop、locale 和 schema。包内 usr/share 放前面。 | 16 个脚本，例如 baidunetdisk、binance、dconf-editor |
 | `XDG_CONFIG_DIRS` | 配置文件搜索目录。包内目录放前面。 | kde-suite |
 | `APPDIR` | AppImage 解包后的根目录。运行时用来拼包内路径。 | 8 个脚本，例如 dconf-editor、kitty、mission-center |
-| `LD_PRELOAD` | 程序启动前先加载指定的 so。 | 3 个脚本，例如 dingtalk、peazip、runimage |
+| `LD_PRELOAD` | 程序启动前先加载指定的 so。 | 例如 dingtalk、peazip、file-roller、mediacenter、runimage |
 | `FONTCONFIG_FILE` | 指定字体配置文件，按其中的目录和规则查找字体。 | 例如 goldendict、github-desktop、keepass、wps-office-cn |
 | `FONTCONFIG_PATH` | 字体配置的搜索目录。 | github-desktop |
 | `GUFW_SHARE` | Gufw 包内界面文件和图标等共享资源的根目录。 | `gufw/AppRun` |
@@ -203,14 +205,19 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `GTK2_RC_FILES` | GTK2 的主题配置文件。 | keepass |
 | `GDK_BACKEND` | GDK 用哪个显示后端。这里固定 x11。 | rainlendar2 |
 | `GDK_GL` | 是否开 GDK 的 OpenGL。disable 是关掉。 | remmina |
-| `GIO_MODULE_DIR` | GIO 模块目录。必须指向包内，不能指宿主。 | 例如 baidunetdisk、binance、joplin；discord 指向包内 `usr/lib/x86_64-linux-gnu/gio/modules` |
+| `GIO_MODULE_DIR` | GIO 模块目录。必须指向包内，不能指宿主。 | 例如 baidunetdisk、binance、joplin、filezilla、mediacenter；discord 指向包内 `usr/lib/x86_64-linux-gnu/gio/modules` |
 | `GIO_EXTRA_MODULES` | 额外的 GIO 模块目录，追加在原有路径后面。 | dconf-editor |
-| `GSETTINGS_SCHEMA_DIR` | GSettings 的 schema 目录，让 GTK 读包内设置定义。 | 例如 baidunetdisk、binance、joplin、discord |
+| `GIO_USE_VFS` | 指定 GIO 使用的 VFS 后端名称；设为 `local` 可禁用跨发行版 GVFS 远程后端，防止局部环境混用异常。 | mediacenter |
+| `GTK_USE_PORTAL` | 控制 GTK3 是否通过桌面 Portal 打开对话框；设为 `0` 禁用 Portal，避免与 `GIO_USE_VFS=local` 混用崩溃。 | mediacenter |
+| `GSETTINGS_SCHEMA_DIR` | GSettings 的 schema 目录，让 GTK 读包内设置定义。 | 例如 baidunetdisk、binance、joplin、filezilla、mediacenter、discord |
 | `GI_TYPELIB_PATH` | GObject Introspection 的 typelib 目录。 | remmina |
 | `XMODIFIERS` | X11 输入法开关，例如 @im=ibus 或 @im=fcitx。 | 11 个脚本，例如 aionui、dingtalk、kde-suite |
 | `GLFW_IM_MODULE` | kitty 的 GLFW 用哪个输入法模块。这里是 ibus。 | kitty |
 | `IBUS_ADDRESS` | 这次启动要连的 IBus 套接字，不用外部环境里可能失效的地址。 | kitty |
 | `IBUS_USE_PORTAL` | 让 Qt 自带 IBus 插件走会话总线上的 org.freedesktop.portal.IBus。Fcitx5 的 IBus 前端提供这个名字，因此不要求宿主安装 ibus-daemon。 | xnviewmp |
+| `APPIMAGE_LOCALE_DIR` | 指定包内译文目录，供 `locale_redirect.so` 将 `bindtextdomain()` 的 `/usr/share/locale` 重定向到包内目录。 | file-roller |
+| `XKB_CONFIG_ROOT` | 指定包内 XKB 键盘布局数据目录，与随包运行库配套。 | alacritty |
+| `XLOCALEDIR` | 指定包内 X11 Compose 与 locale 数据目录。 | alacritty |
 | `LANG` | 界面语言。图形程序常用 zh_CN.UTF-8。 | 例如 goldendict、obs-studio、feishu、tencent-docs、parsec、grok-app、joplin、remmina、gemini、tradingview、ventoy、folo、copyq；bluemail 使用包内中文 locale |
 | `LANGUAGE` | 翻译语言的回退顺序，例如 zh_CN:zh。locale 不可用时用来保留中文界面。 | 例如 goldendict、feishu、tencent-docs、parsec、gemini、kde-suite、grok-app、joplin、tradingview、folo、copyq；bluemail 使用包内中文 locale |
 | `LC_CTYPE` | 字符分类与本地化编码类型。配合包内中文 locale 设成 zh_CN.UTF-8。 | parsec 在 `.env` 中设置 `zh_CN.UTF-8` |
@@ -234,8 +241,13 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `OPENSSL_MODULES` | OpenSSL 3 的 provider 目录。必须和包内的 libcrypto 配套。 | remmina |
 | `FREERDP_PLUGIN_PATH` | Remmina 加载 FreeRDP 插件的目录。 | remmina |
 | `VLC_PLUGIN_PATH` | VLC 插件目录。 | WeChat 以往使用过此变量。当前构建保留官方私有布局。 |
-| `WEBKIT_EXEC_PATH` | WebKit 子进程所在目录。 | remmina |
+| `WEBKIT_EXEC_PATH` | WebKit 子进程所在目录。 | remmina、mediacenter |
+| `WEBKIT_INJECTED_BUNDLE_PATH` | WebKitGTK 4.1 注入扩展模块（`injected-bundle`）目录。 | mediacenter |
 | `WEBKIT_DISABLE_DMABUF_RENDERER` | 关掉 WebKit 的 dmabuf 渲染，避免花屏。 | remmina |
+| `ALSA_PLUGIN_DIR` | 指定 ALSA 动态插件目录，使程序加载随包部署的 PulseAudio 插件。 | mediacenter |
+| `ALSA_CONFIG_PATH` | 指定包内 ALSA 主配置文件 `alsa.conf` 路径。 | mediacenter |
+| `ALSA_CONFIG_DIR` | 指定包内 ALSA 配置基准目录。 | mediacenter |
+| `PULSE_SERVER` | 外部未设置时按 `$XDG_RUNTIME_DIR/pulse/native` 自动指定 PulseAudio / `pipewire-pulse` 套接字。 | mediacenter |
 | `CHROME_DESKTOP` | 告诉 Electron / Chromium 对应哪一个 desktop 文件。 | 2 个脚本，例如 github-desktop；bluemail 由公共协议 hook 关联用户级 desktop |
 | `ELECTRON_FORCE_IS_PACKAGED` | 让 Electron 把自己当成已打包程序，而不是开发模式。 | workbuddy |
 | `GITHUB_DESKTOP_DISABLE_HARDWARE_ACCELERATION` | GitHub Desktop 关闭硬件加速。 | github-desktop |
@@ -243,7 +255,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `APPIMAGE_GTK_THEME` | 指定 AppImage 里 GTK 用哪套主题。 | rvncconnect、gitkraken |
 | `DSH_HOME` | DeepSeek Harness 的配置目录。默认是用户自己的 ~/.dsh，升级包不覆盖。 | deepseek-harness |
 | `HOME` | 临时改家目录。只在该脚本明确需要时用。 | hermes-desktop |
-| `XDG_RUNTIME_DIR` | 运行时套接字和临时文件目录。 | hermes-desktop |
+| `XDG_RUNTIME_DIR` | 运行时套接字和临时文件目录。 | hermes-desktop、mediacenter |
 | `SHELL` | 当前 shell。Remmina 用它启动本地终端。 | remmina |
 | `TERMINFO` | terminfo 数据库目录。 | kitty |
 | `TERMINFO_DIRS` | terminfo 的搜索目录列表。包内目录放前面。 | kitty |
@@ -263,6 +275,8 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `RVNC_HOST_XDG_DATA_DIRS` | 改包内数据路径之前，先记下宿主的 XDG_DATA_DIRS，给 xdg-open 用。 | rvncconnect |
 | `PEAZIP_ORIGINAL_LD_PRELOAD` | PeaZip 先记下原来的 LD_PRELOAD。兼容层加载后立刻恢复，避免 7z 等子进程继承它。 | peazip |
 | `JRIVER_CEF_SKIP_SHUTDOWN` | 只给 JRiver 的指定进程用，退出时跳过 CEF 清理。 | mediacenter |
+| `JRIVER_FILECHOOSER_SAVED_PRELOAD` | 临时保存仅含 `path-mapping.so` 的原 `LD_PRELOAD`，供 `jriver-filechooser-empty-path.so` 构造函数加载后立即恢复并移除自身。 | mediacenter |
+| `MC_MAJOR_VERSION` | 记录本次打包识别到的 JRiver 主版本号（例如 `36`），供包内路径与启动逻辑使用。 | mediacenter |
 | `HOOK_NAME` | 生成 desktop 时写入的程序名。 | common |
 | `HOOK_COMMENT` | 生成 desktop 时写入的 Comment。 | common |
 | `HOOK_ICON` | 生成 desktop 时写入的图标名。 | common |

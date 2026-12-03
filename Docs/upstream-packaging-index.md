@@ -45,6 +45,8 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 
 2026-11-29 在 `pkgforge-dev` 检索 `wps`、`wps-office` 和 `wps-office-cn`，未找到对应打包仓库。仓库和构建代码两列继续留空，国内版 `office6` 的打包方式见该行的模板差异说明。
 
+2026-12-02 在 `pkgforge-dev` 检索 `filezilla`，未找到对应正式打包仓库（仅存在上游请求 Issue），仓库和构建代码两列继续留空；当前 Ubuntu 24.04 `linuxdeploy` 来源与专属差异见该行的说明链接。
+
 | 本仓库项目 | 上游打包仓库 | 上游构建代码 | 本仓库说明 |
 | --- | --- | --- | --- |
 | [adspower-global](../adspower-global/build_adspower-global.sh) |  |  | [README](../adspower-global/README.md) |
@@ -70,6 +72,7 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 | [falkon](../falkon/build_falkon.sh) |  |  | [模板差异](../falkon/docs/template-deviations.md) · [固定配置](../falkon/docs/hardcoded.md) · [README](../falkon/README.md) |
 | [feishu](../feishu/build_feishu.sh) |  |  | [模板差异](../feishu/docs/template-deviations.md) · [固定配置](../feishu/docs/hardcoded.md) · [README](../feishu/README.md) |
 | [file-roller](../file-roller/build_file-roller.sh) |  |  | [模板差异](../file-roller/docs/template-deviations.md) · [README](../file-roller/README.md) |
+| [filezilla](../filezilla/build_filezilla.sh) |  |  | [模板差异](../filezilla/docs/template-deviations.md) · [固定配置](../filezilla/docs/hardcoded.md) · [README](../filezilla/README.md) |
 | [folo](../folo/build_folo.sh) |  |  | [README](../folo/README.md) |
 | [freedownloadmanager](../freedownloadmanager/build_freedownloadmanager.sh) |  |  | [模板差异](../freedownloadmanager/docs/template-deviations.md) · [README](../freedownloadmanager/README.md) |
 | [freerdp](../freerdp/build_freerdp.sh) |  |  | [模板差异](../freerdp/docs/template-deviations.md) · [README](../freerdp/README.md) |
