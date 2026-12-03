@@ -28,7 +28,7 @@
 ## 打包边界（延续既定基线）
 
 - **不打包 Perl 及 `linuxdeploy-plugin-perl`**：核查历史旧版 `i3.AppImage` 产物也未包含 `perl` 可执行文件及 `.pm` 模块，`i3-dmenu-desktop`、`i3-migrate-config-to-v4` 与 `i3-save-tree` 均调用宿主 `/usr/bin/perl`；且 `i3` 的 `AppRun` 需将 `$HERE/usr/bin` 置于桌面子进程 `PATH` 最前，若打入第三方可重定位 Perl 会劫持整个终端与系统脚本中的 `perl` 命令，同时插件内置的无校验下载也违反仓库公共下载规范。
-- **不打包 `i3lock` 与 `slock`**：与主 AppImage 的认证及权限模型冲突，仅保留 `xss-lock` 调用宿主锁屏程序。
+- **不打包 `i3lock` 与 `slock`**：与主 AppImage 的认证及权限模型冲突（历史已记录将 `i3lock` 打入 `i3.AppImage` 会触发 PAM 认证异常导致输入正确密码也无法解锁；若将 Ubuntu 24.04 的 `libpam.so.0` 混入 `i3.AppImage` 仍存在跨环境 PAM 模块 ABI 风险，且 Ubuntu 官方仓库仅提供基础版 `i3lock`、不支持 `i3lock-color` 扩展参数，`slock` 依赖宿主权限/用户组），主包仅保留 `xss-lock` 调用宿主或独立锁屏程序。
 
 ## 实机验证
 

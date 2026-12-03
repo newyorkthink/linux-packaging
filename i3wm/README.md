@@ -29,6 +29,9 @@ i3 为 X11 窗口管理器，主体使用 C。构建脚本 [build_i3wm.sh](./bui
   - Ubuntu 24.04 官方仓库版 `i3` / `i3status` 分别为 `4.23` 与 `2.14`（`gaps` 已于 `4.22` 合入，不支持 `i3 4.24+` 关键字及 `i3status 2.15` 新增的 `status_idle` 配置项）。
   - 为保证宿主机未安装系统级 `alsa-lib` Pulse 插件时状态栏音量模块仍正常工作，[build_i3wm.sh](./build_i3wm.sh) 引入 `libasound2-plugins` 与 ALSA 基础配置，仅通过 `usr/bin/i3status` 包装脚本向 `usr/libexec/i3status` 注入 `ALSA_PLUGIN_DIR` / `ALSA_CONFIG_DIR` / `ALSA_CONFIG_PATH` / `PULSE_SERVER`，不导出给 `i3` 及其他桌面子进程。
 - **更新后生效方式**：替换本地 `i3.AppImage` 时，正在运行的旧 `i3` 会话执行 `i3-msg restart` 仍会复用旧挂载点下的二进制；需重启系统或退出当前 X11 会话并重新进入，才会切换到新包。
+- **不将 `i3lock` / `slock` 合入 `i3.AppImage`（原因与认证边界）**：
+  - **PAM 与权限模型冲突**：`i3lock` 依赖 Linux-PAM（读取宿主 `/etc/pam.d/`、加载系统 PAM 认证模块如 `/lib/x86_64-linux-gnu/security/pam_unix.so` 或 `/usr/lib/security/pam_unix.so`，并调用 setgid 的 `/usr/sbin/unix_chkpwd`）；历史已明确记录过将 `i3lock` 混入 `i3.AppImage` 会导致认证环境冲突（输入正确密码也无法解锁）。若将 Ubuntu 24.04 构建的 `libpam.so.0` 混入 `i3.AppImage`，仍存在与宿主机 PAM 模块 ABI 不匹配的风险，且 `i3` 每次更新都会波及锁屏可用性；`slock` 则依赖宿主 `setuid`/用户组权限模型。
+  - **与 `i3lock-color` 扩展参数不兼容**：[build_i3wm.sh](./build_i3wm.sh) 使用的 Ubuntu 24.04 官方仓库仅提供基础版 `i3lock`，不支持 `i3lock-color` 扩展参数（如 `--blur`、`--clock`、`--indicator`、`--insidever-color` 等）。主包仅保留 `xss-lock`，锁屏程序仍由宿主安装或独立 `i3lock.AppImage` 单独维护。
 
 ## 版本元数据
 
