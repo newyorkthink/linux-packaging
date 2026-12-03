@@ -22,9 +22,12 @@ i3 为 X11 窗口管理器，主体使用 C。构建脚本 [build_i3wm.sh](./bui
 ./dist/i3.AppImage
 ```
 
-- **缓存路径边界**：切换为 `linuxdeploy` 版 `i3.AppImage` 后，普通系统程序以及 `linuxdeploy` / `appimagetool` 打包的 AppImage 恢复使用系统默认 `~/.cache`；其他由 `quick-sharun` 打包的应用依然由各自自带的 `AppRun.lib` 主动将缓存放进 `~/.cache/AppImage-Cache`，不受影响。
-- **Perl 辅助脚本**：`i3`、`i3bar`、`i3-msg`、`i3status`、`dmenu`、`xss-lock` 均为原生 C 程序；`i3-dmenu-desktop`、`i3-migrate-config-to-v4` 与 `i3-save-tree` 直接调用宿主 `/usr/bin/perl`（核查历史旧版 `quick-sharun` 产物也未包含完整 Perl 或 `.pm` 模块，仅靠宿主 Perl 运行）。若需使用 `i3-save-tree`，宿主机需具备 `AnyEvent::I3` 与 `JSON::XS`（Debian/Kali 下对应 `libanyevent-i3-perl` 与 `libjson-xs-perl`）。
-- **版本与配置边界**：Ubuntu 24.04 仓库版 `i3` 为 `4.23`（`gaps` 已于 `4.22` 合入主线，仅不支持 `4.24`–`4.25` 新增关键字如 `popup_during_fullscreen`、`swap_modifier`）。
+- **缓存路径边界与 2026-12-03 字体缓存排错结论**：
+  - 切换为 `linuxdeploy` 版 `i3.AppImage` 后，普通系统程序以及 `linuxdeploy` / `appimagetool` 打包的 AppImage 恢复使用系统默认 `~/.cache`；其他由 `quick-sharun` 打包的应用依然由各自自带的 `AppRun.lib` 主动将缓存放进 `~/.cache/AppImage-Cache`，不受影响。
+  - 实机验证中曾出现外部 `Qt6` 桌面程序（独立截图工具、商业终端客户端）在切回 `~/.cache` 时同时在宿主 `libfontconfig.so.1`（`FcCharSetHasChar`）段错误闪退，已查明**并非 `linuxdeploy` 导致**，而是宿主机 `~/.cache/fontconfig/` 遗留了错版本的 `*.cache-9 -> *.cache-12` 损坏软链接（此前被旧版 `i3` 的 `AppImage-Cache` 覆盖掩盖）；执行 `mv ~/.cache/fontconfig ~/.cache/fontconfig.bak && fc-cache -f` 重建干净缓存后两款程序均已恢复正常。`linuxdeploy` 版 `i3.AppImage` 不触碰 `fontconfig` 缓存，后续更新打包或更换新电脑（不搬运旧坏缓存）均不会复现此问题。
+- **`i3status` 版本与 ALSA 音量插件边界**：
+  - Ubuntu 24.04 官方仓库版 `i3` / `i3status` 分别为 `4.23` 与 `2.14`（`gaps` 已于 `4.22` 合入，不支持 `i3 4.24+` 关键字及 `i3status 2.15` 新增的 `status_idle` 配置项）。
+  - 为保证宿主机未安装系统级 `alsa-lib` Pulse 插件时状态栏音量模块仍正常工作，[build_i3wm.sh](./build_i3wm.sh) 引入 `libasound2-plugins` 与 ALSA 基础配置，仅通过 `usr/bin/i3status` 包装脚本向 `usr/libexec/i3status` 注入 `ALSA_PLUGIN_DIR` / `ALSA_CONFIG_DIR` / `ALSA_CONFIG_PATH` / `PULSE_SERVER`，不导出给 `i3` 及其他桌面子进程。
 - **更新后生效方式**：替换本地 `i3.AppImage` 时，正在运行的旧 `i3` 会话执行 `i3-msg restart` 仍会复用旧挂载点下的二进制；需重启系统或退出当前 X11 会话并重新进入，才会切换到新包。
 - **旧版备份状态**：原 `quick-sharun` 脚本暂按 [AGENTS.md](../AGENTS.md) 规则原样备份为 `build_i3wm_old.sh`（已排除在所有 GitHub Actions 外），待本版实机验证完全通过后再予删除并清理引用。
 
@@ -50,5 +53,5 @@ i3 为 X11 窗口管理器，主体使用 C。构建脚本 [build_i3wm.sh](./bui
 
 ## 实机验证
 
-- **当前状态（2026-12-03 切换版）**：代码与工作流已切换至 Ubuntu 24.04 + `linuxdeploy`（`4.23`），**待 GitHub Actions 构建完成后实机复测**（重点确认 `i3 --version`、`i3bar`、`i3status`、`i3-msg`、`dmenu`、`xss-lock`、`i3_restart` 及从 `i3` 启动外部图形程序、终端客户端与嵌套 AppImage 的缓存及运行表现）。
+- **当前状态（2026-12-03 切换与状态栏修复）**：首次 `linuxdeploy` 版已在实机验证 `i3`、`AppImage-Cache` 回归与字体缓存重建后外部程序运行正常，同时发现 `i3status 2.14` 需移除 `status_idle` 且需随包提供 `ALSA Pulse` 插件。本次已补充 `i3status` 独立 ALSA Pulse 包装，**待 CI 构建后实机复测状态栏与音量输出**；确认无误后删掉 `build_i3wm_old.sh`。
 - **历史基线记录（2026-11-27）**：原 Arch `quick-sharun` 版 `4.25.1` 曾确认自身启动、`i3 --version` 与窗口管理基础功能正常，但受 `Anylinux-sharun` 子进程环境变动影响已弃用。

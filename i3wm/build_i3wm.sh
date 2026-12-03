@@ -16,7 +16,7 @@ source "$SCRIPT_DIR/../Common/linuxdeploy/prepare_build_workspace.sh" "$SCRIPT_D
 ############# 准备构建环境 #############
 
 # 安装构建工具和应用所需的依赖包。
-"$SCRIPT_DIR/../Common/apt/install_packages.sh" i3-wm i3status suckless-tools xss-lock librsvg2-bin
+"$SCRIPT_DIR/../Common/apt/install_packages.sh" i3-wm i3status suckless-tools xss-lock librsvg2-bin libasound2-plugins
 
 ############# 下载打包工具 #############
 
@@ -82,6 +82,57 @@ done
 mkdir -p "$APPDIR/etc/xdg/i3" "$APPDIR/etc/xdg/i3status"
 cp -a "$APPDIR/etc/i3/." "$APPDIR/etc/xdg/i3/"
 cp -a "$APPDIR/etc/i3status.conf" "$APPDIR/etc/xdg/i3status/config"
+
+# 本程序专属处理：补齐 i3status 读取 PulseAudio/PipeWire 音量所需的 ALSA Pulse 插件与配置，仅在 i3status 包装脚本中使用。
+mkdir -p "$APPDIR/usr/lib/alsa-lib" "$APPDIR/usr/share/alsa/alsa.conf.d"
+for alsa_pulse_so in libasound_module_ctl_pulse.so libasound_module_pcm_pulse.so libasound_module_conf_pulse.so; do
+  [[ -f "/usr/lib/x86_64-linux-gnu/alsa-lib/$alsa_pulse_so" ]] || {
+    echo "错误：构建环境中缺少 ALSA Pulse 插件：$alsa_pulse_so" >&2
+    exit 1
+  }
+  cp -aL "/usr/lib/x86_64-linux-gnu/alsa-lib/$alsa_pulse_so" "$APPDIR/usr/lib/alsa-lib/$alsa_pulse_so"
+done
+[[ -f /usr/share/alsa/alsa.conf ]] || {
+  echo "错误：构建环境中缺少 /usr/share/alsa/alsa.conf" >&2
+  exit 1
+}
+cp -a /usr/share/alsa/. "$APPDIR/usr/share/alsa/"
+for pulse_conf_src in \
+  /etc/alsa/conf.d/50-pulseaudio.conf \
+  /usr/share/alsa/alsa.conf.d/50-pulseaudio.conf; do
+  if [[ -f "$pulse_conf_src" ]]; then
+    cp -aL "$pulse_conf_src" "$APPDIR/usr/share/alsa/alsa.conf.d/50-pulseaudio.conf"
+    break
+  fi
+done
+for pulse_default_src in \
+  /etc/alsa/conf.d/99-pulseaudio-default.conf \
+  /etc/alsa/conf.d/99-pulseaudio-default.conf.example \
+  /usr/share/alsa/alsa.conf.d/99-pulseaudio-default.conf \
+  /usr/share/alsa/alsa.conf.d/99-pulseaudio-default.conf.example; do
+  if [[ -f "$pulse_default_src" ]]; then
+    cp -aL "$pulse_default_src" "$APPDIR/usr/share/alsa/alsa.conf.d/99-pulseaudio-default.conf"
+    break
+  fi
+done
+[[ -f "$APPDIR/usr/share/alsa/alsa.conf.d/50-pulseaudio.conf" && -f "$APPDIR/usr/share/alsa/alsa.conf.d/99-pulseaudio-default.conf" ]] || {
+  echo "错误：未在构建环境中找到 ALSA PulseAudio 配置文件。" >&2
+  exit 1
+}
+awk '
+  !inserted && /"\/etc\/alsa\/conf\.d"/ {
+    print
+    print "\t\t\t{ @func concat strings [ { @func getenv vars [ ALSA_CONFIG_DIR ] default \"/usr/share/alsa\" } \"/alsa.conf.d\" ] }"
+    inserted = 1
+    next
+  }
+  { print }
+' "$APPDIR/usr/share/alsa/alsa.conf" > "$APPDIR/usr/share/alsa/alsa.conf.tmp"
+mv -f "$APPDIR/usr/share/alsa/alsa.conf.tmp" "$APPDIR/usr/share/alsa/alsa.conf"
+grep -qF 'ALSA_CONFIG_DIR' "$APPDIR/usr/share/alsa/alsa.conf" || {
+  echo "错误：未能在 AppDir/usr/share/alsa/alsa.conf 中注入包内 alsa.conf.d 钩子。" >&2
+  exit 1
+}
 
 # 本程序专属处理：部署官方 SVG 图标，并补齐桌面入口所需的图标、分类与窗口类字段。
 mkdir -p "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/scalable/apps"
@@ -159,9 +210,30 @@ chmod +x "$APPDIR/AppRun"
 export LD_LIBRARY_PATH="/usr/lib/x86_64-linux-gnu/pulseaudio${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 # 再次运行 linuxdeploy，部署运行资源并生成中间 AppImage。
-export ARCH=x86_64; linuxdeploy --appdir AppDir --output appimage
+export ARCH=x86_64; linuxdeploy --appdir AppDir --deploy-deps-only "$APPDIR/usr/lib/alsa-lib/libasound_module_ctl_pulse.so" --deploy-deps-only "$APPDIR/usr/lib/alsa-lib/libasound_module_pcm_pulse.so" --deploy-deps-only "$APPDIR/usr/lib/alsa-lib/libasound_module_conf_pulse.so" --output appimage
 
 ############### 整理产物 ###############
+
+# 本程序专属处理：修正 ALSA 插件 RPATH，并仅为 i3status 包装私有 ALSA 与 Pulse 环境，不导出到外层 i3 会话。
+patchelf --set-rpath '$ORIGIN/..' "$APPDIR/usr/lib/alsa-lib/"*.so
+mkdir -p "$APPDIR/usr/libexec"
+mv -f -- "$APPDIR/usr/bin/i3status" "$APPDIR/usr/libexec/i3status"
+cat > "$APPDIR/usr/bin/i3status" <<'I3STATUS_WRAPPER'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+HERE="$(cd -- "$(dirname -- "$(readlink -f -- "${0}")")/../.." && pwd)"
+export ALSA_PLUGIN_DIR="$HERE/usr/lib/alsa-lib"
+export ALSA_CONFIG_DIR="$HERE/usr/share/alsa"
+export ALSA_CONFIG_PATH="$HERE/usr/share/alsa/alsa.conf"
+if [[ -z "${XDG_RUNTIME_DIR:-}" && -d "/run/user/$(id -u)" ]]; then
+  export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+fi
+if [[ -z "${PULSE_SERVER:-}" && -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse/native" ]]; then
+  export PULSE_SERVER="unix:${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse/native"
+fi
+exec "$HERE/usr/libexec/i3status" "$@"
+I3STATUS_WRAPPER
+chmod +x "$APPDIR/usr/bin/i3status"
 
 # 封装最终 AppImage，成功后输出 SHA-256 校验值并保存版本号。
 "$SCRIPT_DIR/../Common/linuxdeploy/package_appimage.sh" "$APPIMAGETOOL" "$APPDIR" "$OUTFILE" "$RUNTIME_FILE" "$VERSION"

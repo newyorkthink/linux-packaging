@@ -244,10 +244,10 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `WEBKIT_EXEC_PATH` | WebKit 子进程所在目录。 | remmina、mediacenter |
 | `WEBKIT_INJECTED_BUNDLE_PATH` | WebKitGTK 4.1 注入扩展模块（`injected-bundle`）目录。 | mediacenter |
 | `WEBKIT_DISABLE_DMABUF_RENDERER` | 关掉 WebKit 的 dmabuf 渲染，避免花屏。 | remmina |
-| `ALSA_PLUGIN_DIR` | 指定 ALSA 动态插件目录，使程序加载随包部署的 PulseAudio 插件。 | mediacenter |
-| `ALSA_CONFIG_PATH` | 指定包内 ALSA 主配置文件 `alsa.conf` 路径。 | mediacenter |
-| `ALSA_CONFIG_DIR` | 指定包内 ALSA 配置基准目录。 | mediacenter |
-| `PULSE_SERVER` | 外部未设置时按 `$XDG_RUNTIME_DIR/pulse/native` 自动指定 PulseAudio / `pipewire-pulse` 套接字。 | mediacenter |
+| `ALSA_PLUGIN_DIR` | 指定 ALSA 动态插件目录，使程序加载随包部署的 PulseAudio 插件。 | mediacenter；i3wm（仅 `usr/bin/i3status` 包装脚本） |
+| `ALSA_CONFIG_PATH` | 指定包内 ALSA 主配置文件 `alsa.conf` 路径。 | mediacenter；i3wm（仅 `usr/bin/i3status` 包装脚本） |
+| `ALSA_CONFIG_DIR` | 指定包内 ALSA 配置基准目录。 | mediacenter；i3wm（仅 `usr/bin/i3status` 包装脚本） |
+| `PULSE_SERVER` | 外部未设置时按 `$XDG_RUNTIME_DIR/pulse/native` 自动指定 PulseAudio / `pipewire-pulse` 套接字。 | mediacenter；i3wm（仅 `usr/bin/i3status` 包装脚本） |
 | `CHROME_DESKTOP` | 告诉 Electron / Chromium 对应哪一个 desktop 文件。 | 2 个脚本，例如 github-desktop；bluemail 由公共协议 hook 关联用户级 desktop |
 | `ELECTRON_FORCE_IS_PACKAGED` | 让 Electron 把自己当成已打包程序，而不是开发模式。 | workbuddy |
 | `GITHUB_DESKTOP_DISABLE_HARDWARE_ACCELERATION` | GitHub Desktop 关闭硬件加速。 | github-desktop |

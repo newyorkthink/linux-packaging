@@ -218,7 +218,7 @@ hook 只能由当前官方插件实际生成。存在 hook 时由 linuxdeploy �
 | MailMaster | `mailmaster/build_mailmaster.sh` | Ubuntu 24.04 原生 Runner，通过公共 AUR 入口下载校验官方 DEB，保留 `opt/mailmaster` 私有 Qt 5 / CEF 布局，无框架插件部署与官方 Type 2 封装。见 [专属差异](./mailmaster/docs/template-deviations.md)。 |
 | Media Center | `mediacenter/build_mediacenter.sh` | Ubuntu 24.04 原生 Runner，通过公共 AUR 入口校验下载官方 JRiver DEB，配合带启动期 `dlsym` 预解析的 `path-mapping.so`（`LD_PRELOAD`）、ALSA Pulse 音频插件、私有 CEF 与 WebKitGTK 4.1，使用 GTK3 插件与官方 Type 2 封装。见 [专属差异](./mediacenter/docs/template-deviations.md)。 |
 | MediaInfo | `mediainfo/build_mediainfo_linuxdeploy.sh` | linuxdeploy |
-| i3wm | `i3wm/build_i3wm.sh` | Ubuntu 24.04 原生 Runner，官方仓库 `i3-wm` 配合白名单提取 6 个伴随命令、内置 `etc/xdg` 默认配置回退、官方 SVG 图标与无环境污染 `AppRun`（无框架插件），使用官方 Type 2 封装；严禁切回 `quick-sharun`。见 [专属差异](./i3wm/docs/template-deviations.md)。 |
+| i3wm | `i3wm/build_i3wm.sh` | Ubuntu 24.04 原生 Runner，官方仓库 `i3-wm` 配合白名单提取 6 个伴随命令、内置 `etc/xdg` 默认配置回退、`i3status` 独立 ALSA Pulse 包装、官方 SVG 图标与无环境污染 `AppRun`（无框架插件），使用官方 Type 2 封装；严禁切回 `quick-sharun`。见 [专属差异](./i3wm/docs/template-deviations.md)。 |
 | PeaZip | `peazip/build_peazip.sh` | linuxdeploy + Qt 插件 |
 | Joplin | `joplin/build_joplin.sh` | linuxdeploy + GTK 插件 |
 | Binance | `binance/build_binance.sh` | linuxdeploy + GTK 插件 |
