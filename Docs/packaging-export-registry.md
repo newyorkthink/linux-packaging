@@ -69,7 +69,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `STRACE_MODE` | quick-sharun 是否用 strace 扫依赖。0 是不用。 | 12 个脚本，例如 aionui、bluemail、chatgpt |
 | `STRACE_BINARY` | quick-sharun 用 strace 跟踪哪个程序来找动态库。只在构建容器里用。 | 3 个脚本，例如 adspower-global、chromium、deepseek-harness |
 | `STRACE_FLAGS` | 上面那个 strace 的附加参数，例如 --no-sandbox。不写进运行入口。 | 3 个脚本，例如 adspower-global、chromium、deepseek-harness |
-| `PATH_MAPPING` | AnyLinux 把宿主路径映射到包内路径。 | 例如 freerdp、i3wm、parsec、wps-office-cn、mediacenter、todesk；todesk 构建时对应 bin/todesk，运行 hook 对应包装入口和可写副本 |
+| `PATH_MAPPING` | AnyLinux 把宿主路径映射到包内路径。 | 例如 freerdp、parsec、wps-office-cn、mediacenter、todesk；todesk 构建时对应 bin/todesk，运行 hook 对应包装入口和可写副本 |
 | `PATH_MAPPING_HARDCODED` | AnyLinux 按文件名固定做路径映射，不靠自动扫描。 | obs-studio |
 | `PATHMAP_RELSYMLINK` | 配合 `path-mapping.so` 启用相对符号链接映射兼容。 | mediacenter（`AppRun` 与 `JRWeb` 包装脚本） |
 | `PATHMAP_REVERSE` | 控制 `path-mapping.so` 是否将 `getcwd()`、`realpath()`、`readlink()` 结果反向还原为映射前原始路径（`1` 开启、`0` 关闭）。 | mediacenter（主程序 `AppRun` 设为 `1` 避免配置写入临时挂载前缀，`JRWeb` 包装脚本保持 `0`） |
@@ -128,9 +128,9 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | 变量 | 干什么 | 哪里在用 |
 | --- | --- | --- |
 | `PATH` | 可执行文件搜索路径。包内 bin 放前面。 | 例如 baidunetdisk、binance、chatgpt；dingtalk 保留包内 usr/bin 与宿主原 PATH |
-| `LD_LIBRARY_PATH` | 动态库搜索路径。包内库放前面。 | 例如 baidunetdisk、binance、dconf-editor；dingtalk 按原顺序使用官方 release、CEF 与专属依赖目录；tradingview、todesk 仅在依赖收集命令前临时指定完整程序目录；discord 的标准 AppRun 将真实程序目录 `usr/lib/discord` 与 `usr/lib` 放在原搜索路径前 |
+| `LD_LIBRARY_PATH` | 动态库搜索路径。包内库放前面。 | 例如 baidunetdisk、binance、dconf-editor；dingtalk 按原顺序使用官方 release、CEF 与专属依赖目录；tradingview、todesk 仅在依赖收集命令前临时指定完整程序目录；i3wm 仅在构建期补充 PulseAudio 私有库目录；discord 的标准 AppRun 将真实程序目录 `usr/lib/discord` 与 `usr/lib` 放在原搜索路径前 |
 | `XDG_DATA_DIRS` | 共享数据搜索目录，包括 desktop、locale 和 schema。包内 usr/share 放前面。 | 16 个脚本，例如 baidunetdisk、binance、dconf-editor |
-| `XDG_CONFIG_DIRS` | 配置文件搜索目录。包内目录放前面。 | kde-suite |
+| `XDG_CONFIG_DIRS` | 配置文件搜索目录。包内目录放前面或作末尾回退。 | kde-suite；i3wm 在末尾追加包内 etc/xdg 默认配置回退 |
 | `APPDIR` | AppImage 解包后的根目录。运行时用来拼包内路径。 | 8 个脚本，例如 dconf-editor、kitty、mission-center |
 | `LD_PRELOAD` | 程序启动前先加载指定的 so。 | 例如 dingtalk、peazip、file-roller、mediacenter、runimage |
 | `FONTCONFIG_FILE` | 指定字体配置文件，按其中的目录和规则查找字体。 | 例如 goldendict、github-desktop、keepass、wps-office-cn |

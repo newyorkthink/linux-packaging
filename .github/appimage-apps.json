@@ -120,14 +120,13 @@
     },
     {
       "key": "i3wm",
-      "kind": "standard",
+      "kind": "special",
       "name": "i3wm",
       "script": "i3wm/build_i3wm.sh",
       "dir": "i3wm",
       "artifact_dir": "i3wm/dist",
       "release_name": "i3.AppImage",
-      "software_key": "i3",
-      "run_from_root": "false"
+      "software_key": "i3"
     },
     {
       "key": "keepassxc",

@@ -884,6 +884,52 @@ jobs:
           github_token: ${{ github.token }}
 
 
+  build_i3wm:
+    name: Build i3wm
+    needs: plan
+    if: fromJSON(needs.plan.outputs.builds).i3wm == 'true'
+    concurrency:
+      group: build-appimage-i3.AppImage
+      queue: max
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      - name: Build i3wm AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          chmod +x i3wm/build_i3wm.sh
+          ./i3wm/build_i3wm.sh
+      - name: Upload software version metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: software-version-i3
+          path: i3wm/dist/version.txt
+          if-no-files-found: error
+          retention-days: 1
+      - name: Publish to Latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -s i3wm/dist/i3.AppImage
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" i3wm/dist/i3.AppImage
+      - name: Publish software version immediately
+        uses: ./.github/actions/publish-software-versions
+        with:
+          software_key: 'i3'
+          version_file: 'i3wm/dist/version.txt'
+          asset_name: 'i3.AppImage'
+          artifact_dir: 'i3wm/dist'
+          github_token: ${{ github.token }}
+
+
   build_joplin:
     name: Build Joplin
     needs: plan

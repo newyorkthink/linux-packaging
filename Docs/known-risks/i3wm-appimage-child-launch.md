@@ -1,6 +1,6 @@
 # 从 i3wm AppImage 启动别的程序
 
-本页记录通过 `i3.AppImage`（当前采用 `quick-sharun` 路线打包的 X11 窗口管理器）启动外部程序时出现过的两类实际问题与源码级根因。某个程序只有从 `i3.AppImage` 启动才异常、或换回旧版 `i3.AppImage` 就恢复正常时，先对照本页核查，不要急着修改被启动应用的构建脚本，也不要反复改写已经标准化的 `i3wm/build_i3wm.sh`。
+本页记录通过 `i3.AppImage`（历史曾采用 `quick-sharun` 路线、现已切换为 `linuxdeploy` 路线的 X11 窗口管理器）启动外部程序时出现过的两类实际问题、源码级根因，以及**禁止再使用 `quick-sharun` 打包 `i3wm`** 的结论。某个程序只有从 `i3.AppImage` 启动才异常时，先对照本页核查，不要急着修改被启动应用的构建脚本。
 
 ---
 
@@ -31,11 +31,15 @@
   - 本仓库的“标准化”只统一了 `build_i3wm.sh` 的模板结构、依赖安装、工作区与版本入口，**无法冻结 `quick-sharun` 每次构建动态拉取的上游 `Anylinux-sharun` 运行时行为**。
   - 普通单一应用升级 `Anylinux-sharun` 通常只影响自己；但 `i3` 是整个桌面会话的根父进程，上游只要调整 `anylinux.so` 对 `execl` 或环境变量的拦截与恢复逻辑，就会一次性改变整棵桌面子进程树看到的运行环境与缓存路径，进而诱发对旧缓存目录或 `exec` 环境敏感的外部程序出现段错误或会话闪退。
 
-### 决策与备选退路
+### 最终结论与路线切换（禁用 `quick-sharun`）
 
-- **当前策略**：暂不改动正式 `i3wm/build_i3wm.sh` 路线，也**不修改**被启动应用的打包脚本；有稳定旧版 `i3.AppImage` 的环境可继续沿用旧版，暂不用每日构建出的 `quick-sharun` 新版直接覆盖。
-- **已准备的备选方案**：在 [Temporary/i3wm/](../../Temporary/i3wm/README.md) 暂存了基于 Ubuntu 24.04 + `linuxdeploy` + 原生 `appimagetool` 的完整备选草稿（`build_i3wm_linuxdeploy.sh` 与官方 SVG 图标）。该路线不含 `anylinux.so` / `LD_PRELOAD`，全部包内 ELF 通过 `RPATH` 查找随包运行库，根 `AppRun` 不导出 `LD_LIBRARY_PATH` 且清除 `APPDIR` / `APPIMAGE` / `ARGV0` / `OWD`。
-- **切换前的关键提醒**：`linuxdeploy` 路线虽然能彻底摆脱上游 `Anylinux-sharun` 的运行时拦截与库路径污染，但它同样使用宿主默认的 `XDG_CACHE_HOME`（`~/.cache`），不会指向 `~/.cache/AppImage-Cache`。将来切换实机测试时，若个别外部程序仍出现崩溃，需同步检查该程序自身在 `~/.cache` 中的缓存文件，不要直接误判为 `linuxdeploy` 打包失败。
+- **明确禁止再用 `quick-sharun` 打包 `i3wm`**：`i3` 作为整个桌面会话的根父进程，所有终端、快捷键命令和嵌套 AppImage 都由其 `execl` 派生；`quick-sharun` 每次构建动态拉取上游 `pkgforge-dev/Anylinux-sharun`，只要上游调整运行时拦截逻辑，就会引起 `i3wm` 打包与全桌面子进程环境持续不稳定，且旧版（如 `3.2.2`）还会把 `XDG_CACHE_HOME=~/.cache/AppImage-Cache`、`SHARUN_DIR`、`PERLLIB` 与含 `/etc` 的 `XDG_DATA_DIRS` 连带透传给所有子进程（导致系统原生程序及 `linuxdeploy`、`appimagetool` 打包的 AppImage 也被迫写入 `~/.cache/AppImage-Cache`）。
+- **已切换为 Ubuntu 24.04 + `linuxdeploy` 正式方案**：2026-12-03 已将原草稿正式迁入 [i3wm/build_i3wm.sh](../../i3wm/build_i3wm.sh) 与 [i3wm/patches/i3.svg](../../i3wm/patches/i3.svg)（原脚本暂留为 `i3wm/build_i3wm_old.sh` 待实机验收后移除）。该路线不含 `anylinux.so` / `LD_PRELOAD`，全部包内 ELF 通过 RPATH 查找随包运行库，根 `AppRun` 不导出 `LD_LIBRARY_PATH`、不改写 `XDG_CACHE_HOME` 与 `XDG_DATA_DIRS`，并在 `exec` 前显式 `unset APPDIR APPIMAGE ARGV0 OWD`。
+- **切换后 `XDG_CACHE_HOME` 的明确边界**：
+  - 从 `linuxdeploy` 版 `i3.AppImage` 启动的**普通系统程序、脚本以及 `linuxdeploy` / `appimagetool` 打包的 AppImage**，会回归正常的宿主默认 `~/.cache`（不再被外层 `i3` 塞进 `~/.cache/AppImage-Cache`）；
+  - 其他使用 **`quick-sharun` 打包的 AppImage**，无论从哪里启动，仍由各自自带的 `AppRun.lib` 主动将缓存放进 `~/.cache/AppImage-Cache`，不受 `i3` 改回 `linuxdeploy` 影响；
+  - 若此前长期受旧版 `i3.AppImage` 影响的非 `quick-sharun` 软件在 `~/.cache` 下残留过旧缓存导致切回后异常，清理该软件自身在 `~/.cache` 下的对应目录即可。
+- **旧版备份与实机刷新**：本地替换更新后的 `i3.AppImage` 时，正在运行的旧 `i3` 会话执行 `i3-msg restart` 仍会沿用原挂载目录，需重启系统或退出并重新进入 X11 会话才切换到新包。
 
 ---
 
@@ -81,19 +85,13 @@ i3 这个 AppImage 启动别的程序时，会把自己的库搜索路径传下�
 
 ---
 
-## 三、后续 AI 排查与维护必查清单
+## 三、后续维护与排查必查清单
 
-每当再次遇到“只有从 `i3.AppImage` 启动才坏”、或准备重新评估新版 `quick-sharun` `i3.AppImage` 时，按下面顺序核查：
-
-1. **先查上游运行时版本，再看本仓库脚本**：
-   - 必须先核对上游 **`pkgforge-dev/Anylinux-sharun`**（`anylinux.so`、`AppRun.lib`、`path-mapping.so`）与 **`pkgforge-dev/Anylinux-AppImages`**（`quick-sharun`）的最新版本及近期变更日志。
-   - 重点检查 `execl` / `execve` 拦截、`XDG_CACHE_HOME`、`PATH_MAPPING`、`LD_LIBRARY_PATH`、`SHARUN_DIR` / `APPDIR` 清理逻辑是否有新变动，再核对本次 `i3` 本体版本是否真的发生变化。
+1. **禁止将 `i3wm` 改回 `quick-sharun`**：不要因为 `4.23` 与 `4.25.1` 的版本号差或上游 `Anylinux-sharun` 临时修复某一项问题，就把 [i3wm/build_i3wm.sh](../../i3wm/build_i3wm.sh) 迁回 `quick-sharun`；桌面根父进程对 `anylinux.so` 运行时变更高度敏感，已确认会导致缓存目录连坐泄漏和子进程稳定性波动。
 2. **三项不要盲目做的操作**：
-   - **不要**未经对比就断定是已标准化的 `i3wm/build_i3wm.sh` 漏改参数而反复折腾构建脚本；
-   - **不要**在未定位子进程环境差异前，擅自修改被 `i3` 启动的其他应用的构建脚本；
+   - **不要**在未排查子进程环境与 `~/.cache` 旧缓存前，擅自修改被 `i3` 启动的其他应用的构建脚本；
+   - **不要**往 `i3wm` 打包 `linuxdeploy-plugin-perl` 或任何会污染子进程 `PATH` 的通用系统解释器（会劫持宿主终端与脚本）；
    - **不要**把整个 `AppDir/lib` 塞进 `LD_LIBRARY_PATH`，也不要在任何其他 AppImage 中沿用外层传下来的 `SHARUN_DIR` 或 `APPDIR`。
-3. **定位单应用缺失库时的核对方法**：
-   - 必须用 `i3` 自己启动复现，不要用终端里开的 Rofi 代替；
+3. **定位单应用缺失库或缓存差异时的核对方法**：
+   - 必须从 `i3` 会话直接启动复现，确认区分“旧版 `~/.cache` 残留缓存问题”与“包内缺失库问题”；
    - Qt 程序加上 `QT_DEBUG_PLUGINS=1`，看 `Cannot load library` 后面具体缺的文件名，只把缺的库放进该程序已经在用的私有库目录。
-4. **评估路线切换**：
-   - 若上游 `Anylinux-sharun` 仍持续带来窗口管理器子进程环境波动，按 [Temporary/i3wm/README.md](../../Temporary/i3wm/README.md) 核对并经用户逐次授权后，评估正式切换为 `build_i3wm_linuxdeploy.sh`（同时将原脚本更名为 `build_i3wm_anylinux.sh`）。

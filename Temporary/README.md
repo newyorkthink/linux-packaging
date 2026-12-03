@@ -13,4 +13,5 @@
 
 | 子目录 | 对应应用 | 暂存内容与用途 | 关联说明 |
 | --- | --- | --- | --- |
-| [i3wm](./i3wm/README.md) | [i3wm](../i3wm/README.md) | Ubuntu 24.04 + `linuxdeploy` + 原生 `appimagetool` 备选构建脚本草稿（`build_i3wm_linuxdeploy.sh`）与官方 SVG 图标，供后续决定脱离 `quick-sharun` / `Anylinux-sharun` 运行时变动时切换使用 | [i3wm 启动子程序风险分析](../Docs/known-risks/i3wm-appimage-child-launch.md) |
+
+当前无暂存备选方案（原 `Temporary/i3wm/` 已于 2026-12-03 迁入 [i3wm](../i3wm/README.md) 正式目录）。

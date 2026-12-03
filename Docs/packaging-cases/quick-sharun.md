@@ -54,6 +54,8 @@ quick-sharun 封装时会自动生成 `AppDir/AppRun.sh` 和 `AppDir/AppRun.lib`
 - 程序本身不读取 `XDG_CACHE_HOME`，而是直接写入固定目录（如 `~/.config` 或 `~/.cache` 下的固定子路径）。
 - 启用了 AppImage 便携缓存模式（`XDG_CACHE_HOME` 已包含当前 `APPIMAGE` 路径），或启动时显式设置 `USE_HOST_XDG_CACHE_HOME=1`（关闭隔离后可能重新遇到与宿主 `fontconfig` 缓存冲突，默认保持上游行为即可）。
 
+**注意桌面/窗口管理器父进程的连带透传**：若窗口管理器自身（如过去的 `i3wm`）曾用 `quick-sharun` 打包，在未拦截 `execl` 的旧版 `Anylinux-sharun`（如 `3.2.2`）下会把自身的 `XDG_CACHE_HOME=~/.cache/AppImage-Cache` 一起传给所有桌面子进程，使宿主原生程序以及 `linuxdeploy`、`appimagetool` 打包的 AppImage（原本应写入 `~/.cache`）也被强行塞进 `~/.cache/AppImage-Cache`；而上游升级运行时后又会导致整棵桌面子进程环境突变。因此诸如 `i3wm` 的桌面会话根进程**不得再使用 `quick-sharun` 打包**；在 `i3wm` 切换回 `linuxdeploy` 后，普通程序和 `linuxdeploy`/`appimagetool` AppImage 会正常写回 `~/.cache`，所有由 `quick-sharun` 打包的应用仍通过各自的 `AppRun.lib` 主动把缓存隔离到 `~/.cache/AppImage-Cache`。
+
 ## SquashFS 元数据 sidecar 与 .DirIcon 按需压缩
 
 2026-11-28，上游 `pkgforge-dev/Anylinux-AppImages` 在 [提交 `b00d53f`](https://github.com/pkgforge-dev/Anylinux-AppImages/commit/b00d53f92c825818f3d86c77bad577d79acc17d2) 将 `SQUASHFS_METADATA_SIDECAR` 默认改为 `1`。配套的 Rust `appimagetool` 会在 DwarFS 主体之前写入一个固定 `131072` 字节（128 KiB）的 SquashFS 元数据 sidecar 槽位，打包 `AppDir/.DirIcon`、主 `.desktop` 文件和桩 `AppRun`（zstd 22 级压缩后零填充至固定大小，使后续 DwarFS 偏移量保持稳定）。

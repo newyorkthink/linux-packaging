@@ -90,7 +90,6 @@ Grok App 尚未核实同源 Arch/AUR 应用包，本次采用用户明确确认�
 | --- | --- | --- | --- | --- |
 | FreeRDP | [build_freerdp.sh](../freerdp/build_freerdp.sh) | 安装 Arch 官方 `freerdp` 及原有依赖，直接收集 9 个 FreeRDP / WinPR 入口与代理插件 `.so`；公共入口读取实际安装版本。 | export PATH_MAPPING（代理插件路径映射） | [模板差异](../freerdp/docs/template-deviations.md) |
 | htop | [build_htop.sh](../htop/build_htop.sh) | 安装 Arch 官方 htop 及原有依赖，直接收集 `/usr/bin/htop` 与既有辅助程序、动态库；公共入口读取实际安装版本。 | 无 | [模板差异](../htop/docs/template-deviations.md) |
-| i3wm | [build_i3wm.sh](../i3wm/build_i3wm.sh) | 安装 Arch 官方 `i3-wm` 及原有依赖，直接收集 20 个 i3 / i3status / dmenu / xss-lock 入口并内置默认配置；公共入口读取实际安装版本。 | export STARTUPWMCLASS="i3"<br>export PATH_MAPPING（默认配置路径映射） | [模板差异](../i3wm/docs/template-deviations.md) |
 | Mission Center | [build_mission-center.sh](../mission-center/build_mission-center.sh) | 安装 Arch 官方 `mission-center` 与 `fcitx5-gtk`，直接收集 `/usr/bin/missioncenter` 和 `/usr/bin/missioncenter-magpie`，写入 GTK4 Fcitx5 `giomodule.cache` 并生成包内简体中文 locale；公共入口读取实际安装版本。 | export DEPLOY_GTK=1<br>export GTK_DIR=gtk-4.0<br>export DEPLOY_LOCALE=1 | [模板差异](../mission-center/docs/template-deviations.md) · [应用说明](../mission-center/README.md) |
 | mpv | [build_mpv.sh](../mpv/build_mpv.sh) | 安装 Arch 官方 mpv 及依赖，直接收集 `/usr/bin/mpv`；公共入口读取实际安装版本。 | 无 | [模板差异](../mpv/docs/template-deviations.md) |
 | Newsboat | [build_newsboat.sh](../newsboat/build_newsboat.sh) | 安装 Arch 官方 newsboat 及原有依赖，一次收集同包的 newsboat 和 podboat，公共入口读取实际安装版本。 | export STARTUPWMCLASS=newsboat | [模板差异](../newsboat/docs/template-deviations.md) |
@@ -188,6 +187,7 @@ OBS Studio 原样采用 pkgforge-dev 的程序与运行资源收集命令，以�
 | GitKraken | [build_gitkraken.sh](../gitkraken/build_gitkraken.sh) | 从官网下载稳定版 AMD64 DEB，由公共入口安装并按原布局解包同一份文件，版本取完整 control 元数据。 | Electron / GTK3（gtk 插件） | [专属差异](../gitkraken/docs/template-deviations.md) |
 | GoldenDict | [build_goldendict.sh](../goldendict/build_goldendict.sh) | Ubuntu 24.04 仓库的原版 goldendict；下载已安装的同版本 DEB，保留完整发行版修订号。 | Qt5 / GStreamer；qt、gstreamer | [专属差异](../goldendict/docs/template-deviations.md) |
 | Gufw | [build_gufw.sh](../gufw/build_gufw.sh) | Ubuntu `resolute/universe` 签名 APT 仓库的 `gufw` 及当前构建环境的 Python/GI 运行包；仅解包 `gufw` 界面应用并取该包版本。 | Python / GI / GTK3；gtk | [模板差异](../gufw/docs/template-deviations.md) · [固定配置](../gufw/docs/hardcoded.md) · [当前核对与验证状态](../gufw/README.md#本次核对) |
+| i3wm | [build_i3wm.sh](../i3wm/build_i3wm.sh) | Ubuntu 24.04 仓库的 `i3-wm`，并从 `i3status`、`suckless-tools`、`xss-lock` 按白名单提取 6 个命令（排除 `slock` / `i3lock`），公共入口按已安装版本下载解包；内置 `etc/xdg` 默认配置回退与官方 SVG 图标。 | X11（20 个入口）；无框架插件 | [模板差异](../i3wm/docs/template-deviations.md) · [应用说明](../i3wm/README.md) |
 | Joplin | [build_joplin.sh](../joplin/build_joplin.sh) | 官方 GitHub 正式 Release DEB；公共入口校验后，将同一份包安装并按原布局解包，返回实际版本。 | Electron / GTK3；gtk | [专属差异](../joplin/docs/template-deviations.md) |
 | macchanger | [build_macchanger.sh](../macchanger/build_macchanger.sh) | Kali Rolling 签名 APT DEB | CLI；无框架插件 | [专属差异](../macchanger/docs/template-deviations.md) |
 | MailMaster | [build_mailmaster.sh](../mailmaster/build_mailmaster.sh) | 通过公共 AUR 入口下载并校验官方 DEB，按原始 `opt/mailmaster` 布局解包，版本取同次下载记录。 | 私有 Qt5 / CEF；无框架插件 | [专属差异](../mailmaster/docs/template-deviations.md) |
