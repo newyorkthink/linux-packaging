@@ -1,6 +1,6 @@
 # Webcamoid 错误与处理记录
 
-本页迁自 `runtime-errors.md`，保留已有运行时故障与处理历史。以下问题发生在启动后的插件和编码器探测阶段，不是构建失败。
+本页迁自 `runtime-errors.md`，保留已有运行时故障与处理历史。原有运行时故障发生在启动后的插件和编码器探测阶段。
 
 原始记录来源：[613548b](https://github.com/newyorkthink/linux-packaging/commit/613548bff377e80ed72bc9cf95bb26fc4a4ee10e)。后续补丁和当前流程见 [模板差异](./template-deviations.md)。
 
@@ -49,3 +49,16 @@
 处理：`-DNOGSTREAMER=ON`，并删除安装结果里名称含 gstreamer 的插件。
 
 当前结果：2026-11-05 的实机截图与日志已展示摄像头预览、录像启停和回放通过，完整记录见 [README 实机验证](../README.md#实机验证)。
+
+## Webcamoid 10.0.0 源码补丁失配
+
+构建已检出 10.0.0 源码，执行深色主题补丁时退出。[构建日志](https://github.com/newyorkthink/linux-packaging/actions/runs/47382135585/job/145237053110)
+
+```text
+main.cpp 中找不到 QSettings 插入位置
+Error: Process completed with exit code 1.
+```
+
+`main.cpp` 在 `QMutex` 和 `QSysInfo` 之间新增了 `QQuickWindow`，两行相邻匹配失效。上游同时将 `mediatools.cpp` 的单实例检测从 `QSharedMemory` 换成 `QLockFile`，旧匹配也已失效。[main.cpp](https://github.com/webcamoid/webcamoid/blob/ef658a206d3b69e29e62edf6bbede9ef4acb8934/StandAlone/src/main.cpp#L19-L27) · [mediatools.cpp](https://github.com/webcamoid/webcamoid/blob/ef658a206d3b69e29e62edf6bbede9ef4acb8934/StandAlone/src/mediatools.cpp#L1781-L1786)
+
+[default_dark_theme.py](../patches/default_dark_theme.py) 改为按独立的 `QSysInfo` 头文件行插入 `QSettings`。[disable_single_instance.py](../patches/disable_single_instance.py) 匹配新版 `QLockFile` 代码，使 `isSecondInstance()` 继续返回 `false`。

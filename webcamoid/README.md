@@ -10,7 +10,7 @@ Webcamoid 为 C++ / Qt 6 / QML 摄像头与多媒体应用。当前脚本在 Arc
 
 源码获取统一调用 [公共源码下载入口](../Common/github/download_latest_stable_release_source.sh)，通过公共 GitHub API 认证查询 `webcamoid/webcamoid` 的最新非草稿、非预发布 Release，并按该标签浅克隆到 `work/source`。公共入口成功后只向 stdout 返回原始标签，克隆日志写入 stderr；不递归拉取 ExtraPlugins 子模块。
 
-现有四个源码补丁分别负责深色配色、关闭 QSharedMemory 单实例检测、过滤 Dummy / loopback 摄像头输入，以及跳过指定硬件编码器。当前编译参数关闭 GStreamer、libavdevice 和 wlroots；安装后移除指定桌面捕获插件，保留音频 PipeWire。各项作用和影响见下方专属文档。
+现有四个源码补丁分别负责深色配色、关闭基于 QLockFile 的单实例检测、过滤 Dummy / loopback 摄像头输入，以及跳过指定硬件编码器。当前编译参数关闭 GStreamer、libavdevice 和 wlroots；安装后移除指定桌面捕获插件，保留音频 PipeWire。各项作用和影响见下方专属文档。
 
 ## 版本元数据
 
@@ -69,6 +69,10 @@ webcamoid/build_webcamoid.sh
 - 日志还有 QML Settings 弃用提示、QML Image 协议提示和 PipeWire 连接提示，按本次客观运行观察保留，不作为构建失败记录。
 
 ## 变更记录
+
+### 2026-12-05：适配 Webcamoid 10.0.0 源码补丁
+
+- 深色主题补丁按 `QSysInfo` 头文件定位 `QSettings` 的插入位置，单实例补丁适配上游的 `QLockFile` 实现。详见 [错误与处理记录](./docs/error.md#webcamoid-1000-源码补丁失配)。
 
 ### 2026-11-05：整理当前实现与实机记录
 

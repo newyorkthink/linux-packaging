@@ -31,10 +31,10 @@ if replaced != 3:
 
 main_path = root / "StandAlone/src/main.cpp"
 text = main_path.read_text()
-old_include = "#include <QMutex>\n#include <QSysInfo>"
-new_include = "#include <QMutex>\n#include <QSettings>\n#include <QSysInfo>"
-if old_include not in text:
-    raise SystemExit("main.cpp 中找不到 QSettings 插入位置")
+old_include = "\n#include <QSysInfo>\n"
+new_include = "\n#include <QSettings>\n#include <QSysInfo>\n"
+if text.count(old_include) != 1:
+    raise SystemExit("main.cpp 中找不到唯一的 QSettings 插入位置")
 text = text.replace(old_include, new_include, 1)
 old_app = "    QApplication app(argc, argv);\n    CliOptions cliOptions;"
 new_app = '''    QApplication app(argc, argv);
