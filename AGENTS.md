@@ -259,6 +259,28 @@
 
 **最终执行顺序固定为：完整只读核查 → 逐项提出修改清单 → 停下等待用户明确同意 → 仅执行获批准的内容和检查 → 核对完整 diff → 仅在事先批准的范围内提交与推送 → 如实报告。没有例外。**
 
+## 永久规则：linuxdeploy 解包官方 DEB 必须保留原始路径与三步标准命令（不可豁免）
+
+**使用 `linuxdeploy` 打包官方 DEB 或安装包时，只执行模板规定的三步标准流程，并保留 `AppDir` 内的原始目录路径，不得擅自改路径、增减命令参数或塞入无关检查。**
+
+1. **三步标准流程：**
+   - **首次初始化**：通过 `Common/linuxdeploy/initialize_appdir.sh` 执行 `export ARCH=x86_64; linuxdeploy --appdir AppDir --output appimage`，创建基础目录。
+   - **完整解包**：通过 `Common/` 公共入口将官方 DEB 或安装包完整解包到 `AppDir`，解包后内容保持原位不动。
+   - **二次部署**：直接运行对应技术栈的标准 `linuxdeploy` 命令（见第 3 条）。
+2. **保留原始目录路径：**
+   - 官方包解包到 `AppDir` 的哪个路径，就留在哪个路径（例如在 `opt/` 下就留在 `opt/`，在 `usr/` 下就留在 `usr/`）。
+   - 禁止擅自将主程序移动到 `AppDir/usr/bin/` 或其他目录，禁止为此在 `usr/bin/` 下创建软链接指回 `opt/` 配套资源，也禁止把 `AppDir` 内已有的 `.desktop` 文件或图标复制到临时目录后重复部署。
+   - `AppRun` 的 `PATH`、`exec` 以及已获准的补丁，一律直接指向 `AppDir` 内的原始官方路径。
+3. **第二次 `linuxdeploy` 命令固定写法：**
+   - **Qt**（固定使用 `https://github.com/linuxdeploy/linuxdeploy-plugin-qt`）：`export ARCH=x86_64; linuxdeploy --appdir AppDir --plugin qt --output appimage`
+   - **GTK**（固定使用 `https://github.com/linuxdeploy/linuxdeploy-plugin-gtk`）：`export ARCH=x86_64; linuxdeploy --appdir AppDir --plugin gtk --output appimage`
+   - **GTK + GStreamer**：`export ARCH=x86_64; linuxdeploy --appdir AppDir --plugin gtk --plugin gstreamer --output appimage`
+   - **无框架插件**：`export ARCH=x86_64; linuxdeploy --appdir AppDir --output appimage`
+   - 未经逐次明确同意，禁止在第二次调用中私自添加 `--executable`、`--desktop-file`、`--icon-file`、`--library`、`NO_STRIP=1` 等参数，也不得删除 `--output appimage`。
+4. **禁止提前添加无关步骤与检查：**
+   - 禁止在构建脚本中擅自追加 `ldd`、`desktop-file-validate`、`bash -n` 等模板外检查块，也不得提前预写未经实测报错证实的兼容处理。
+   - 仅当实际构建或运行报错、取得日志证据并获用户逐次明确同意后，才允许针对该报错补充最小专属处理。
+   - 本规则不溯及改写既有已确认稳定的旧脚本。
 
 ## 永久规则：禁止擅自扩大任务与检查范围（不可豁免）
 
@@ -541,7 +563,7 @@ Plan 的选择规则：
 
 | 范围 | 主要内容 |
 | --- | --- |
-| 文首永久规则 | 禁止擅自扩大任务与检查范围、已知错误禁止写入仓库、修复记录只增不删、GitHub 提交步骤、手动只跑指定应用时禁止默认全量、linuxdeploy 必须完整遵守 `linuxdeploy_projects.md`、quick-sharun 必须完整遵守 `anylinux_projects.md`、按程序类型和翻译能力配置中文环境与输入、打包 export 必须先登记、测试代码边界与必要验证、workflow 只负责打包、修改后及时提交、公共下载与安装入口、Git 分支、撤销提交、仓库独立运行、版本清单即时写入、没有故障原始记录就禁止写死、新增或更新写死时必须在同一次修改里写好该程序的 `docs/hardcoded.md`、不得等用户提醒、打包分类见 `Docs/packaging-classification.md` |
+| 文首永久规则 | linuxdeploy 原路径与三步标准命令、禁止擅自扩大任务与检查范围、已知错误禁止写入仓库、修复记录只增不删、GitHub 提交步骤、手动只跑指定应用时禁止默认全量、linuxdeploy 必须完整遵守 `linuxdeploy_projects.md`、quick-sharun 必须完整遵守 `anylinux_projects.md`、按程序类型和翻译能力配置中文环境与输入、打包 export 必须先登记、测试代码边界与必要验证、workflow 只负责打包、修改后及时提交、公共下载与安装入口、Git 分支、撤销提交、仓库独立运行、版本清单即时写入、没有故障原始记录就禁止写死、新增或更新写死时必须在同一次修改里写好该程序的 `docs/hardcoded.md`、不得等用户提醒、打包分类见 `Docs/packaging-classification.md` |
 | 第 1～2 节 | 仓库目标、最小修改、应用 README、检查记录、迁移完整性 |
 | 第 3～5 节 | 宿主安全、Shell 与中文说明、上游来源、授权、动态版本和版本元数据 |
 | 第 6 节 | AppImage 内容、AppRun、libunionpreload、打包路线、linuxdeploy、Qt 与 quick-sharun |
