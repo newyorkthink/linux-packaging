@@ -11,17 +11,22 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # 默认从 GitHub Release 下载；显式选择时改用官网校验来源或 HTTPS DEB 直链。
 DOWNLOAD_SOURCE=github
 RELEASE_TAG=""
+BY_DEB_VERSION=false
 if [[ "${1:-}" == --url ]]; then
   DOWNLOAD_SOURCE=url
   shift
 elif [[ "${1:-}" == --release-tag ]]; then
   (( $# >= 3 )) || {
-    echo "用法：$0 --release-tag <标签> <owner/repo> <固定资产名> <下载 DEB 路径> <解包目录>" >&2
+    echo "用法：$0 --release-tag <标签> [--by-deb-version] <owner/repo> '<固定资产名或模板/正则>' <下载 DEB 路径> <解包目录>" >&2
     exit 2
   }
   RELEASE_TAG="$2"
   DOWNLOAD_SOURCE=tagged-release
   shift 2
+  if [[ "${1:-}" == --by-deb-version ]]; then
+    BY_DEB_VERSION=true
+    shift
+  fi
 elif [[ "${1:-}" == --checksum ]]; then
   DOWNLOAD_SOURCE=checksum
   shift
@@ -48,7 +53,7 @@ if [[ ( "$DOWNLOAD_SOURCE" == github || "$DOWNLOAD_SOURCE" == tagged-release || 
    [[ "$DOWNLOAD_SOURCE" == html-checksum && $# -ne 5 && $# -ne 7 ]]; then
   echo "用法：$0 --url <HTTPS DEB URL> <SHA-256 或空字符串> <下载 DEB 路径> <解包目录> [DEB 包名] [DEB 架构]" >&2
   echo "用法：$0 <owner/repo> '<包含 {version} 的资产名模板>' <下载 DEB 路径> <解包目录> [DEB 包名] [DEB 架构]" >&2
-  echo "用法：$0 --release-tag <标签> <owner/repo> <固定资产名> <下载 DEB 路径> <解包目录> [DEB 包名] [DEB 架构]" >&2
+  echo "用法：$0 --release-tag <标签> [--by-deb-version] <owner/repo> '<固定资产名或模板/正则>' <下载 DEB 路径> <解包目录> [DEB 包名] [DEB 架构]" >&2
   echo "用法：$0 --checksum <HTTPS 校验清单 URL> '<完整资产名正则>' <下载 DEB 路径> <解包目录>" >&2
   echo "用法：$0 --html-checksum [--json-html <JSON HTML 字段>] <HTTPS 校验来源 URL> '<完整资产名的 Python 正则>' <HTTPS 资产目录 URL> <下载 DEB 路径> <解包目录> [DEB 包名] [DEB 架构]" >&2
   exit 1
@@ -74,8 +79,15 @@ case "$DOWNLOAD_SOURCE" in
   url)
     DOWNLOAD_ASSET="$SCRIPT_DIR/../download/download_file.sh"
     ;;
-  github|tagged-release)
+  github)
     DOWNLOAD_ASSET="$SCRIPT_DIR/download_latest_stable_release_asset.sh"
+    ;;
+  tagged-release)
+    if [[ "$BY_DEB_VERSION" == true ]]; then
+      DOWNLOAD_ASSET="$SCRIPT_DIR/download_tagged_release_asset.sh"
+    else
+      DOWNLOAD_ASSET="$SCRIPT_DIR/download_latest_stable_release_asset.sh"
+    fi
     ;;
   checksum)
     DOWNLOAD_ASSET="$SCRIPT_DIR/../download/download_latest_checksum_asset.sh"
@@ -152,7 +164,15 @@ case "$DOWNLOAD_SOURCE" in
     VERSION="$("$DOWNLOAD_ASSET" "$SOURCE_REF" "$ASSET_SELECTOR" "$DEB_FILE" "$EXPECTED_DEB_PACKAGE" "$EXPECTED_DEB_ARCHITECTURE")"
     ;;
   tagged-release)
-    VERSION="$("$DOWNLOAD_ASSET" --release-tag "$RELEASE_TAG" "$SOURCE_REF" "$ASSET_SELECTOR" "$DEB_FILE" "$EXPECTED_DEB_PACKAGE" "$EXPECTED_DEB_ARCHITECTURE")"
+    if [[ "$BY_DEB_VERSION" == true ]]; then
+      if [[ -n "$EXPECTED_DEB_PACKAGE" ]]; then
+        VERSION="$("$DOWNLOAD_ASSET" --by-deb-version "$SOURCE_REF" "$RELEASE_TAG" "$ASSET_SELECTOR" "$DEB_FILE" "$EXPECTED_DEB_PACKAGE" "$EXPECTED_DEB_ARCHITECTURE")"
+      else
+        VERSION="$("$DOWNLOAD_ASSET" --by-deb-version "$SOURCE_REF" "$RELEASE_TAG" "$ASSET_SELECTOR" "$DEB_FILE")"
+      fi
+    else
+      VERSION="$("$DOWNLOAD_ASSET" --release-tag "$RELEASE_TAG" "$SOURCE_REF" "$ASSET_SELECTOR" "$DEB_FILE" "$EXPECTED_DEB_PACKAGE" "$EXPECTED_DEB_ARCHITECTURE")"
+    fi
     ;;
   checksum)
     VERSION="$("$DOWNLOAD_ASSET" "$SOURCE_REF" "$ASSET_SELECTOR" "$DEB_FILE")"

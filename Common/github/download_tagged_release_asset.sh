@@ -31,18 +31,27 @@ done
 
 USE_LATEST=false
 CHECKSUM_ASSET=""
-if [[ "${1:-}" == --latest ]]; then
-  USE_LATEST=true
-  shift
-fi
-if [[ "${1:-}" == --checksum-asset ]]; then
-  (( $# >= 2 )) && [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9_.+-]*$ && "$2" != *..* ]] || {
-    echo "错误：--checksum-asset 需要一个有效的校验清单资产名。" >&2
-    exit 2
-  }
-  CHECKSUM_ASSET="$2"
-  shift 2
-fi
+BY_DEB_VERSION=false
+while [[ "${1:-}" == --latest || "${1:-}" == --checksum-asset || "${1:-}" == --by-deb-version ]]; do
+  case "$1" in
+    --latest)
+      USE_LATEST=true
+      shift
+      ;;
+    --checksum-asset)
+      (( $# >= 2 )) && [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9_.+-]*$ && "$2" != *..* ]] || {
+        echo "错误：--checksum-asset 需要一个有效的校验清单资产名。" >&2
+        exit 2
+      }
+      CHECKSUM_ASSET="$2"
+      shift 2
+      ;;
+    --by-deb-version)
+      BY_DEB_VERSION=true
+      shift
+      ;;
+  esac
+done
 
 PINNED_VERSION=""
 VERSION_PREFIX=""
@@ -67,7 +76,7 @@ if [[ "$USE_LATEST" == true ]]; then
   POSITIONAL_COUNT=3
 fi
 if (( $# != POSITIONAL_COUNT && $# != POSITIONAL_COUNT + 2 )); then
-  echo "用法：$0 [--sha256 <官方 SHA-256>] [--release-tag-file <标签文件>] [--latest] [--checksum-asset <清单资产名>] [--version <精确版本> | --version-prefix <版本前缀>] <owner/repo> [归档标签] '<资产名模板>' <输出文件> [DEB 包名] [DEB 架构]" >&2
+  echo "用法：$0 [--sha256 <官方 SHA-256>] [--release-tag-file <标签文件>] [--latest] [--checksum-asset <清单资产名>] [--by-deb-version] [--version <精确版本> | --version-prefix <版本前缀>] <owner/repo> [归档标签] '<资产名模板>' <输出文件> [DEB 包名] [DEB 架构]" >&2
   echo "仅在使用 --latest 时省略归档标签。" >&2
   exit 2
 fi
@@ -105,25 +114,37 @@ EXPECTED_DEB_ARCHITECTURE="${4:-}"
   echo "错误：归档标签无效：$RELEASE_TAG" >&2
   exit 2
 }
-[[ -n "$ASSET_TEMPLATE" && "$ASSET_TEMPLATE" != *..* && "$ASSET_TEMPLATE" =~ ^[A-Za-z0-9_.+~{}-]+$ ]] || {
-  echo "错误：资产名模板无效：$ASSET_TEMPLATE" >&2
+if [[ "$BY_DEB_VERSION" == true && ( -n "$EXPECTED_SHA256" || -n "$CHECKSUM_ASSET" ) ]]; then
+  echo "错误：--by-deb-version 不能与 --sha256 或 --checksum-asset 同用。" >&2
   exit 2
-}
-if [[ "$ASSET_TEMPLATE" == *'{'* || "$ASSET_TEMPLATE" == *'}'* ]]; then
-  TEMPLATE_PREFIX="${ASSET_TEMPLATE%%'{version}'*}"
-  TEMPLATE_SUFFIX="${ASSET_TEMPLATE#*'{version}'}"
-  [[ "$TEMPLATE_PREFIX" != "$ASSET_TEMPLATE" && "$TEMPLATE_PREFIX" != *'{'* && "$TEMPLATE_PREFIX" != *'}'* && "$TEMPLATE_SUFFIX" != *'{'* && "$TEMPLATE_SUFFIX" != *'}'* ]] || {
-    echo "错误：资产名模板最多只允许包含一个 {version} 占位符：$ASSET_TEMPLATE" >&2
+fi
+if [[ "$BY_DEB_VERSION" == true && "$ASSET_TEMPLATE" == regex:* ]]; then
+  ASSET_REGEX="${ASSET_TEMPLATE#regex:}"
+  [[ -n "$ASSET_REGEX" && "$ASSET_REGEX" != *$'\n'* && "$ASSET_REGEX" == ^* && "$ASSET_REGEX" == *'$' ]] || {
+    echo "错误：regex: 模式必须提供以 ^ 开头、$ 结尾的单行完整资产名正则：$ASSET_TEMPLATE" >&2
     exit 2
   }
+else
+  [[ -n "$ASSET_TEMPLATE" && "$ASSET_TEMPLATE" != *..* && "$ASSET_TEMPLATE" =~ ^[A-Za-z0-9_.+~{}-]+$ ]] || {
+    echo "错误：资产名模板无效：$ASSET_TEMPLATE" >&2
+    exit 2
+  }
+  if [[ "$ASSET_TEMPLATE" == *'{'* || "$ASSET_TEMPLATE" == *'}'* ]]; then
+    TEMPLATE_PREFIX="${ASSET_TEMPLATE%%'{version}'*}"
+    TEMPLATE_SUFFIX="${ASSET_TEMPLATE#*'{version}'}"
+    [[ "$TEMPLATE_PREFIX" != "$ASSET_TEMPLATE" && "$TEMPLATE_PREFIX" != *'{'* && "$TEMPLATE_PREFIX" != *'}'* && "$TEMPLATE_SUFFIX" != *'{'* && "$TEMPLATE_SUFFIX" != *'}'* ]] || {
+      echo "错误：资产名模板最多只允许包含一个 {version} 占位符：$ASSET_TEMPLATE" >&2
+      exit 2
+    }
+  fi
 fi
 if [[ -n "$EXPECTED_SHA256" && ( "$USE_LATEST" == true || "$ASSET_TEMPLATE" == *'{version}'* || -n "$CHECKSUM_ASSET" ) ]]; then
   echo "错误：--sha256 只用于固定标签和固定资产名，不得与 --checksum-asset 同用。" >&2
   exit 2
 fi
 if [[ -n "$PINNED_VERSION" ]]; then
-  [[ "$ASSET_TEMPLATE" == *'{version}'* ]] || {
-    echo "错误：使用 --version 时资产名模板必须包含 {version}：$ASSET_TEMPLATE" >&2
+  [[ "$BY_DEB_VERSION" == true || "$ASSET_TEMPLATE" == *'{version}'* ]] || {
+    echo "错误：使用 --version 时资产名模板必须包含 {version} 或启用 --by-deb-version：$ASSET_TEMPLATE" >&2
     exit 2
   }
   [[ "$PINNED_VERSION" =~ ^[0-9][0-9A-Za-z.+:~-]*$ && "$PINNED_VERSION" != *..* ]] || {
@@ -132,8 +153,8 @@ if [[ -n "$PINNED_VERSION" ]]; then
   }
 fi
 if [[ -n "$VERSION_PREFIX" ]]; then
-  [[ "$ASSET_TEMPLATE" == *'{version}'* ]] || {
-    echo "错误：使用 --version-prefix 时资产名模板必须包含 {version}：$ASSET_TEMPLATE" >&2
+  [[ "$BY_DEB_VERSION" == true || "$ASSET_TEMPLATE" == *'{version}'* ]] || {
+    echo "错误：使用 --version-prefix 时资产名模板必须包含 {version} 或启用 --by-deb-version：$ASSET_TEMPLATE" >&2
     exit 2
   }
   [[ "$VERSION_PREFIX" =~ ^[0-9][0-9A-Za-z.+:~-]*$ && "$VERSION_PREFIX" != *..* ]] || {
@@ -162,7 +183,7 @@ for command_name in curl python3 sha256sum; do
     exit 1
   }
 done
-if [[ -n "$EXPECTED_DEB_PACKAGE" ]]; then
+if [[ -n "$EXPECTED_DEB_PACKAGE" || "$BY_DEB_VERSION" == true ]]; then
   for command_name in dpkg dpkg-deb; do
     command -v "$command_name" >/dev/null 2>&1 || {
       echo "错误：DEB 校验缺少必需命令：$command_name" >&2
@@ -204,11 +225,15 @@ fi
 
 RELEASE_JSON="$(mktemp "$OUTPUT_DIR/.release-meta.XXXXXXXX")"
 TEMP_FILE="$(mktemp "$OUTPUT_DIR/.release-asset.XXXXXXXX")"
+CANDIDATES_DIR=""
 CHECKSUM_FILE=""
 TAG_TEMP=""
 # 清理本次 Release 查询及下载产生的临时文件。
 cleanup() {
   rm -f -- "$RELEASE_JSON" "$TEMP_FILE"
+  if [[ -n "$CANDIDATES_DIR" ]]; then
+    rm -rf -- "$CANDIDATES_DIR"
+  fi
   if [[ -n "$CHECKSUM_FILE" ]]; then
     rm -f -- "$CHECKSUM_FILE"
   fi
@@ -218,12 +243,195 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# 先尝试官方 Release 直链并校验官方 SHA-256，失败后使用同一资产 ID 通过认证 API 回退并校验同一 SHA-256。
+download_release_asset() {
+  local ASSET_NAME="$1" ASSET_URL="$2" ASSET_SHA256="$3" ASSET_ID="$4" TEMP_FILE="$5"
+  if ! "$DOWNLOAD_FILE" "$ASSET_URL" "$TEMP_FILE" "$ASSET_SHA256" >&2; then
+    echo "官方 Release 直链下载失败，改用认证 API 按同一资产 ID 回退：$ASSET_NAME" >&2
+    rm -f -- "$TEMP_FILE"
+    curl --fail --show-error --location --proto '=https' --tlsv1.2 \
+      --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 900 \
+      -H 'Accept: application/octet-stream' \
+      -H "$AUTH_HEADER" \
+      -H 'X-GitHub-Api-Version: 2022-11-28' \
+      "https://api.github.com/repos/$REPO/releases/assets/$ASSET_ID" \
+      --output "$TEMP_FILE"
+    printf '%s  %s\n' "$ASSET_SHA256" "$TEMP_FILE" | sha256sum -c - >&2
+  fi
+}
+
 # 通过统一认证入口读取同一份 Release 元数据。
 RELEASE_SELECTOR="tags/$RELEASE_TAG"
 if [[ "$USE_LATEST" == true ]]; then
   RELEASE_SELECTOR=latest
 fi
 github_api_get "https://api.github.com/repos/$REPO/releases/$RELEASE_SELECTOR" "$RELEASE_JSON"
+
+if [[ "$BY_DEB_VERSION" == true ]]; then
+  mapfile -t CANDIDATE_ROWS < <(
+    python3 - "$RELEASE_JSON" "$REPO" "$RELEASE_TAG" "$ASSET_TEMPLATE" <<'PY'
+import json
+import re
+import subprocess
+import sys
+from urllib.parse import quote
+
+
+def fail(message):
+    raise SystemExit(f"错误：{message}")
+
+
+json_path, repo, tag, template = sys.argv[1:]
+with open(json_path, encoding="utf-8") as stream:
+    release = json.load(stream)
+
+if (
+    not isinstance(release, dict)
+    or release.get("draft") is not False
+    or release.get("prerelease") is not False
+    or not isinstance(release.get("tag_name"), str)
+    or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", release["tag_name"])
+    or ".." in release["tag_name"]
+    or (tag and release["tag_name"] != tag)
+):
+    fail(f"目标 Release 标签不是正式非草稿归档：{repo} / {tag}")
+
+tag = release["tag_name"]
+has_version = False
+if template.startswith("regex:"):
+    raw_regex = template[len("regex:"):]
+    try:
+        pattern = re.compile(raw_regex)
+    except re.error as exc:
+        fail(f"资产名正则无效：{exc}")
+elif "{version}" in template:
+    has_version = True
+    prefix, suffix = template.split("{version}", 1)
+    pattern = re.compile(
+        r"^" + re.escape(prefix) + r"(?P<version>[0-9][0-9A-Za-z.+:~-]*)" + re.escape(suffix) + r"$"
+    )
+else:
+    pattern = re.compile(r"^" + re.escape(template) + r"$")
+
+seen_names = set()
+rows = []
+for asset in release.get("assets") or []:
+    if not isinstance(asset, dict):
+        continue
+    name = asset.get("name")
+    if not isinstance(name, str) or ".." in name or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+~:-]*", name):
+        continue
+    match = pattern.fullmatch(name)
+    if not match:
+        continue
+    if not name.endswith(".deb"):
+        fail(f"按 DEB 版本选包仅支持 .deb 附件：{name}")
+    if asset.get("state") != "uploaded":
+        continue
+    asset_id = asset.get("id")
+    if not isinstance(asset_id, int) or isinstance(asset_id, bool) or asset_id <= 0:
+        continue
+    url = asset.get("browser_download_url")
+    expected_urls = {
+        f"https://github.com/{repo}/releases/download/{tag}/{name}",
+        f"https://github.com/{repo}/releases/download/{quote(tag, safe='')}/{quote(name, safe='')}",
+    }
+    if url not in expected_urls:
+        continue
+    digest = asset.get("digest")
+    if not (isinstance(digest, str) and re.fullmatch(r"sha256:[0-9a-fA-F]{64}", digest)):
+        continue
+    if name in seen_names:
+        fail(f"归档 Release {repo}@{tag} 中有多个同名附件：{name}")
+    seen_names.add(name)
+    extracted_version = match.group("version") if has_version else ""
+    if extracted_version:
+        if subprocess.run(["dpkg", "--validate-version", extracted_version], check=False).returncode != 0:
+            fail(f"归档 DEB 文件名版本无效：{name}")
+    sha256 = digest.split(":", 1)[1].lower()
+    rows.append(f"{name}\t{url}\t{sha256}\t{asset_id}\t{extracted_version}\t{tag}")
+
+if not rows:
+    fail(f"归档 Release {repo}@{tag} 中没有符合模板且带有效 SHA-256 的已上传 DEB 资产：{template}")
+
+for row in rows:
+    print(row)
+PY
+  )
+
+  CANDIDATES_DIR="$(mktemp -d "$OUTPUT_DIR/.deb-candidates.XXXXXXXX")"
+  BEST_NAME=""
+  BEST_FILE=""
+  BEST_VER=""
+  BEST_SHA256=""
+  BEST_TAG=""
+  for idx in "${!CANDIDATE_ROWS[@]}"; do
+    IFS=$'\t' read -r C_NAME C_URL C_SHA256 C_ID C_FVER C_TAG <<< "${CANDIDATE_ROWS[$idx]}"
+    [[ "$C_SHA256" =~ ^[0-9a-f]{64}$ && "$C_ID" =~ ^[1-9][0-9]*$ ]] || {
+      echo "错误：归档资产摘要或 ID 无效：$C_NAME" >&2
+      exit 1
+    }
+    CAND_FILE="$CANDIDATES_DIR/candidate_${idx}.deb"
+    download_release_asset "$C_NAME" "$C_URL" "$C_SHA256" "$C_ID" "$CAND_FILE"
+    if [[ -n "$EXPECTED_DEB_PACKAGE" ]]; then
+      "$CHECK_DEB_METADATA" "$CAND_FILE" "" "$EXPECTED_DEB_PACKAGE" "$EXPECTED_DEB_ARCHITECTURE"
+    fi
+    CAND_VER="$(dpkg-deb -f "$CAND_FILE" Version)"
+    dpkg --validate-version "$CAND_VER"
+    if [[ -n "$C_FVER" && "$CAND_VER" != "$C_FVER" ]]; then
+      echo "错误：归档 DEB 包内版本（$CAND_VER）与文件名版本（$C_FVER）不一致：$C_NAME" >&2
+      exit 1
+    fi
+    if [[ -n "$PINNED_VERSION" && "$CAND_VER" != "$PINNED_VERSION" ]]; then
+      continue
+    fi
+    if [[ -n "$VERSION_PREFIX" && "$CAND_VER" != "$VERSION_PREFIX"* ]]; then
+      continue
+    fi
+    if [[ -z "$BEST_VER" ]] || dpkg --compare-versions "$CAND_VER" gt "$BEST_VER"; then
+      BEST_NAME="$C_NAME"
+      BEST_FILE="$CAND_FILE"
+      BEST_VER="$CAND_VER"
+      BEST_SHA256="$C_SHA256"
+      BEST_TAG="$C_TAG"
+    elif dpkg --compare-versions "$CAND_VER" eq "$BEST_VER"; then
+      if [[ "$C_SHA256" != "$BEST_SHA256" ]]; then
+        echo "错误：归档 Release ${REPO}@${C_TAG} 中存在同版本但 SHA-256 不同的 DEB 资产：$BEST_NAME 与 $C_NAME（版本 $CAND_VER）" >&2
+        exit 1
+      fi
+      CAND_HAS_VER=false
+      BEST_HAS_VER=false
+      [[ "$C_NAME" =~ [_-]v?[0-9]+\.[0-9A-Za-z.+:~-]*[_.-] ]] && CAND_HAS_VER=true
+      [[ "$BEST_NAME" =~ [_-]v?[0-9]+\.[0-9A-Za-z.+:~-]*[_.-] ]] && BEST_HAS_VER=true
+      if [[ "$CAND_HAS_VER" == true && "$BEST_HAS_VER" == false ]]; then
+        BEST_NAME="$C_NAME"
+        BEST_FILE="$CAND_FILE"
+        BEST_SHA256="$C_SHA256"
+        BEST_TAG="$C_TAG"
+      elif [[ "$CAND_HAS_VER" == "$BEST_HAS_VER" ]]; then
+        echo "错误：归档 Release ${REPO}@${C_TAG} 中最高版本 DEB 资产不唯一：$BEST_NAME 与 $C_NAME（版本 $CAND_VER）" >&2
+        exit 1
+      fi
+    fi
+  done
+
+  [[ -n "$BEST_FILE" ]] || {
+    echo "错误：归档 Release $REPO 中没有满足版本筛选的 DEB 资产：$ASSET_TEMPLATE" >&2
+    exit 1
+  }
+  if [[ -n "$RELEASE_TAG_OUTPUT" ]]; then
+    TAG_TEMP="$(mktemp -- "${RELEASE_TAG_OUTPUT}.part.XXXXXXXX")"
+    printf '%s\n' "$BEST_TAG" > "$TAG_TEMP"
+  fi
+  mv -fT -- "$BEST_FILE" "$OUTPUT"
+  if [[ -n "$TAG_TEMP" ]]; then
+    mv -fT -- "$TAG_TEMP" "$RELEASE_TAG_OUTPUT"
+  fi
+  cleanup
+  trap - EXIT
+  printf '%s\n' "$BEST_VER"
+  exit 0
+fi
 
 # 从同一份 Release 响应中筛选已上传且带官方 SHA-256 的最高版本（或指定版本）唯一资产。
 mapfile -t RESOLVED < <(
@@ -388,23 +596,6 @@ ASSET_ID="${RESOLVED[4]}"
 [[ "$ASSET_SHA256" =~ ^[0-9a-f]{64}$ && "$ASSET_ID" =~ ^[1-9][0-9]*$ ]] || {
   echo "错误：归档资产摘要或 ID 无效：$ASSET_NAME" >&2
   exit 1
-}
-
-# 先尝试官方 Release 直链并校验官方 SHA-256，失败后使用同一资产 ID 通过认证 API 回退并校验同一 SHA-256。
-download_release_asset() {
-  local ASSET_NAME="$1" ASSET_URL="$2" ASSET_SHA256="$3" ASSET_ID="$4" TEMP_FILE="$5"
-  if ! "$DOWNLOAD_FILE" "$ASSET_URL" "$TEMP_FILE" "$ASSET_SHA256" >&2; then
-    echo "官方 Release 直链下载失败，改用认证 API 按同一资产 ID 回退：$ASSET_NAME" >&2
-    rm -f -- "$TEMP_FILE"
-    curl --fail --show-error --location --proto '=https' --tlsv1.2 \
-      --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 900 \
-      -H 'Accept: application/octet-stream' \
-      -H "$AUTH_HEADER" \
-      -H 'X-GitHub-Api-Version: 2022-11-28' \
-      "https://api.github.com/repos/$REPO/releases/assets/$ASSET_ID" \
-      --output "$TEMP_FILE"
-    printf '%s  %s\n' "$ASSET_SHA256" "$TEMP_FILE" | sha256sum -c - >&2
-  fi
 }
 
 # 下载并校验所选主资产。
