@@ -19,6 +19,12 @@
 
 该参数只关闭 RunImage 自己的 NVIDIA 驱动处理机制，不等于禁用 NVIDIA 显卡，也不等于关闭浏览器 GPU 硬件加速；浏览器最终使用哪块 GPU 仍由宿主机图形环境、驱动和浏览器自身设置决定。
 
+### `RIM_SHARE_FONTS=0`
+
+禁用宿主机字体目录共享，默认使用镜像内置字体，减少宿主机字体扫描及字体缓存冲突的风险。保留现有字体软件包及 `RIM_SHARE_THEMES=1`、`RIM_SHARE_ICONS=1`，不改变主题和图标共享设置。
+
+实际使用中出现过浏览器下载列表文件图标显示异常，但尚未确认是否由字体共享导致；关闭字体共享后的图标显示效果仍需实际运行确认。
+
 ### `RIM_RUN_IN_ONE=1` 和 `RIM_WAIT_RPIDS_EXIT=1`（已注释停用）
 
 `setup_browser.sh` 已注释这两个参数，与 `setup_general_env.sh`、`setup_trading_env.sh` 保持一致，不再主动启用共享容器模式。
@@ -34,6 +40,13 @@
 当前额外加入 `libsecret`，用于为 Chromium 系浏览器提供 Secret Service 客户端库，使 Edge、Chrome、Brave、Vivaldi 等能够访问 KeePassXC、GNOME Keyring 等密码与凭据存储后端。
 
 ## 修复记录
+
+### 2026-12-08：关闭 Browser 宿主机字体共享
+
+- 故障现象：浏览器下载列表中的部分文件图标显示异常，具体根因尚未确认。
+- 修改文件：`setup_browser.sh`、`README.md`。
+- 处理内容：将 `RIM_SHARE_FONTS=1` 改为 `RIM_SHARE_FONTS=0`，保留内置字体、主题和图标共享及其他构建配置。
+- 验证状态：静态核对配置、脚本差异及文件权限；构建和实际运行效果未验证。
 
 ### 2026-09-13：停用 Browser 共享容器参数
 

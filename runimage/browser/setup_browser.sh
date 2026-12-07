@@ -70,8 +70,8 @@ mkdir -p /var/RunDir/config/
   # 外部链接和文件使用宿主机的 xdg-open 打开
   echo 'RIM_HOST_XDG_OPEN=1'
 
-  # 将宿主机字体目录共享给 RunImage，保持字体显示一致
-  echo 'RIM_SHARE_FONTS=1'
+  # 禁用宿主机字体目录共享，避免字体扫描及缓存冲突
+  echo 'RIM_SHARE_FONTS=0'
 
   # 将宿主机 GTK 等主题共享给 RunImage，保持界面主题一致
   echo 'RIM_SHARE_THEMES=1'
