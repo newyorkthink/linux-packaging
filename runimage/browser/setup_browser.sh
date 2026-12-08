@@ -43,12 +43,13 @@ pac -S --noconfirm yay
 # 5. 安装浏览器及运行依赖
 # 浏览器包含 Firefox、Microsoft Edge、Google Chrome、Zen Browser、Brave、Vivaldi
 # 同时安装 GTK/Qt、字体、音频、桌面集成、VA-API/Vulkan、证书及浏览器运行所需的公共依赖
-yay -S --noconfirm firefox gnome-themes-extra adwaita-icon-theme hicolor-icon-theme shared-mime-info gdk-pixbuf2 librsvg desktop-file-utils fcitx5 fcitx5-gtk fcitx5-qt alsa-lib gtk3 pipewire-alsa noto-fonts-emoji dbus at-spi2-core wqy-microhei \
+yay -S --noconfirm firefox gnome-themes-extra adwaita-icon-theme hicolor-icon-theme shared-mime-info gdk-pixbuf2 librsvg desktop-file-utils fcitx5 fcitx5-gtk fcitx5-qt alsa-lib gtk3 pipewire-alsa noto-fonts-emoji noto-fonts-cjk dbus at-spi2-core wqy-microhei \
   xdg-desktop-portal xdg-desktop-portal-gtk ca-certificates libva libva-mesa-driver intel-media-driver vulkan-intel vulkan-icd-loader vulkan-mesa-layers nss nspr openssl base-devel \
   microsoft-edge-stable-bin libcups libdrm libxml2-legacy libxtst mesa imagemagick xdg-utils ttf-liberation pipewire google-chrome libpipewire gtk4 zlib alsa-utils libnotify speech-dispatcher \
   zen-browser-bin brave-bin vivaldi vivaldi-ffmpeg-codecs libsecret
 
 # libsecret：为 Chromium 系浏览器提供 Secret Service 客户端库，用于访问 KeePassXC、GNOME Keyring 等密码与凭据存储后端
+# noto-fonts-cjk：提供简体中文、繁体中文、日文和韩文字体，避免关闭宿主机字体共享后网页字符缺失或显示异常
 # 以后新增任何软件包时，都必须在这里补充一行中文说明，明确新增原因和用途
 
 # 6. 写入 RunImage 运行时持久化配置

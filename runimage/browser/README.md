@@ -39,7 +39,16 @@
 
 当前额外加入 `libsecret`，用于为 Chromium 系浏览器提供 Secret Service 客户端库，使 Edge、Chrome、Brave、Vivaldi 等能够访问 KeePassXC、GNOME Keyring 等密码与凭据存储后端。
 
+新增 `noto-fonts-cjk`，为镜像提供简体中文、繁体中文、日文和韩文字体，避免关闭宿主机字体共享后网页字符缺失或显示异常。保留现有字体软件包。
+
 ## 修复记录
+
+### 2026-12-08：补充 Browser 内置 CJK 字体
+
+- 故障现象：关闭宿主机字体共享后，浏览器网页中的部分韩文字符显示异常。
+- 修改文件：`setup_browser.sh`、`README.md`。
+- 处理内容：在现有软件包列表中增加 `noto-fonts-cjk`，补齐中日韩字体支持，保持 `RIM_SHARE_FONTS=0` 及其他配置不变。
+- 验证状态：已核对 Arch 官方软件包、配置差异和文件权限；新产物的实际字体显示效果尚未验证。
 
 ### 2026-12-08：关闭 Browser 宿主机字体共享
 
