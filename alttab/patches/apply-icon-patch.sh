@@ -41,3 +41,6 @@ patch --batch --forward --fuzz=0 -d "$SOURCE_DIR" -p1 < "$SCRIPT_DIR/navigation-
 
 # 安全键位：禁用上游默认的 k 关闭窗口行为；显式 -dk 仍可重新指定 kill key。
 patch --batch --forward --fuzz=0 -d "$SOURCE_DIR" -p1 < "$SCRIPT_DIR/disable-default-kill-key.patch"
+
+# 空标题回退：窗口未设置 _NET_WM_NAME / WM_NAME 时，依次回退到 .desktop Name 与 WM_CLASS。
+patch --batch --forward --fuzz=0 -d "$SOURCE_DIR" -p1 < "$SCRIPT_DIR/empty-title-fallback.patch"

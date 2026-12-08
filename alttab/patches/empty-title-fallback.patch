@@ -1,0 +1,257 @@
+--- a/src/win.c
++++ b/src/win.c
+@@ -872,6 +872,234 @@
+     return ret;
+ }
+ 
++
++/*
++ * Empty title fallback: when a window leaves _NET_WM_NAME / WM_NAME empty or
++ * blank (e.g. custom-titlebar Tauri/GTK apps), fall back to its .desktop Name
++ * (host XDG applications, then AppImage APPDIR) and finally WM_CLASS.
++ */
++static GHashTable *desktop_names;
++
++static bool isBlankWindowTitle(const char *title)
++{
++    if (!title)
++        return true;
++    for (const unsigned char *p = (const unsigned char *)title; *p; p++) {
++        if (!g_ascii_isspace(*p))
++            return false;
++    }
++    return true;
++}
++
++static bool copyTrimmedWindowTitle(char *dest, size_t dest_size,
++                                   const char *src)
++{
++    if (!dest || dest_size == 0 || !src)
++        return false;
++
++    const char *start = src;
++    while (*start && g_ascii_isspace((unsigned char)*start))
++        start++;
++
++    const char *end = start + strlen(start);
++    while (end > start && g_ascii_isspace((unsigned char)end[-1]))
++        end--;
++
++    size_t len = (size_t)(end - start);
++    if (len == 0)
++        return false;
++
++    if (len >= dest_size)
++        len = dest_size - 1;
++
++    memcpy(dest, start, len);
++    dest[len] = '\0';
++
++    while (len > 0 && !g_utf8_validate(dest, (gssize)len, NULL)) {
++        len--;
++        dest[len] = '\0';
++    }
++
++    return len > 0;
++}
++
++static char *readDesktopNameFromFile(const char *path)
++{
++    GKeyFile *file = g_key_file_new();
++    char *name = NULL;
++
++    if (g_key_file_load_from_file(file, path, G_KEY_FILE_NONE, NULL) &&
++        !g_key_file_get_boolean(file, "Desktop Entry", "Hidden", NULL)) {
++        name = g_key_file_get_locale_string(
++            file, "Desktop Entry", "Name", NULL, NULL);
++        if (isBlankWindowTitle(name)) {
++            g_free(name);
++            name = g_key_file_get_string(
++                file, "Desktop Entry", "Name", NULL);
++        }
++        if (isBlankWindowTitle(name)) {
++            g_free(name);
++            name = NULL;
++        }
++    }
++
++    g_key_file_free(file);
++    return name;
++}
++
++static void rememberDesktopName(const char *key_raw, const char *name)
++{
++    if (isBlankWindowTitle(key_raw) || isBlankWindowTitle(name))
++        return;
++
++    char *key = g_ascii_strdown(key_raw, -1);
++    if (!g_hash_table_contains(desktop_names, key))
++        g_hash_table_insert(desktop_names, key, g_strdup(name));
++    else
++        g_free(key);
++}
++
++static void scanDesktopNamesDir(const char *root_dir, const char *dir_path)
++{
++    GDir *dir = g_dir_open(dir_path, 0, NULL);
++    if (!dir)
++        return;
++
++    const char *entry;
++    size_t root_len = strlen(root_dir);
++    while ((entry = g_dir_read_name(dir)) != NULL) {
++        char *full_path = g_build_filename(dir_path, entry, NULL);
++        if (g_file_test(full_path, G_FILE_TEST_IS_DIR)) {
++            if (!g_file_test(full_path, G_FILE_TEST_IS_SYMLINK))
++                scanDesktopNamesDir(root_dir, full_path);
++        } else if (g_str_has_suffix(entry, ".desktop")) {
++            GKeyFile *file = g_key_file_new();
++            if (g_key_file_load_from_file(
++                    file, full_path, G_KEY_FILE_NONE, NULL) &&
++                !g_key_file_get_boolean(file, "Desktop Entry", "Hidden", NULL)) {
++                char *name = g_key_file_get_locale_string(
++                    file, "Desktop Entry", "Name", NULL, NULL);
++                if (isBlankWindowTitle(name)) {
++                    g_free(name);
++                    name = g_key_file_get_string(
++                        file, "Desktop Entry", "Name", NULL);
++                }
++                if (!isBlankWindowTitle(name)) {
++                    char *wmclass = g_key_file_get_string(
++                        file, "Desktop Entry", "StartupWMClass", NULL);
++                    rememberDesktopName(wmclass, name);
++                    g_free(wmclass);
++
++                    if (strlen(full_path) > root_len + 1 + strlen(".desktop")) {
++                        char *id = g_strdup(full_path + root_len + 1);
++                        id[strlen(id) - strlen(".desktop")] = '\0';
++                        for (char *p = id; *p; p++) {
++                            if (*p == '/')
++                                *p = '-';
++                        }
++                        rememberDesktopName(id, name);
++                        g_free(id);
++                    }
++                }
++                g_free(name);
++            }
++            g_key_file_free(file);
++        }
++        g_free(full_path);
++    }
++
++    g_dir_close(dir);
++}
++
++static const char *lookupHostDesktopName(const char *key_raw)
++{
++    if (isBlankWindowTitle(key_raw))
++        return NULL;
++
++    if (!desktop_names) {
++        desktop_names = g_hash_table_new_full(
++            g_str_hash, g_str_equal, g_free, g_free);
++        char *user_apps = g_build_filename(
++            g_get_user_data_dir(), "applications", NULL);
++        scanDesktopNamesDir(user_apps, user_apps);
++        g_free(user_apps);
++
++        const char * const *dirs = g_get_system_data_dirs();
++        for (int i = 0; dirs[i]; i++) {
++            char *sys_apps = g_build_filename(dirs[i], "applications", NULL);
++            scanDesktopNamesDir(sys_apps, sys_apps);
++            g_free(sys_apps);
++        }
++    }
++
++    char *key = g_ascii_strdown(key_raw, -1);
++    const char *name = g_hash_table_lookup(desktop_names, key);
++    g_free(key);
++    return name;
++}
++
++static char *findAppDirDesktopName(Window win)
++{
++    char *appdir = getWindowAppDir(win);
++    if (!appdir)
++        return NULL;
++
++    GDir *dir = g_dir_open(appdir, 0, NULL);
++    if (!dir) {
++        g_free(appdir);
++        return NULL;
++    }
++
++    const char *entry;
++    char *name = NULL;
++    while ((entry = g_dir_read_name(dir)) != NULL) {
++        if (!g_str_has_suffix(entry, ".desktop"))
++            continue;
++        char *desktop_path = g_build_filename(appdir, entry, NULL);
++        name = readDesktopNameFromFile(desktop_path);
++        g_free(desktop_path);
++        if (name)
++            break;
++    }
++
++    g_dir_close(dir);
++    g_free(appdir);
++    return name;
++}
++
++static void fillFallbackWindowTitle(Window win, char *dest, size_t dest_size)
++{
++    XClassHint class_hint = {0};
++    bool has_class = XGetClassHint(dpy, win, &class_hint) != 0;
++
++    if (has_class) {
++        const char *desktop_name = lookupHostDesktopName(class_hint.res_class);
++        if (!desktop_name)
++            desktop_name = lookupHostDesktopName(class_hint.res_name);
++        if (desktop_name && copyTrimmedWindowTitle(dest, dest_size, desktop_name))
++            goto out;
++    }
++
++    char *appdir_name = findAppDirDesktopName(win);
++    if (appdir_name) {
++        bool copied = copyTrimmedWindowTitle(dest, dest_size, appdir_name);
++        g_free(appdir_name);
++        if (copied)
++            goto out;
++    }
++
++    if (has_class) {
++        if (!copyTrimmedWindowTitle(dest, dest_size, class_hint.res_class))
++            copyTrimmedWindowTitle(dest, dest_size, class_hint.res_name);
++    }
++
++out:
++    if (class_hint.res_name)
++        XFree(class_hint.res_name);
++    if (class_hint.res_class)
++        XFree(class_hint.res_class);
++}
++
+ //
+ // add single window info into g.winlist and fix g.sortlist
+ // used by x, rp, ...
+@@ -889,7 +1117,8 @@
+ // 1. get name
+ 
+     if (wm_name) {
+-        strncpy(WI.name, wm_name, MAXNAMESZ-1);
++        strncpy(WI.name, wm_name, MAXNAMESZ - 1);
++        WI.name[MAXNAMESZ - 1] = '\0';
+     } else {
+         // handle COMPOUND WM_NAME, see #177.
+         XTextProperty text_prop;
+@@ -911,6 +1140,9 @@
+         }
+     }                           // guessing name without WM hints
+ 
++    if (isBlankWindowTitle(WI.name))
++        fillFallbackWindowTitle(win, WI.name, MAXNAMESZ);
++
+ // 2. icon
+ 
+ // options:
