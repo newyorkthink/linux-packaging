@@ -96,7 +96,7 @@ chmod +x browser
 
 禁用宿主机字体目录共享，默认使用镜像内置字体，减少宿主机字体扫描及字体缓存冲突的风险。保留现有字体软件包及 `RIM_SHARE_THEMES=1`、`RIM_SHARE_ICONS=1`，不改变主题和图标共享设置。
 
-实际使用中出现过浏览器下载列表文件图标显示异常，但尚未确认是否由字体共享导致；关闭字体共享后的图标显示效果仍需实际运行确认。
+实机排查已确认，浏览器下载列表中 `.AppImage` 文件显示 `File icon` 裂图与字体共享无关（详见下方「已知上游现象」）；关闭宿主机字体共享继续保留，用于避免字体扫描与缓存冲突。
 
 ### `RIM_RUN_IN_ONE=1` 和 `RIM_WAIT_RPIDS_EXIT=1`（已注释停用）
 
@@ -113,6 +113,17 @@ chmod +x browser
 当前额外加入 `libsecret`，用于为 Chromium 系浏览器提供 Secret Service 客户端库，使 Edge、Chrome、Brave、Vivaldi 等能够访问 KeePassXC、GNOME Keyring 等密码与凭据存储后端。
 
 新增 `noto-fonts-cjk`，为镜像提供简体中文、繁体中文、日文和韩文字体，避免关闭宿主机字体共享后网页字符缺失或显示异常。保留现有字体软件包。
+
+## 已知上游现象（保持现状）
+
+### Microsoft Edge 下载列表 `.AppImage` 显示 `File icon` 裂图
+
+- **现象**：在 Linux 实机环境的 Microsoft Edge 下载列表中，`.jpeg` 等普通文件图标正常显示，仅 `.AppImage` 文件显示 `File icon` 裂图。
+- **已排除因素**：
+  1. **非字体共享问题**：`RIM_SHARE_FONTS=0` 生效后复测，`.AppImage` 依然显示 `File icon`。
+  2. **非 MIME 识别缺失**：核对容器内 `/usr/share/mime/globs2`，已正常包含 `60:application/vnd.appimage:*.appimage` 与 `50:application/x-iso9660-appimage:*.appimage`。
+  3. **非图标共享遮挡或镜像缺可执行文件图标**：使用 `RIM_SHARE_ICONS=0` 隔离宿主机 `/usr/share/icons` 后，确认容器内置 `Adwaita` 主题已包含 `application-x-executable-symbolic.svg`、`scalable/mimetypes/application-x-executable.svg` 与 `16x16/mimetypes/application-x-executable.png`；彻底结束后台 Edge 进程并以 `RIM_SHARE_ICONS=0` 全新启动复测后，`.AppImage` 仍显示 `File icon`，`.jpeg` 正常。
+- **当前结论**：属于 Microsoft Edge / Chromium 在 Linux 下对 `application/vnd.appimage` 类型的 `fileicon` 显示瑕疵，与 Browser RunImage 打包、字体或图标共享无关；不影响下载与正常使用，默认保持现状，不在打包层作额外干预或重编镜像。
 
 ## 修复记录
 
