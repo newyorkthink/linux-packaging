@@ -35,7 +35,7 @@ if sha256sum -c browser.SHA256SUMS; then
     chmod +x browser
 else
     # 校验失败时停止，不要运行文件
-    printf '%s\\n' '校验失败，请重新下载 browser 和 browser.SHA256SUMS。' >&2
+    printf '%s\n' '校验失败，请重新下载 browser 和 browser.SHA256SUMS。' >&2
 fi
 ```
 
@@ -48,7 +48,7 @@ fi
 
 ### 分卷下载与合并
 
-当前 `latest` Release 需要下载 `browser.part00`、`browser.part01` 和 `browser.SHA256SUMS)。通过 [latest Release](https://github.com/newyorkthink/linux-packaging/releases/tag/latest) 下载全部文件，并放入同一个新建的空目录。**如果 Release 页面出现更多 `browser.partXX` 文件，必须全部下载，不能只下载前两卷。**
+当前 `latest` Release 需要下载 `browser.part00`、`browser.part01` 和 `browser.SHA256SUMS`。通过 [latest Release](https://github.com/newyorkthink/linux-packaging/releases/tag/latest) 下载全部文件，并放入同一个新建的空目录。**如果 Release 页面出现更多 `browser.partXX` 文件，必须全部下载，不能只下载前两卷。**
 
 在 Linux 终端进入该目录执行。以下路径仅为示例，按实际下载目录替换：
 
@@ -65,7 +65,7 @@ if sha256sum -c browser.SHA256SUMS; then
     chmod +x browser.rebuilt
 else
     # 校验失败时停止，不要合并或运行文件
-    printf '%s\\n' '校验失败，请检查是否下载了同一 Release 的全部分卷和校验文件。' >&2
+    printf '%s\n' '校验失败，请检查是否下载了同一 Release 的全部分卷和校验文件。' >&2
 fi
 ```
 
