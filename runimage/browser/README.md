@@ -13,41 +13,74 @@
 
 ## 下载与使用
 
-从 [latest Release](https://github.com/newyorkthink/linux-packaging/releases/tag/latest) 下载 Browser RunImage。
+从 [latest Release](https://github.com/newyorkthink/linux-packaging/releases/tag/latest) 下载 Browser RunImage。**同一次下载所需的文件必须全部来自同一个 Release，并放在同一个新建的空目录中；不要混用旧版本分卷。**
 
-- 不超过 2,000,000,000 字节时，发布 `browser` 和 `browser.SHA256SUMS`。
-- 超过 2,000,000,000 字节时，按 1500 MiB 自动分卷，发布 `browser.part00`、`browser.part01` 等全部分卷，以及 `browser.SHA256SUMS`。分卷数量取决于实际产物大小。
-- `browser.SHA256SUMS` 记录当前单文件或全部分卷的 SHA-256 校验值；校验文件最后上传，必须与数据文件来自同一次完整发布。
+- 产物不超过 2,000,000,000 字节时，发布单文件 `browser` 和校验文件 `browser.SHA256SUMS`。
+- 产物超过 2,000,000,000 字节时，按 1500 MiB 自动分卷，发布 `browser.part00`、`browser.part01` 等全部分卷，以及 `browser.SHA256SUMS`。分卷数量取决于实际产物大小。
+- `browser.SHA256SUMS` 记录当前单文件或全部分卷的 SHA-256 校验值。校验文件最后上传，必须与数据文件来自同一次完整发布。
+- 当前 `latest` Release 的分卷文件为：[browser.part00](https://github.com/newyorkthink/linux-packaging/releases/download/latest/browser.part00)、[browser.part01](https://github.com/newyorkthink/linux-packaging/releases/download/latest/browser.part01) 和 [browser.SHA256SUMS](https://github.com/newyorkthink/linux-packaging/releases/download/latest/browser.SHA256SUMS)。通过 Release 页面下载时，必须下载全部分卷及校验文件；如果以后出现 `browser.part02` 等其他分卷，也必须一并下载。
 - 每次更新只替换 Browser 自身资产，并清理不再使用的旧单文件或旧分卷，其他 RunImage 的发布方式及附件不变。
 
 ### 单文件下载
 
-将 `browser` 和 `browser.SHA256SUMS` 下载到同一目录，在 Linux 终端进入该目录执行。校验失败时停止，不执行后续命令。
+当 Release 提供 `browser` 时，下载 `browser` 和 `browser.SHA256SUMS` 到同一个新建的空目录。在 Linux 终端进入该目录执行；以下路径仅为示例，按实际下载目录替换。
 
 ```bash
-# 校验 Browser RunImage 文件
-sha256sum -c browser.SHA256SUMS
+# 进入存放 browser 和校验文件的目录
+cd "$HOME/Downloads/browser-release"
 
-# 赋予 Browser RunImage 执行权限
-chmod +x browser
+# 校验 Browser RunImage 文件；只有校验成功才设置执行权限
+if sha256sum -c browser.SHA256SUMS; then
+    # 赋予 Browser RunImage 执行权限
+    chmod +x browser
+else
+    # 校验失败时停止，不要运行文件
+    printf '%s\\n' '校验失败，请重新下载 browser 和 browser.SHA256SUMS。' >&2
+fi
+```
+
+校验成功后，在同一目录启动：
+
+```bash
+# 启动 Browser RunImage
+./browser
 ```
 
 ### 分卷下载与合并
 
-将同一次发布的全部 `browser.part*` 分卷和 `browser.SHA256SUMS` 下载到同一个新的空目录，避免混入旧分卷。在 Linux 终端进入该目录，按顺序执行以下命令；校验失败时停止，不执行合并。合并命令会创建 `browser`，如目录中已有同名文件则会覆盖。
+当前 `latest` Release 需要下载 `browser.part00`、`browser.part01` 和 `browser.SHA256SUMS)。通过 [latest Release](https://github.com/newyorkthink/linux-packaging/releases/tag/latest) 下载全部文件，并放入同一个新建的空目录。**如果 Release 页面出现更多 `browser.partXX` 文件，必须全部下载，不能只下载前两卷。**
+
+在 Linux 终端进入该目录执行。以下路径仅为示例，按实际下载目录替换：
 
 ```bash
-# 校验全部 Browser RunImage 分卷
-sha256sum -c browser.SHA256SUMS
+# 进入存放全部分卷和校验文件的目录
+cd "$HOME/Downloads/browser-release"
 
-# 按分卷编号顺序合并，恢复完整的 Browser RunImage
-cat browser.part[0-9][0-9] > browser
+# 校验全部分卷；只有全部显示 OK 才执行合并
+if sha256sum -c browser.SHA256SUMS; then
+    # 按分卷编号顺序合并，生成新文件，避免覆盖已有的 browser
+    cat browser.part[0-9][0-9] > browser.rebuilt
 
-# 赋予合并后的 Browser RunImage 执行权限
-chmod +x browser
+    # 赋予合并后的 Browser RunImage 执行权限
+    chmod +x browser.rebuilt
+else
+    # 校验失败时停止，不要合并或运行文件
+    printf '%s\\n' '校验失败，请检查是否下载了同一 Release 的全部分卷和校验文件。' >&2
+fi
 ```
 
-合并后的 `browser` 与原始构建产物格式一致，原有使用方式不变。分卷不是可独立执行的程序，不需要额外解压。
+校验通过并成功生成 `browser.rebuilt` 后，在同一目录启动：
+
+```bash
+# 启动合并后的 Browser RunImage
+./browser.rebuilt
+```
+
+- `sha256sum -c` 应对每个分卷显示 `OK`；只要有一项失败或提示 `No such file or directory`，就停止操作，检查是否漏下载文件、文件名是否正确，以及是否在存放文件的目录中执行命令。
+- `cat browser.part[0-9][0-9]` 会按分卷编号顺序合并当前目录中匹配的全部分卷。请使用新建的空目录，避免旧分卷混入。
+- `browser.partXX` 是数据分卷，不是可独立运行的程序，不需要单独赋予执行权限，也不需要解压。
+- 合并命令会覆盖同名的 `browser.rebuilt`；原有的 `browser` 文件不会被覆盖。
+- 合并后的文件与原始 Browser RunImage 格式一致，后续使用方式不变。
 
 ## Browser RunImage 运行参数说明
 
@@ -86,7 +119,7 @@ chmod +x browser
 - 故障现象：关闭宿主机字体共享后，浏览器网页中的部分韩文字符显示异常。
 - 修改文件：`setup_browser.sh`、`README.md`。
 - 处理内容：在现有软件包列表中增加 `noto-fonts-cjk`，补齐中日韩字体支持，保持 `RIM_SHARE_FONTS=0` 及其他配置不变。
-- 验证状态：已核对 Arch 官方软件包、配置差异和文件权限；新产物的实际字体显示效果尚未验证。
+- 验证状态：用户提供的 YouTube 页面截图显示韩文标题及网页文字正常显示，视频播放和页面滚动正常。
 
 ### 2026-12-08：关闭 Browser 宿主机字体共享
 
@@ -109,7 +142,7 @@ chmod +x browser
 
 - 构建产物超过 GitHub Release 单文件大小限制时，自动按 1500 MiB 分卷，并发布独立的 `browser.SHA256SUMS` 校验文件。
 - 保留全部浏览器及内置 CJK 字体，构建脚本、运行参数及其他 RunImage 的发布方式不变。
-- 验证状态：已静态核对发布分支、资产匹配范围、命名、触发条件及文件权限；实际构建、上传及合并结果尚未验证。
+- 验证状态：GitHub Actions 的 Browser 构建与发布 Job 成功，latest Release 已生成分卷和 SHA-256 校验文件；用户提供的浏览器页面截图显示网页正常运行。截图未包含校验命令的完整输出。
 
 ### 2026-09-13：浏览器环境迁入独立目录
 
