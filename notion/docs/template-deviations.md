@@ -1,10 +1,10 @@
 # Notion 模板差异说明
 
-本文记录 `notion/build_notion.sh` 相对仓库现有 quick-sharun 标准模板（如 `electron-deb.sh`）的专属差异、注释归属与采用原因。公共固定注释遵循 [quick-sharun 固定注释标准](../../Docs/quick-sharun-comments.md)。
+本文记录 `notion/build_notion.sh` 相对仓库 quick-sharun Electron 模板（参考同类 `BlueMail` 的 `AppDir/shared/bin` 封装结构）的专属差异、注释归属与采用原因。公共固定注释遵循 [quick-sharun 固定注释标准](../../Docs/quick-sharun-comments.md)。
 
-## 为什么归入专用打包流程
+## 分类归属
 
-Notion 官方 Linux 客户端仅通过 GPG 签名的 Flatpak OSTree 仓库分发，不提供 DEB、官方 tar 或同源 Arch 包，且程序目录需按 `AppDir/shared/bin` 保留相邻库、辅助程序及原生 `.node` 模块。因此不套用 `electron-deb.sh`，在 [打包分类](../../Docs/packaging-classification.md#专用打包流程) 中**仅登记于「专用打包流程」一处**，同时复用 `Common/` 公共入口。
+Notion 为官方原生 Linux Electron 应用，通过公共入口 `Common/download/download_flatpak_ostree.sh` 独立验签拉取官方 Flatpak OSTree 仓库并解包封装，与 `BlueMail`（官方 Snap 解包至 `AppDir/shared/bin`）同属 [用 quick-sharun 打包的 Electron 程序 — 直接下载安装包](../../Docs/packaging-classification.md#直接下载安装包)，仅登记于该表一处。
 
 ## 专属处理与兼容处理清单
 

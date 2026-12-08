@@ -18,8 +18,8 @@
 
 ## 维护说明
 
-- [模板差异说明](docs/template-deviations.md)：专用流程依据、公共固定注释与所有专属/兼容处理说明。
-- [打包分类](../Docs/packaging-classification.md#专用打包流程)：仅登记在「专用打包流程」一处。
+- [模板差异说明](docs/template-deviations.md)：分类归属、公共固定注释与所有专属/兼容处理说明。
+- [打包分类](../Docs/packaging-classification.md#直接下载安装包)：与 `BlueMail` 同归入「用 quick-sharun 打包的 Electron 程序 — 直接下载安装包」一处。
 
 ## 运行
 

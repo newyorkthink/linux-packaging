@@ -1,6 +1,6 @@
 # 打包分类
 
-本页登记近期已按当前标准完成重写或整理的项目，以及经核实采用专用打包流程的项目。表中“标准化”描述代码和文档采用的结构。各项目的构建与运行验收状态以应用 README 为准。
+本页登记近期已按当前标准完成重写或整理的项目，以及经核实采用专用打包流程的项目。**每个项目在本页只能登记在一处表格，严禁重复写入两张表。**表中“标准化”描述代码和文档采用的结构。各项目的构建与运行验收状态以应用 README 为准。
 
 当前 AppImage 项目对应的 pkgforge-dev 打包参考见 [上游打包参考索引](./upstream-packaging-index.md)。该索引也保留尚未查到参考实现的项目。
 
@@ -29,6 +29,7 @@ quick-sharun 按标准重写时，从 [唯一标准模板](../anylinux_projects.
 | Feishu | [build_feishu.sh](../feishu/build_feishu.sh) | 先安装 AUR `feishu-bin`；公共 JSON DEB 入口独立下载并校验飞书官方稳定版 `amd64` DEB（核对 CDN 域名、MD5、包名与架构），保留 `opt/bytedance/feishu` 布局并在 `.env` 固定运行目录与相邻库路径，版本读取同次下载记录。 | export DEPLOY_GTK=1<br>export DEPLOY_OPENGL=1<br>export DEPLOY_VULKAN=1<br>export DEPLOY_PIPEWIRE=1<br>export STRACE_MODE=0<br>export NO_STRIP=1 | [模板差异](../feishu/docs/template-deviations.md) · [固定配置](../feishu/docs/hardcoded.md) · [应用说明](../feishu/README.md) |
 | Folo | [build_folo.sh](../folo/build_folo.sh) | 先安装 folo-bin；公共入口按 `desktop/` 前缀独立选择官方正式 Release DEB，核对 GitHub SHA-256、包名和架构，版本读取同次下载记录。 | export DEPLOY_GTK=1 | [模板参数](../folo/docs/template-deviations.md) |
 | Grok Bot | [build_grok-bot.sh](../grok-bot/build_grok-bot.sh) | 先安装 grok-bot-bin；独立下载官方 stable JSON 对应 DEB，公共版本入口读取同次下载记录。 | export DEPLOY_GTK=1 | [模板差异](../grok-bot/docs/template-deviations.md) |
+| Notion | [build_notion.sh](../notion/build_notion.sh) | 调用公共 `Common/download/download_flatpak_ostree.sh` 验签拉取官方 Linux Flatpak 仓库（`com.notion.app.desktop.notion`），检出至 `AppDir/shared/bin` 并保留相邻资源、原生 `.node` 依赖与协议 hook；版本读取包内 `app.asar` 的 `package.json`。 | export DEPLOY_GTK=1<br>export NO_STRIP=1<br>export STRACE_MODE=0 | [模板差异](../notion/docs/template-deviations.md) · [应用说明](../notion/README.md) |
 | Obsidian | [build_obsidian.sh](../obsidian/build_obsidian.sh) | 先安装 AUR `obsidian-bin`；公共入口从 Obsidian 官方正式 Release 独立下载 AMD64 DEB，核对 SHA-256、包名和架构，同次保存版本。 | export DEPLOY_GTK=1<br>export DEPLOY_OPENGL=1<br>export DEPLOY_VULKAN=1<br>export DEPLOY_PIPEWIRE=1 | [模板差异](../obsidian/docs/template-deviations.md) · [上游取舍](../obsidian/docs/pkgforge-differences.md) |
 | Stacher | [build_stacher.sh](../stacher/build_stacher.sh) | 先安装 AUR `stacher7`；公共入口独立下载官网当前 `amd64` DEB 并核对架构，版本读取同份 DEB 的 `Version` 字段。 | export DEPLOY_GTK=1<br>export DEPLOY_OPENGL=1<br>export DEPLOY_VULKAN=1<br>export DEPLOY_PIPEWIRE=1<br>export STRACE_MODE=0<br>export NO_STRIP=1 | [专属差异](../stacher/docs/template-deviations.md) · [应用说明](../stacher/README.md) · [实机验证](../stacher/README.md#实机验证) |
 | Tencent Docs | [build_tencent-docs.sh](../tencent-docs/build_tencent-docs.sh) | 先安装 AUR `tencent-docs-bin`；公共官方 DEB 入口（启用 `--ipv4-fallback`）独立下载并核对 `tdappdesktop` 与 `amd64`，保留 `opt/腾讯文档` 布局、清除 `.node` 执行位并在 `.env` 与 hook 固定运行目录及 `--lang=zh-CN`，版本读取同次下载记录。 | export DEPLOY_GTK=1<br>export DEPLOY_OPENGL=1<br>export DEPLOY_VULKAN=1<br>export DEPLOY_PIPEWIRE=1<br>export STRACE_MODE=0<br>export NO_STRIP=1 | [模板差异](../tencent-docs/docs/template-deviations.md) · [固定配置](../tencent-docs/docs/hardcoded.md) · [应用说明](../tencent-docs/README.md) |
@@ -221,6 +222,8 @@ OBS Studio 原样采用 pkgforge-dev 的程序与运行资源收集命令，以�
 
 ## 专用打包流程
 
+**仅收录既不走标准 `quick-sharun` 封装流程、也不走标准 `linuxdeploy` 封装流程的项目；凡按标准 `quick-sharun` 或 `linuxdeploy` 封装的项目（无论来源格式）一律归入上方对应标准分类表，且每个项目只能登记在一处。**
+
 官方构建入口、套件组合或共享运行组件等需求超出现有模板的适用范围时，先核对具体冲突，再按 [AGENTS.md](../AGENTS.md) 取得本次授权。专用流程复用适用的公共入口，已有项目以各自经确认的流程为基线。后续项目按下表登记当前构建入口、采用专用流程的原因和验证依据，详细实现与验收状态以各应用 README 为准。
 
 | 项目 | 构建入口 | 采用专用流程的原因 | 稳定基线与验证依据 |
@@ -233,7 +236,6 @@ OBS Studio 原样采用 pkgforge-dev 的程序与运行资源收集命令，以�
 | KDE Suite | [build_kde_suite.sh](../kde-suite/build_kde_suite.sh) | 多款 KDE 程序共享一个 AppImage 的挂载及 Qt 6 和 KF6 运行组件，最终封装前按套件结构分阶段部署应用和辅助工具。 | [KDE Suite README](../kde-suite/README.md) |
 | KeePass | [build_keepass.sh](../keepass/build_keepass.sh) | KeePass 采用 Mono、分层安装的 GTK2 依赖及构建期 PLGX 预编译，扫描前后分别部署专属插件与 AppDir 运行环境。 | [模板差异](../keepass/docs/template-deviations.md) · [固定配置](../keepass/docs/hardcoded.md) · [稳定基线](../keepass/KEEPASS_STABLE.md) |
 | Media Center | [build_mediacenter.sh](../mediacenter/build_mediacenter.sh) | Ubuntu 24.04 原生 runner 从 AUR 校验下载官方 JRiver DEB，使用带启动期 `dlsym` 预解析的 `path-mapping.so`（`LD_PRELOAD`）映射 `/usr/lib/jriver` 与 ALSA 配置，补齐 ALSA Pulse 音频插件并按二进制版本自动拉取私有 CEF 与 WebKitGTK 4.1，再由 `linuxdeploy`（GTK3 插件）与官方 `appimagetool` 封装；不新增固定模板。 | [模板差异](../mediacenter/docs/template-deviations.md) · [应用说明](../mediacenter/README.md) |
-| Notion | [build_notion.sh](../notion/build_notion.sh) | 官方 Linux Flatpak 由 GPG 签名 OSTree 仓库提供，现有 Electron DEB / 已安装程序模板不支持独立验签检出、ASAR 版本读取与相邻资源布局；复用公共 Flatpak 入口和 quick-sharun。 | [模板差异](../notion/docs/template-deviations.md) · [应用说明](../notion/README.md) |
 | QQ | [build_qq.sh](../qq/build_qq.sh) | 校验后原样同步腾讯官方 x86_64 AppImage。现有打包模板面向重新封装，QQ 采用已通过实机验证的原包同步流程。 | [打包方式](../qq/README.md#打包方式) · [修复与实机记录](../qq/README.md#修复记录) |
 | Sunshine | [build_sunshine.sh](../sunshine/build_sunshine.sh) | 为兼容现有 NVIDIA 驱动，固定从 `original-package-archive` 下载官方 Arch 包 `2025.924.154138`，校验后用 `--local-package` 安装。`arch-native.sh` 缺少固定归档包的下载和本地安装阶段，其余构建阶段复用公共入口。 | [模板差异](../sunshine/docs/template-deviations.md) · [README](../sunshine/README.md) |
 | Webcamoid | [build_webcamoid.sh](../webcamoid/build_webcamoid.sh) | 现有流程从官方正式 Release 源码应用四个补丁，经 CMake + Ninja 安装到暂存目录，再由 quick-sharun 收集插件与运行库；不同于现有 Qt DEB / 系统入口模板，不新增标准模板。 | [当前基线与差异](../webcamoid/docs/template-deviations.md) · [实机验证](../webcamoid/README.md#实机验证) |
