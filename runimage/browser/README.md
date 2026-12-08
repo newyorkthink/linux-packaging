@@ -64,24 +64,24 @@ sha256sum -c browser.SHA256SUMS
 **确认每个分卷都显示 `OK` 后，再执行合并命令；任何一项校验失败就停止，不要继续。**
 
 ```bash
-# 按分卷编号顺序合并，生成 browser.rebuilt
-cat browser.part[0-9][0-9] > browser.rebuilt
+# 按分卷编号顺序合并，生成最终文件 browser
+cat browser.part[0-9][0-9] > browser
 ```
 
 ```bash
 # 赋予合并后的 Browser RunImage 执行权限
-chmod +x browser.rebuilt
+chmod +x browser
 ```
 
 ```bash
 # 启动合并后的 Browser RunImage
-./browser.rebuilt
+./browser
 ```
 
 - `sha256sum -c browser.SHA256SUMS` 应对每个分卷显示 `OK`；只要有一项失败或提示 `No such file or directory`，就停止操作，检查是否漏下载文件、文件名是否正确，以及是否在存放文件的目录中执行命令。
 - `cat browser.part[0-9][0-9]` 按分卷编号顺序合并当前目录中匹配的全部分卷。当前构建使用两位数字编号；请使用新建的空目录，避免旧分卷混入。
 - `browser.partXX` 是数据分卷，不是可独立运行的程序，不需要单独赋予执行权限，也不需要解压。
-- 合并命令会覆盖同名的 `browser.rebuilt`；原有的 `browser` 文件不会被覆盖。
+- 合并后的最终可执行文件名为 `browser`，不添加额外后缀。合并命令会写入当前目录的 `browser` 文件，因此必须在新建的空目录中执行。
 - 合并后的文件与原始 Browser RunImage 格式一致，后续使用方式不变。
 
 ## Browser RunImage 运行参数说明
