@@ -28,10 +28,23 @@ chmod +x notion.AppImage
 ./notion.AppImage
 ```
 
+## 实机验证
+
+### 2026-12-08：用户实机验证通过
+
+用户已确认 Notion `7.46.0` AppImage 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 启动与登录回调 | AppImage 正常启动，使用宿主 Chromium 完成 `notion://` 协议回调并进入工作区，`SqliteServer` 运行正常。 |
+| 中文界面与输入法 | 主界面与菜单均为简体中文；Fcitx5 中文候选框正常弹出，中文文本可正常输入上屏。 |
+| 关于窗口与版本 | 关于对话框正常显示官方图标与版本号 `7.46.0 (172947a)`。 |
+| 系统文件对话框 | GTK 文件保存对话框正常打开，目录与中文文件名显示正常。 |
+
 ## 变更记录
 
 ### 2026-12-08：新增公共 Flatpak OSTree 检出入口与 Notion AppImage 构建
 
 - 依据：核查官方 `https://app.linux-packages.notion.com/`（当前版本 `7.46.0`，Electron `45.3.1`），通过 `ostree` 验签检出 `com.notion.app.desktop.notion`，确认主程序 `Notion`、辅助程序 `audio_proxy` / `notion-meeting-notes-host` 及原生 `.node` 模块（`better-sqlite3`、`node-pipewire`、`progress_bar.node`）均为原生 Linux x86_64 ELF。
 - 修改文件：`Common/download/download_flatpak_ostree.sh`、`Common/README.md`、`notion/build_notion.sh`、`notion/README.md`、`.github/appimage-apps.json`、`.github/workflows/build.yml`、`Docs/packaging-classification.md`。
-- 验证状态：原补丁记录已完成公共脚本 `download_flatpak_ostree.sh` 实测检出、版本提取实测（`7.46.0`）、ELF 依赖核对、`write_scheme_hook.sh` 校验与 `bash -n` 语法检查。本次提交前核对完整差异、配置和调用关系，并收紧检出目录保护、统一标准调用行结构；修订后的正式 Actions 构建与 Linux 实机运行待确认。
+- 验证状态：已完成 Actions 正式构建并通过 Linux 实机验证（启动、`notion://` 登录回调、中文界面、Fcitx5 中文输入、关于窗口 `7.46.0 (172947a)` 与 GTK 文件保存对话框均正常），见[实机验证](#实机验证)。
