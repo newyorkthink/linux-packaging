@@ -1,6 +1,6 @@
 --- a/src/win.c
 +++ b/src/win.c
-@@ -872,6 +872,234 @@
+@@ -872,6 +872,233 @@
      return ret;
  }
  
@@ -8,7 +8,8 @@
 +/*
 + * Empty title fallback: when a window leaves _NET_WM_NAME / WM_NAME empty or
 + * blank (e.g. custom-titlebar Tauri/GTK apps), fall back to its .desktop Name
-+ * (host XDG applications, then AppImage APPDIR) and finally WM_CLASS.
++ * (AppImage APPDIR first to avoid host integrator suffixes, then host XDG
++ * applications) and finally WM_CLASS.
 + */
 +static GHashTable *desktop_names;
 +
@@ -201,6 +202,14 @@
 +
 +static void fillFallbackWindowTitle(Window win, char *dest, size_t dest_size)
 +{
++    char *appdir_name = findAppDirDesktopName(win);
++    if (appdir_name) {
++        bool copied = copyTrimmedWindowTitle(dest, dest_size, appdir_name);
++        g_free(appdir_name);
++        if (copied)
++            return;
++    }
++
 +    XClassHint class_hint = {0};
 +    bool has_class = XGetClassHint(dpy, win, &class_hint) != 0;
 +
@@ -210,17 +219,7 @@
 +            desktop_name = lookupHostDesktopName(class_hint.res_name);
 +        if (desktop_name && copyTrimmedWindowTitle(dest, dest_size, desktop_name))
 +            goto out;
-+    }
 +
-+    char *appdir_name = findAppDirDesktopName(win);
-+    if (appdir_name) {
-+        bool copied = copyTrimmedWindowTitle(dest, dest_size, appdir_name);
-+        g_free(appdir_name);
-+        if (copied)
-+            goto out;
-+    }
-+
-+    if (has_class) {
 +        if (!copyTrimmedWindowTitle(dest, dest_size, class_hint.res_class))
 +            copyTrimmedWindowTitle(dest, dest_size, class_hint.res_name);
 +    }
@@ -235,7 +234,7 @@
  //
  // add single window info into g.winlist and fix g.sortlist
  // used by x, rp, ...
-@@ -889,7 +1117,8 @@
+@@ -889,7 +1116,8 @@
  // 1. get name
  
      if (wm_name) {
@@ -245,7 +244,7 @@
      } else {
          // handle COMPOUND WM_NAME, see #177.
          XTextProperty text_prop;
-@@ -911,6 +1140,9 @@
+@@ -911,6 +1139,9 @@
          }
      }                           // guessing name without WM hints
  

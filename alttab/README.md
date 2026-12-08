@@ -145,7 +145,7 @@ dist/version.txt
 - `title-wrap.patch`：按实际字体像素宽度计算标题换行。
 - `navigation-keys.patch`：横向 `Left` / `h`、`Right` / `l` 导航。
 - `disable-default-kill-key.patch`：取消默认 `k` kill key，保留显式 `-dk` 自定义能力。
-- `empty-title-fallback.patch`：空窗口标题回退（宿主 `.desktop` `Name` → AppImage `APPDIR` `.desktop` `Name` → `WM_CLASS`；待实机确认）。
+- `empty-title-fallback.patch`：空窗口标题回退（AppImage `APPDIR` `.desktop` `Name` → 宿主 XDG `.desktop` `Name` → `WM_CLASS`；待实机确认）。
 
 其中图标、字体和标题排版相关 patch 已完成 Linux 实机确认；键盘导航与默认 kill key 调整已完成正式构建。维护时只允许为新的独立问题新增对应 patch，禁止为了“整理”或“优化”重新改写已验证 patch。补丁路径和应用顺序统一由 `patches/apply-icon-patch.sh` 管理；不得把兼容逻辑重新塞回 `build_alttab.sh`，也不得为验证加入 test workflow、smoke Job 或运行时测试代码。
 
@@ -229,5 +229,5 @@ dist/version.txt
 - 现象：部分自定义标题栏应用（如 `cc-switch`）在 AltTab 卡片中只显示图标，不显示文字标题。
 - 根因：`xprop _NET_WM_NAME WM_NAME WM_CLASS` 实测确认目标窗口的 `_NET_WM_NAME` 与 `WM_NAME` 均为空，而 `WM_CLASS` 正常（`"cc-switch", "Cc-switch"`）；上游 `addWindowInfo()` 在标题为空时不做回退。
 - 修改文件：新增 `patches/empty-title-fallback.patch`，并更新 `patches/apply-icon-patch.sh` 与 `README.md`；既有九个稳定补丁与 `build_alttab.sh` 均保持不变。
-- 修复内容：仅在 `WI.name` 为空或纯空白时触发回退，按顺序依次尝试宿主 XDG `.desktop` 的 `Name`、AppImage `APPDIR` 中 `.desktop` 的 `Name`（复用 `getWindowAppDir()` 含挂载命名空间兼容），最后回退到 `WM_CLASS`（优先 `res_class`，其次 `res_name`），并保证安全截断为合法 UTF-8。
+- 修复内容：仅在 `WI.name` 为空或纯空白时触发回退，按顺序依次尝试 AppImage `APPDIR` 中 `.desktop` 的 `Name`（复用 `getWindowAppDir()` 含挂载命名空间兼容，避免命中宿主桌面集成工具附加的 `(UNKNOWN)` 等后缀）、宿主 XDG `.desktop` 的 `Name`，最后回退到 `WM_CLASS`（优先 `res_class`，其次 `res_name`），并保证安全截断为合法 UTF-8。
 - 已知结果：已在 `sagb/alttab v1.8.0` 源码上验证全部 10 个补丁以 `--fuzz=0` 通过且编译链接无新增警告；待推送构建并在 Linux 实机确认。
