@@ -16,6 +16,11 @@
 4. 调用 `quick-sharun` 收集 `Notion`、`audio_proxy`、`chrome_crashpad_handler`、`resources/notion-meeting-notes-host`，并显式纳入原生 `.node` 模块及桌面集成所需的 `libnotify.so.4`、`libsecret-1.so.0`、`libayatana-appindicator3.so.1`、`libpipewire-0.3.so.0`、`libxkbcommon-x11.so.0`。
 5. 按标准生成包内 `zh_CN.UTF-8` locale，写入 `90-notion-arguments.hook`（`--no-sandbox`）与 `20-notion-protocol.hook`（注册 `notion://`、`notion-agents://`），建立相邻资源软链后封装 `dist/notion.AppImage`。
 
+## 维护说明
+
+- [模板差异说明](docs/template-deviations.md)：专用流程依据、公共固定注释与所有专属/兼容处理说明。
+- [打包分类](../Docs/packaging-classification.md#专用打包流程)：仅登记在「专用打包流程」一处。
+
 ## 运行
 
 ```bash
