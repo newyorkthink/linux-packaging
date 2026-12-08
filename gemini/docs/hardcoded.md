@@ -45,7 +45,7 @@
 - 为什么固定：当前包内已有有效 PNG；既有大写入口与简体中文启动器已经确认有效。
 - 固定内容：`resources/app.asar.unpacked/assets/icon.png`、`MAIN_BIN=Gemini`、`Gemini.AppImage`、`StartupWMClass=Gemini`；原样保留 `patches/Gemini` 的 `LANGUAGE=zh_CN:zh` 和 `--lang=zh-CN`；按标准增加包内 `zh_CN.UTF-8` 及对应 `LOCPATH`。
 - 作用：图标直接交给 quick-sharun，退出 ICO 转换链；保留原有入口、中文界面和输入支持。PNG 原始 SHA-256 为 `1545adfcb69b9c46b9239473f93434dda85d6c8733217b7c4455e9715adcfa8b`，仅作本次检查记录，不参与固定版本选择。
-- 原始报错：既有 ICO 路径曾报 `incorrect total size of bitmap` 和 `Gemini ICO does not contain a usable embedded PNG frame`，详细原始场景与已完成的旧修复继续保留在 README。官方 PNG 读取不经过这条转换链，也不恢复任务切换器图标注入。
+- 原始报错：既有 ICO 路径曾报 `incorrect total size of bitmap` 和 `Gemini ICO does not contain a usable embedded PNG frame`，详细原始场景与已完成的旧修复继续保留在 README。官方 PNG 读取不经过这条转换链，也不恢复旧的窗口图标注入；2026-12-08 起在确认 `assets/icon.png` 存在后移除 Windows 专用 `assets/icon.ico`，由上游主进程自然回退到 `icon.png`，并由 `patches/ensure_linux_package_version.py` 在 `package.json` 缺少 `version` 时补齐 Omaha 来源版本号。
 
 ## 其他保留的既有配置
 

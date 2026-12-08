@@ -59,7 +59,7 @@ quick-sharun 按标准重写时，从 [唯一标准模板](../anylinux_projects.
 | --- | --- | --- | --- | --- |
 | Gemini | [build_gemini.sh](../gemini/build_gemini.sh) | Google Omaha 动态取得 Windows x64 完整 NSIS 包；产品版本读取同次下载记录，Linux Electron 精确版本取自对应 `Gemini.exe`。 | export DEPLOY_GTK=1<br>export NO_STRIP=1 | [模板差异](../gemini/docs/template-deviations.md) |
 
-Gemini 保留现有中文启动器、已识别 PE 模块移除顺序及非 sticky 修补，直接使用包内 PNG。上游采用与未采用项见其 [上游差异](../gemini/docs/pkgforge-differences.md)，实际验证范围见 [README](../gemini/README.md)。
+Gemini 保留现有中文启动器、已识别 PE 模块移除顺序及非 sticky 修补，直接使用包内 PNG，并在重打包 ASAR 前移除 Windows 专用 `assets/icon.ico`（让主进程自然回退 `icon.png`）及补齐缺失的 `package.json` 版本号。上游采用与未采用项见其 [上游差异](../gemini/docs/pkgforge-differences.md)，实际验证范围见 [README](../gemini/README.md)。
 
 ## 用 quick-sharun 打包的 Tauri / GTK 程序
 

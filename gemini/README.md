@@ -97,6 +97,13 @@ Google Gemini Windows 桌面应用当前采用 Electron。Windows 正式安装�
 
 ### AppImage 实机验证
 
+2026-12-08，依据用户提供的 Gemini `1.24.1` Linux 实机截图，已确认：
+
+- AltTab 任务切换器中 Gemini 窗口正常显示官方四芒星图标（不再显示 Electron 默认原子图）；
+- “关于 Gemini”设置页面正常显示 `build 版本 1.24.1`（不再退化为 `0.0`）；
+- 中文界面正常显示。
+
+
 2026-11-02，依据用户提供的 Gemini 1.17.0 Linux 实机截图和运行日志，已确认：
 
 - AppImage 可以启动并创建主窗口，关于页面显示版本 `1.17.0`；
@@ -155,7 +162,7 @@ for_window [class="^gemini$"] floating enable, sticky disable
 
 构建侧仍保留 all-workspaces 的最小 Linux 兼容修补：仅将上游显式的 `setVisibleOnAllWorkspaces(true)` / `setVisibleOnAllWorkspaces(!0)` 改为 `false`。如果 Google 后续版本修改了这段产品层结构、脚本无法可靠识别，构建会停止，不会猜测性修改。
 
-当前不再对主 `BrowserWindow` 注入背景色、尺寸或其它窗口属性。任务切换器里的 Electron 原子图没有改掉，相关补丁已删除，见下方 2026-10-08 记录。i3 规则仍然匹配 `class="^gemini$"`。
+当前不再对主 `BrowserWindow` 注入背景色、尺寸或其它窗口属性。2026-12-08 起，构建期已移除 Windows 专用 `assets/icon.ico`，让上游 `src/main.js` 自然回退到官方 `assets/icon.png`，AltTab 已实机确认显示官方 Gemini 星标（2026-10-08 旧注入尝试的失败记录继续保留为历史）。i3 规则仍然匹配 `class="^gemini$"`。
 
 ## Windows 专用能力边界
 
@@ -230,7 +237,7 @@ dist/Gemini.AppImage
   2. `1.24.1` 的 `package.json` 不含 `version` 字段；Windows 端由 `Gemini.exe` PE 版本资源提供，Linux 通用 Electron 运行时缺失该字段时 `app.getVersion()` 退化为 `0.0`。
 - 修改文件：`gemini/build_gemini.sh`、`gemini/patches/ensure_linux_package_version.py`、`gemini/README.md`。
 - 处理：重打包 `app.asar` 前，在确认 `assets/icon.png` 存在的前提下删除 `app.asar.unpacked/assets/icon.ico` 与 `work/app-asar-linux/assets/icon.ico`，不修改 `src/main.js` 即可走官方自带的 `icon.png` 回退分支；新增 `ensure_linux_package_version.py`，仅在 `package.json` 缺少或为空 `version` 时写入 `work/source-version.txt` 记录的来源版本号。
-- 验证：已在真实 `1.24.1` 的 `package.json` 上验证版本补齐脚本输出 `"version": "1.24.1"`，并通过 `bash -n` 与 Python 语法检查；待 Actions 构建后在 Linux 实机确认任务切换器图标与关于页面版本号。
+- 验证：已在真实 `1.24.1` 的 `package.json` 上验证版本补齐脚本输出 `"version": "1.24.1"`，并通过 `bash -n` 与 Python 语法检查；Linux 实机截图已确认 AltTab 显示官方 Gemini 星标、关于页面显示 `build 版本 1.24.1`，见 [AppImage 实机验证](#appimage-实机验证)。
 
 ### 2026-11-02：补充 1.17.0 AppImage 实机验证
 
