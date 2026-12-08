@@ -33,6 +33,7 @@
 - `download/download_file.sh <HTTPS URL> <输出文件> [摘要] [User-Agent] [curl|wget|aria2c] [auto|http1.1] [curl 重试间隔] [DNS 备用解析 HTTPS URL]` 保留原下载、重试、超时和原子替换行为。不传摘要时保持原行为；无前缀的 64 位十六进制摘要和 `sha256:<摘要>` 使用 SHA-256，新增的 `sha512:<128 位十六进制摘要>` 使用 SHA-512，`blake2b:<128 位十六进制摘要>` 使用 GNU `b2sum` 校验 BLAKE2b-512。只有发布方确实提供旧式 MD5 时才显式传 `md5:<32 位十六进制摘要>`，其校验用途限于传输完整性。GitHub Release 资产仍须使用官方 SHA-256。摘要格式错误或校验失败时不替换已有输出文件。该扩展不改变其他专用下载入口各自的摘要格式。 第四个可选参数指定客户端标识，显式值优先；省略或传空字符串时，curl / wget 保留原默认标识，aria2c 使用仓库公共配置中的标识；不校验摘要而指定客户端标识时，第三个参数传空字符串。客户端标识包含回车或换行时拒绝下载。第五个可选参数显式选择下载器，默认仍为 `curl`；`wget` 共用原摘要校验、失败清理和原子替换，只用于直达 HTTPS 文件，不跟随重定向。该模式需要已有 `wget` 和 GNU `timeout`，总时限 900 秒，保留证书校验并使用 TLS 1.2；不读取 wget 配置或 netrc，不写 HSTS 文件。 `aria2c` 显式读取 [公共 HTTP 下载配置](./config/download/aria2.conf)，单服务器连接上限和分段数均为 16，最小分段和分块大小均为 1M；配置包含公开的模拟浏览器标识、IPv4 和 gzip 请求设置。它不读取个人 aria2 配置或 netrc；总时限仍为 900 秒，默认 TLS、证书校验、临时输出、原摘要校验、原子替换和失败清理保持不变，不自动跟随 Torrent / Metalink。公共配置按用途归类，规则见 [配置目录](./config/README.md)。
 - `download/download_apt_repository_deb.sh` 从调用方指定的 HTTPS APT 仓库读取签名索引，使用指定的官方密钥验证 `InRelease`，核对索引与 DEB 的 SHA-256、大小，以及 DEB 的包名、架构和版本；按 Debian 版本规则选择最高版本，成功后写入 DEB 与来源版本文件，stdout 只返回版本。不安装应用、不配置系统 APT 源；现有下载、版本读取和归档接口保持不变。完整参数与支持范围见下文。
 - `download/download_omaha_package.sh` 查询 Omaha 3.0 XML 更新服务，按调用方提供的应用 ID、渠道、平台、架构、下载源、路径前缀和文件名规则选择完整安装包，复用 `download_file.sh` 校验 SHA-256，并核对响应中的文件大小。成功后写入指定的安装包和版本文件，stdout 只返回版本；不安装或执行软件。完整参数、约束及调用方式见下文。
+- `download/download_flatpak_ostree.sh <HTTPS .flatpakrepo URL> <Flatpak 应用 ID> <架构> <分支> <检出输出目录>` 复用 `download_file.sh` 下载官方 `.flatpakrepo`，校验其中 HTTPS 仓库地址并解码 `GPGKey`，在隔离临时 OSTree 仓库中强制开启 `gpg-verify=true` 验签拉取并检出 `app/<应用 ID>/<架构>/<分支>` 至尚不存在的输出目录。不安装应用、不拉取 Flathub runtime；完整参数与约束见下文。
 - `download/download_verified_with_wayback.sh` 接收官方 HTTPS URL、目标文件、原 SHA-256 或显式带 `sha512:` 前缀的 SHA-512 和可选的 `--deb`、`--user-agent <客户端标识>`、`--downloader curl|wget|aria2c`；先调用 `download_file.sh`，未取得匹配摘要的文件时才查同一 URL 的 Internet Archive 快照，所有候选文件仍须通过原摘要，`--deb` 还核对 DEB 文件类型。 这些选项可以组合使用；`--downloader` 只选择官方文件的下载器，CDX 与归档请求继续使用原 curl 入口。指定的客户端标识统一传给官方文件、快照列表和归档文件请求；未指定时，官方文件使用所选下载器的默认或公共配置标识，CDX 与归档文件使用 curl 默认标识。客户端标识为空、包含回车或换行、选项重复或参数缺失时退出。
 - `download/download_html_checksum_asset.sh` 可选接收前置参数 `--json-html <HTML 字段路径>`，随后接收 HTML 校验表或 JSON API 的 URL、完整资产名的 Python 正则、资产目录 URL 和输出文件四个参数。只配对同一表格行中的文件名与 SHA-256，按文件名里的点分数字版本选择最高版本；匹配缺失、摘要冲突或最高版本不唯一时退出。指定 JSON 模式时只读取该字段的非空 HTML 字符串，再执行同一套表格解析；不自动猜测字段。来源和资产均通过 `download_file.sh` 下载，stdout 只返回版本，不安装应用或解包。
 - `download/download_html_linked_file.sh <HTTPS 页面> <资源 URL 正则> <输出文件> [SHA-256] [--version-regex <版本正则> --version-file <版本文件>]` 通过 `download_file.sh` 下载 HTTPS 页面，筛选符合 `<资源 URL 正则>` 的唯一 HTTPS 链接并下载目标文件（提供第四参数时同步校验 SHA-256）；成对传入 `--version-regex` 与 `--version-file` 且下载路径与版本路径不重合时，在下载与可选校验通过后写入第一捕获组版本，不含空白字符。
@@ -441,6 +442,19 @@ VERSION="$("$SCRIPT_DIR/../Common/download/download_omaha_package.sh" "<服务 U
 允许的 HTTPS 源只包含协议、主机和可选端口；目录前缀必须是解码后以 `/` 开始并结束的规范目录。响应须包含唯一匹配所请求应用 ID 的条目和唯一完整安装动作，并且只能有一个地址同时符合下载源和目录限制；不选择不确定的包或自动切换其他来源。
 
 SHA-256 接受 64 位十六进制或解码后恰为 32 字节的标准 / URL 安全 Base64；大小必须为正整数，版本须为一至四段点分数字。无更新、状态错误、匹配不唯一、元数据缺失、摘要无效、下载失败或大小不符均直接失败；协议、下载或校验失败时不覆盖已有安装包与版本文件。下载使用隔离临时目录，退出时清理本次临时文件。
+
+### 官方 Flatpak OSTree 仓库检出
+
+适用于官方通过 HTTPS `.flatpakrepo` 与 GPG 签名 OSTree 仓库发布 Linux 桌面应用的来源。入口依赖 Bash、Python 3、curl（经 `download_file.sh`）和 `ostree`；仓库地址、应用 ID、架构、分支与检出目录全部由调用方传入，不在公共代码中写死应用名称或域名。它只做 GPG 验签拉取与文件检出，不安装应用、不启动 Flatpak 守护进程，也不拉取 Flathub runtime。
+
+参数依次为：HTTPS `.flatpakrepo` URL、Flatpak 应用 ID、架构（如 `x86_64`）、分支（如 `stable`）、检出输出目录。所有参数均须非空，且输出目录不能为 `/` 或任何已存在的路径。
+
+```bash
+# 从官方 Flatpak 仓库 GPG 验签拉取并检出应用文件。
+"$SCRIPT_DIR/../Common/download/download_flatpak_ostree.sh" "<HTTPS .flatpakrepo URL>" "<Flatpak 应用 ID>" "x86_64" "stable" "work/checkout"
+```
+
+`.flatpakrepo` 中的 `[Flatpak Repo]` 必须提供合法 HTTPS `Url=` 与有效 Base64 `GPGKey=`；临时 OSTree 仓库强制启用 `gpg-verify=true`，拉取或验签失败时退出并自动清理临时目录；输出路径已存在时拒绝执行，检出成功后只移动到尚不存在的目标目录，不删除或覆盖已有路径。
 
 ### HTML 校验表中的官方 DEB
 

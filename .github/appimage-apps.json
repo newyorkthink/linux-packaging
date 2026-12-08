@@ -250,6 +250,17 @@
       "run_from_root": "false"
     },
     {
+      "key": "notion",
+      "kind": "standard",
+      "name": "Notion",
+      "script": "notion/build_notion.sh",
+      "dir": "notion",
+      "artifact_dir": "notion/dist",
+      "release_name": "notion.AppImage",
+      "software_key": "notion",
+      "run_from_root": "false"
+    },
+    {
       "key": "zotero",
       "kind": "standard",
       "name": "Zotero",

@@ -77,6 +77,7 @@ on:
           - moderncsv/build_moderncsv.sh
           - mpv/build_mpv.sh
           - newsboat/build_newsboat.sh
+          - notion/build_notion.sh
           - nvtop/build_nvtop.sh
           - obs-studio/build_obs-studio.sh
           - obsidian/build_obsidian.sh
