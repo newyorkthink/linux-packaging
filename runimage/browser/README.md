@@ -9,7 +9,45 @@
 - 上游基础环境：[VHSgunzo/runimage](https://github.com/VHSgunzo/runimage)；浏览器及依赖通过 Arch 官方仓库和 AUR 安装。
 - 技术栈：Firefox / Zen 使用 Gecko，Edge / Chrome / Brave / Vivaldi 使用 Chromium，并配置 GTK/Qt、字体、音频、图形和输入法相关依赖。
 - 构建入口：仓库 `.github/workflows/build_runimage.yml` 的 Browser Job，脚本路径为 `runimage/browser/setup_browser.sh`。
-- 打包过程：在 GitHub Actions 临时 RunImage 环境中安装软件、写入 `Run.rcfg`，再执行现有瘦身和打包命令；产物继续上传至 `latest` Release，资产名不变。
+- 打包过程：在 GitHub Actions 临时 RunImage 环境中安装软件、写入 `Run.rcfg`，再执行现有瘦身和打包命令；产物继续上传至 `latest` Release，超过分卷阈值时自动分卷发布，合并后的可执行文件名仍为 `browser`。
+
+## 下载与使用
+
+从 [latest Release](https://github.com/newyorkthink/linux-packaging/releases/tag/latest) 下载 Browser RunImage。
+
+- 不超过 2,000,000,000 字节时，发布 `browser` 和 `browser.SHA256SUMS`。
+- 超过 2,000,000,000 字节时，按 1500 MiB 自动分卷，发布 `browser.part00`、`browser.part01` 等全部分卷，以及 `browser.SHA256SUMS`。分卷数量取决于实际产物大小。
+- `browser.SHA256SUMS` 记录当前单文件或全部分卷的 SHA-256 校验值；校验文件最后上传，必须与数据文件来自同一次完整发布。
+- 每次更新只替换 Browser 自身资产，并清理不再使用的旧单文件或旧分卷，其他 RunImage 的发布方式及附件不变。
+
+### 单文件下载
+
+将 `browser` 和 `browser.SHA256SUMS` 下载到同一目录，在 Linux 终端进入该目录执行。校验失败时停止，不执行后续命令。
+
+```bash
+# 校验 Browser RunImage 文件
+sha256sum -c browser.SHA256SUMS
+
+# 赋予 Browser RunImage 执行权限
+chmod +x browser
+```
+
+### 分卷下载与合并
+
+将同一次发布的全部 `browser.part*` 分卷和 `browser.SHA256SUMS` 下载到同一个新的空目录，避免混入旧分卷。在 Linux 终端进入该目录，按顺序执行以下命令；校验失败时停止，不执行合并。合并命令会创建 `browser`，如目录中已有同名文件则会覆盖。
+
+```bash
+# 校验全部 Browser RunImage 分卷
+sha256sum -c browser.SHA256SUMS
+
+# 按分卷编号顺序合并，恢复完整的 Browser RunImage
+cat browser.part[0-9][0-9] > browser
+
+# 赋予合并后的 Browser RunImage 执行权限
+chmod +x browser
+```
+
+合并后的 `browser` 与原始构建产物格式一致，原有使用方式不变。分卷不是可独立执行的程序，不需要额外解压。
 
 ## Browser RunImage 运行参数说明
 
@@ -66,6 +104,12 @@
 - 验证状态：完成脚本语法和完整差异静态检查；未监控 Actions，构建及运行结果未验证。
 
 ## 变更记录
+
+### 2026-12-08：Browser RunImage 支持自动分卷发布
+
+- 构建产物超过 GitHub Release 单文件大小限制时，自动按 1500 MiB 分卷，并发布独立的 `browser.SHA256SUMS` 校验文件。
+- 保留全部浏览器及内置 CJK 字体，构建脚本、运行参数及其他 RunImage 的发布方式不变。
+- 验证状态：已静态核对发布分支、资产匹配范围、命名、触发条件及文件权限；实际构建、上传及合并结果尚未验证。
 
 ### 2026-09-13：浏览器环境迁入独立目录
 

@@ -165,6 +165,9 @@ jobs:
     runs-on: &runimage_runner ubuntu-latest
     permissions: &runimage_permissions {contents: write}
     env: {SCRIPT: 'runimage/browser/setup_browser.sh'}
+    concurrency:
+      group: runimage-browser-publish
+      cancel-in-progress: false
     steps: &runimage_steps
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -228,7 +231,69 @@ jobs:
             exit 1
           fi
 
-          gh release upload latest "$OUTPUT_PATH" --repo "$GITHUB_REPOSITORY" --clobber
+          # 仅 Browser 启用自动分卷，其他 RunImage 保持原有单文件发布方式。
+          if [[ "$SCRIPT" != runimage/browser/setup_browser.sh ]]; then
+            gh release upload latest "$OUTPUT_PATH" --repo "$GITHUB_REPOSITORY" --clobber
+            exit 0
+          fi
+
+          # 在独立目录准备本次 Browser 资产；超过 2,000,000,000 字节时按 1500 MiB 分卷。
+          PUBLISH_DIR="$(mktemp -d "$RUNNER_TEMP/browser-release.XXXXXXXX")"
+          if (( $(stat -c%s -- "$OUTPUT_PATH") > 2000000000 )); then
+            split -b 1500M -d -a 2 -- "$OUTPUT_PATH" "$PUBLISH_DIR/browser.part"
+            (cd "$PUBLISH_DIR" && sha256sum -- browser.part[0-9][0-9] > browser.SHA256SUMS)
+          else
+            mv -- "$OUTPUT_PATH" "$PUBLISH_DIR/browser"
+            (cd "$PUBLISH_DIR" && sha256sum -- browser > browser.SHA256SUMS)
+          fi
+
+          # 完整分页读取旧资产，只匹配 Browser 单文件、数字分卷和校验文件。
+          source Common/github/github_api.sh
+          RELEASE_ID="$(github_api_get "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/latest" | jq -er '.id | select(type == "number" and . > 0)')"
+          OLD_ASSETS=()
+          for ((page=1; ; page++)); do
+            ASSET_PAGE="$(github_api_get "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100&page=$page")"
+            PAGE_COUNT="$(jq -er 'if type == "array" and all(.[]; (.name | type) == "string") then length else error("invalid assets page") end' <<< "$ASSET_PAGE")"
+            MATCHES="$(jq -r '.[] | .name | select(test("^browser(\\.part[0-9]{2}|\\.SHA256SUMS)?$"))' <<< "$ASSET_PAGE")"
+            if [[ -n "$MATCHES" ]]; then
+              while IFS= read -r asset; do OLD_ASSETS+=("$asset"); done <<< "$MATCHES"
+            fi
+            if (( PAGE_COUNT < 100 )); then
+              break
+            fi
+          done
+
+          # 发布前撤下旧校验文件，避免在更新过程中误用旧校验清单。
+          for asset in "${OLD_ASSETS[@]}"; do
+            if [[ "$asset" == browser.SHA256SUMS ]]; then
+              Scripts/release/delete_asset.sh --repo "$GITHUB_REPOSITORY" --tag latest --asset "$asset" --yes
+            fi
+          done
+
+          # 先发布当前单文件或全部分卷；精确删除同名旧附件后上传，避免分页导致的同名冲突。
+          shopt -s nullglob
+          DATA_FILES=("$PUBLISH_DIR"/browser "$PUBLISH_DIR"/browser.part[0-9][0-9])
+          for file in "${DATA_FILES[@]}"; do
+            [[ -f "$file" ]] || continue
+            asset="${file##*/}"
+            for old_asset in "${OLD_ASSETS[@]}"; do
+              if [[ "$old_asset" == "$asset" ]]; then
+                Scripts/release/delete_asset.sh --repo "$GITHUB_REPOSITORY" --tag latest --asset "$asset" --yes
+                break
+              fi
+            done
+            gh release upload latest "$file" --repo "$GITHUB_REPOSITORY"
+          done
+
+          # 全部数据文件上传成功后，清理不再使用的旧 Browser 单文件或旧分卷。
+          for asset in "${OLD_ASSETS[@]}"; do
+            if [[ "$asset" != browser.SHA256SUMS && ! -f "$PUBLISH_DIR/$asset" ]]; then
+              Scripts/release/delete_asset.sh --repo "$GITHUB_REPOSITORY" --tag latest --asset "$asset" --yes
+            fi
+          done
+
+          # 最后上传校验清单，作为本次完整发布的标志。
+          gh release upload latest "$PUBLISH_DIR/browser.SHA256SUMS" --repo "$GITHUB_REPOSITORY"
 
   build_general_env:
     name: Build General Env RunImage
