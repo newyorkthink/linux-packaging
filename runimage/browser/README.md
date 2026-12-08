@@ -23,23 +23,24 @@
 
 ### 单文件下载
 
-当 Release 提供 `browser` 时，下载 `browser` 和 `browser.SHA256SUMS` 到同一个新建的空目录。在 Linux 终端进入该目录执行；以下路径仅为示例，按实际下载目录替换。
+当 Release 提供 `browser` 时，下载 `browser` 和 `browser.SHA256SUMS` 到同一个新建的空目录。以下路径仅为示例，按实际下载目录替换。
+
+在 Linux 终端执行：
 
 ```bash
 # 进入存放 browser 和校验文件的目录
 cd "$HOME/Downloads/browser-release"
 
-# 校验 Browser RunImage 文件；只有校验成功才设置执行权限
-if sha256sum -c browser.SHA256SUMS; then
-    # 赋予 Browser RunImage 执行权限
-    chmod +x browser
-else
-    # 校验失败时停止，不要运行文件
-    printf '%s\n' '校验失败，请重新下载 browser 和 browser.SHA256SUMS。' >&2
-fi
+# 校验 Browser RunImage 文件
+sha256sum -c browser.SHA256SUMS
 ```
 
-校验成功后，在同一目录启动：
+**确认校验结果显示 `browser: OK` 后，再执行以下命令；校验失败就停止，不要继续。**
+
+```bash
+# 赋予 Browser RunImage 执行权限
+chmod +x browser
+```
 
 ```bash
 # 启动 Browser RunImage
@@ -50,34 +51,35 @@ fi
 
 当前 `latest` Release 需要下载 `browser.part00`、`browser.part01` 和 `browser.SHA256SUMS`。通过 [latest Release](https://github.com/newyorkthink/linux-packaging/releases/tag/latest) 下载全部文件，并放入同一个新建的空目录。**如果 Release 页面出现更多 `browser.partXX` 文件，必须全部下载，不能只下载前两卷。**
 
-在 Linux 终端进入该目录执行。以下路径仅为示例，按实际下载目录替换：
+在 Linux 终端执行：
 
 ```bash
 # 进入存放全部分卷和校验文件的目录
 cd "$HOME/Downloads/browser-release"
 
-# 校验全部分卷；只有全部显示 OK 才执行合并
-if sha256sum -c browser.SHA256SUMS; then
-    # 按分卷编号顺序合并，生成新文件，避免覆盖已有的 browser
-    cat browser.part[0-9][0-9] > browser.rebuilt
-
-    # 赋予合并后的 Browser RunImage 执行权限
-    chmod +x browser.rebuilt
-else
-    # 校验失败时停止，不要合并或运行文件
-    printf '%s\n' '校验失败，请检查是否下载了同一 Release 的全部分卷和校验文件。' >&2
-fi
+# 校验全部 Browser RunImage 分卷
+sha256sum -c browser.SHA256SUMS
 ```
 
-校验通过并成功生成 `browser.rebuilt` 后，在同一目录启动：
+**确认每个分卷都显示 `OK` 后，再执行合并命令；任何一项校验失败就停止，不要继续。**
+
+```bash
+# 按分卷编号顺序合并，生成 browser.rebuilt
+cat browser.part[0-9][0-9] > browser.rebuilt
+```
+
+```bash
+# 赋予合并后的 Browser RunImage 执行权限
+chmod +x browser.rebuilt
+```
 
 ```bash
 # 启动合并后的 Browser RunImage
 ./browser.rebuilt
 ```
 
-- `sha256sum -c` 应对每个分卷显示 `OK`；只要有一项失败或提示 `No such file or directory`，就停止操作，检查是否漏下载文件、文件名是否正确，以及是否在存放文件的目录中执行命令。
-- `cat browser.part[0-9][0-9]` 会按分卷编号顺序合并当前目录中匹配的全部分卷。请使用新建的空目录，避免旧分卷混入。
+- `sha256sum -c browser.SHA256SUMS` 应对每个分卷显示 `OK`；只要有一项失败或提示 `No such file or directory`，就停止操作，检查是否漏下载文件、文件名是否正确，以及是否在存放文件的目录中执行命令。
+- `cat browser.part[0-9][0-9]` 按分卷编号顺序合并当前目录中匹配的全部分卷。当前构建使用两位数字编号；请使用新建的空目录，避免旧分卷混入。
 - `browser.partXX` 是数据分卷，不是可独立运行的程序，不需要单独赋予执行权限，也不需要解压。
 - 合并命令会覆盖同名的 `browser.rebuilt`；原有的 `browser` 文件不会被覆盖。
 - 合并后的文件与原始 Browser RunImage 格式一致，后续使用方式不变。
