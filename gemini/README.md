@@ -67,7 +67,7 @@ Google Gemini Windows 桌面应用当前采用 Electron。Windows 正式安装�
 4. 通过 `Common/download/download_latest_checksum_asset.sh` 从官方清单选择同版本 Linux x64 runtime，并校验 SHA-256；再通过公共归档入口解包 ZIP。
 5. 以完整 Linux runtime 为外壳，复制产品资源；沿用既有沙盒文件处理，资源中的 Windows `.exe` / `.dll` 不进入最终产品层。
 6. 完整提取 ASAR 后调用原有模块移除脚本，同时处理外置副本和提取副本，保留未知模块、路径和副本保护。
-7. 调用单参数的非 sticky 补丁，只修改显式 all-workspaces 调用，再重新封装 ASAR；不再核对回退日志或 Speak to Window 开关名称。
+7. 调用单参数的非 sticky 补丁，只修改显式 all-workspaces 调用；在确认官方 `assets/icon.png` 存在后移除 Windows 专用 `assets/icon.ico`（让主进程自然回退到 `icon.png`），并在 `package.json` 缺少 `version` 时写入来源版本号，再重新封装 ASAR；不再核对回退日志或 Speak to Window 开关名称。
 8. 直接把包内 `resources/app.asar.unpacked/assets/icon.png` 交给 quick-sharun，不再运行 ICO 转换；旧提取脚本和历史记录保留。原样安装简体中文启动器，并生成大写入口对应的 desktop。
 9. 通过公共版本入口读取来源版本并追加 desktop 元数据，使用原有运行项收集依赖；显式部署 GTK3，并按模板生成包内中文 locale。
 10. 使用 `quick-sharun --make-appimage` 输出 `dist/Gemini.AppImage`，仅在最终产物有效时通过原有公共入口写入 `dist/version.txt`。
@@ -221,6 +221,16 @@ dist/Gemini.AppImage
 ```
 
 ## 变更记录
+
+### 2026-12-08：修复 Linux 窗口默认原子图与关于页面版本号 `0.0`
+
+- 现象：Linux 任务切换器（AltTab）中 Gemini 窗口显示 Electron 默认原子图；最新版“关于 Gemini”页面显示 `build 版本 0.0`。
+- 根因（静态解包官方 `GeminiSetup-1.24.1_uncompressed.exe` 的 `app.asar` 确认）：
+  1. 主进程 `src/main.js` 的图标加载函数优先检查 `assets/icon.ico`，不存在时才回退到 `assets/icon.png`；原构建保留了 `icon.ico`，而 Electron Linux 的 `nativeImage.createFromPath()` 不支持 `.ico`，返回空图后退化为 Electron 默认原子图。
+  2. `1.24.1` 的 `package.json` 不含 `version` 字段；Windows 端由 `Gemini.exe` PE 版本资源提供，Linux 通用 Electron 运行时缺失该字段时 `app.getVersion()` 退化为 `0.0`。
+- 修改文件：`gemini/build_gemini.sh`、`gemini/patches/ensure_linux_package_version.py`、`gemini/README.md`。
+- 处理：重打包 `app.asar` 前，在确认 `assets/icon.png` 存在的前提下删除 `app.asar.unpacked/assets/icon.ico` 与 `work/app-asar-linux/assets/icon.ico`，不修改 `src/main.js` 即可走官方自带的 `icon.png` 回退分支；新增 `ensure_linux_package_version.py`，仅在 `package.json` 缺少或为空 `version` 时写入 `work/source-version.txt` 记录的来源版本号。
+- 验证：已在真实 `1.24.1` 的 `package.json` 上验证版本补齐脚本输出 `"version": "1.24.1"`，并通过 `bash -n` 与 Python 语法检查；待 Actions 构建后在 Linux 实机确认任务切换器图标与关于页面版本号。
 
 ### 2026-11-02：补充 1.17.0 AppImage 实机验证
 

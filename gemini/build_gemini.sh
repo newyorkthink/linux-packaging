@@ -86,6 +86,16 @@ bash "$SCRIPT_DIR/patches/remove_windows_native_addon.sh" "$SCRIPT_DIR/AppDir/bi
 # 本仓库兼容处理：仅取消已确认的跨工作区调用。
 python3 "$SCRIPT_DIR/patches/disable_visible_on_all_workspaces.py" work/app-asar-linux
 
+# 本仓库兼容处理：移除 Windows 专用 icon.ico，使主进程自然回退到官方 assets/icon.png。
+[[ -f AppDir/bin/resources/app.asar.unpacked/assets/icon.png && -f work/app-asar-linux/assets/icon.png ]] || {
+  printf '错误：未找到官方 assets/icon.png，无法安全移除 icon.ico。\n' >&2
+  exit 1
+}
+rm -f -- AppDir/bin/resources/app.asar.unpacked/assets/icon.ico work/app-asar-linux/assets/icon.ico
+
+# 本仓库兼容处理：当 package.json 缺少 version 时写入来源版本，避免 Linux 下关于页面显示 0.0。
+python3 "$SCRIPT_DIR/patches/ensure_linux_package_version.py" work/app-asar-linux work/source-version.txt
+
 # 用修补后的产品层重新生成归档。
 rm -f -- AppDir/bin/resources/app.asar
 asar pack work/app-asar-linux AppDir/bin/resources/app.asar
