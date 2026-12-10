@@ -125,6 +125,21 @@ LC_MESSAGES=zh_CN.UTF-8
 LOCPATH=${SHARUN_DIR}/lib/locale
 ENV
 
+# 本程序专属处理：隔离 fontconfig 配置与缓存，避免与宿主机缓存版本冲突导致每次启动重扫字体。
+mkdir -p AppDir/etc/fonts
+cat > AppDir/etc/fonts/wine-fonts.conf <<'EOF_FONTCONFIG'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <dir>/usr/share/fonts</dir>
+  <cachedir prefix="xdg">wine-appimage-fontconfig</cachedir>
+</fontconfig>
+EOF_FONTCONFIG
+cat >> AppDir/.env <<'ENV'
+FONTCONFIG_FILE=${SHARUN_DIR}/etc/fonts/wine-fonts.conf
+FONTCONFIG_PATH=${SHARUN_DIR}/etc/fonts
+ENV
+
 # 复用官方代码：剥离 Windows DLL 的调试符号。
 if [ "$ARCH" = 'x86_64' ]; then
   x86_64-w64-mingw32-strip -R .comment --strip-unneeded ./AppDir/lib/wine/x86_64-windows/*.dll

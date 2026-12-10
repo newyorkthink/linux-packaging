@@ -20,3 +20,4 @@
 | 用 `ADD_HOOKS`、`UPINFO` 启用自更新 | 更新沿用本仓库的 `latest` Release 和统一版本清单，上游自更新 hook 与更新信息不启用。 |
 | 使用标准主程序入口 | 保留旧包无参数打开 `winecfg` 的行为，其他命令和参数使用 [AnyLinux 的标准分派](https://github.com/pkgforge-dev/Anylinux-AppImages/blob/2e3e488fcd176fcfc9bb580e0ce26544c51af9e1/useful-tools/quick-sharun.sh#L4282-L4340)。 |
 | Wine 数据及语言 | 补齐 Arch 的 Wine 数据、Mono、Gecko 和构建时生成的简体中文 locale。 |
+| 直接沿用宿主机 Fontconfig 配置与缓存 | 内置独立 `AppDir/etc/fonts/wine-fonts.conf` 并通过 `.env` 指向 XDG 独立缓存目录 `wine-appimage-fontconfig`，避免跨发行版缓存版本冲突和扫描大量用户字体引起的 20 秒以上启动卡顿。 |

@@ -6,6 +6,8 @@
 
 无参数打开 AppImage 时进入 `winecfg`。也可以使用 `winecfg`、`winetricks`、`wineserver` 等子命令，或将 Windows 程序路径直接作为参数。Wine 仍使用默认的 `~/.wine` 或用户显式指定的 `WINEPREFIX`。Arch 已说明，以旧模式创建的纯 32 位 Prefix 不能直接用于新 WoW64。见 [Arch 迁移公告](https://archlinux.org/news/transition-to-the-new-wow64-wine-and-wine-staging/)。
 
+运行时使用包内独立的 `wine-fonts.conf`，仅扫描 `/usr/share/fonts` 并将 Fontconfig 缓存隔离到 `~/.cache/wine-appimage-fontconfig`（若设置了 `XDG_CACHE_HOME`，则位于 `$XDG_CACHE_HOME/wine-appimage-fontconfig`），避免与宿主机全局 Fontconfig 缓存冲突造成每次启动卡顿。
+
 在 Linux 终端进入 AppImage 所在目录后执行。
 
 ```bash
