@@ -26,7 +26,7 @@ pkgforge 将给包内 desktop 追加 `claude-desktop` 协议的命令保留为�
 # sed -i 's|MimeType=x-scheme-handler/claude;|MimeType=x-scheme-handler/claude;x-scheme-handler/claude-desktop;|' ./AppDir/share/applications/com.anthropic.Claude.desktop
 ```
 
-本次回调使用 `claude` 协议。构建脚本调用本仓库的公共 hook，在用户目录登记该协议，并通过 `%U` 把登录 URI 交给当前 AppImage。[构建脚本](../build_claude-desktop.sh#L65)
+本次回调使用 `claude` 协议。构建脚本调用本仓库的公共 hook，在用户目录登记该协议，并通过 `%U` 把登录 URI 交给当前 AppImage。[构建脚本](../build_claude-desktop.sh#L55)
 
 ## 各项作用、官方说明与本次状态
 

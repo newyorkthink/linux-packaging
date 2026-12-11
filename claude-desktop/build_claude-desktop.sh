@@ -52,16 +52,6 @@ VERSION="$("$SCRIPT_DIR/../Common/build/read_app_version.sh" pacman claude-deskt
 # 收集程序及其运行依赖。
 quick-sharun AppDir/bin/*
 
-# 在包里生成中文 locale，运行时不依赖用户机器是否生成过。
-mkdir -p AppDir/lib/locale
-localedef --no-archive -i zh_CN -f UTF-8 AppDir/lib/locale/zh_CN.utf8
-cat >> AppDir/.env <<'ENV'
-LANG=zh_CN.UTF-8
-LANGUAGE=zh_CN:zh
-LC_MESSAGES=zh_CN.UTF-8
-LOCPATH=${SHARUN_DIR}/lib/locale
-ENV
-
 # 本仓库兼容处理：启动时注册 claude://。包内 desktop 不会进入宿主 applications 目录。
 bash "$SCRIPT_DIR/../Common/desktop/write_scheme_hook.sh" \
   --output AppDir/bin/20-claude-desktop-protocol.hook \

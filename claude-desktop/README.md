@@ -20,7 +20,7 @@
 2. 清理本应用的 AppDir、dist、旧 DEB 和解包目录。公共 `Common/aur/download_deb_source.sh` 独立解析当前 AUR 来源并下载，通过 SHA-256 校验后写入 `claude-desktop.deb`；不从系统程序目录复制最终程序。
 3. 通过公共解包入口提取 DEB，把 `claude-desktop-unpacked/usr/lib/claude-desktop/` 整个程序目录原样放入 `AppDir/bin`。系统安装结果仅用于依赖、图标、desktop 及既定版本来源。
 4. 设置模板规定的打包元数据，对完整程序目录执行 `quick-sharun AppDir/bin/*`。不再单独部署 ELF 后补资源或手工建立资源链接。
-5. 按模板在第一次 quick-sharun 后生成包内 `zh_CN.UTF-8`，通过 `.env` 使用包内 locale。GTK3 输入模块由 quick-sharun 从已安装依赖收集。
+5. 不生成包内 `zh_CN.UTF-8` locale，也不在 `.env` 强制写入 `LANG`、`LANGUAGE`、`LC_MESSAGES` 或 `LOCPATH`，避免覆盖用户原有的系统语言环境，使 Claude Desktop 按运行环境选择语言。GTK3 输入模块仍由 quick-sharun 从已安装依赖收集。
 6. 调用公共协议入口生成 `AppDir/bin/20-claude-desktop-protocol.hook`。
 7. 生成最终 AppImage，成功后单行调用公共保存入口，写入 `dist/version.txt`。
 
@@ -137,6 +137,14 @@ chmod +x ./claude-desktop.AppImage
 
 浏览器将 `claude://` 登录链接当作搜索词，回调未进入 Claude Desktop。原构建只将 desktop 收入 AppImage，直接启动时缺少把回调交给 AppImage 的用户级协议登记。
 
-在最终封装前生成协议 hook，启动时通过当前 AppImage 的实际路径登记 `claude://`。[构建脚本](build_claude-desktop.sh#L65) · [固定配置说明](docs/hardcoded.md#登录回调协议)
+在最终封装前生成协议 hook，启动时通过当前 AppImage 的实际路径登记 `claude://`。[构建脚本](build_claude-desktop.sh#L55) · [固定配置说明](docs/hardcoded.md#登录回调协议)
 
 提交前静态核对了构建顺序、协议登记和 URI 参数传递。邮件登录回跳结果见 [实机验证](#实机验证)。
+
+### 2026-12-11 移除包内强制中文 locale
+
+原构建脚本套用 Electron 基础模板，在打包时生成包内 `zh_CN.UTF-8` 并通过 `AppDir/.env` 强制设置 `LANG=zh_CN.UTF-8`、`LANGUAGE=zh_CN:zh`、`LC_MESSAGES=zh_CN.UTF-8` 与 `LOCPATH`，会覆盖非中文系统环境下的原有语言设置。
+
+本次移除 `claude-desktop/build_claude-desktop.sh` 中的包内中文 locale 生成与 `.env` 语言覆写，使 Claude Desktop 按运行环境选择语言，并同步更新本 README、`docs/template-deviations.md` 与 `docs/pkgforge-differences.md` 中的流程说明和行号链接。
+
+提交前已完成补丁上下文、构建脚本剩余命令及执行顺序、文档链接的静态核对；未执行 `bash -n`，新产物的实际运行界面语言待实机确认。
