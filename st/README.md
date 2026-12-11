@@ -18,9 +18,13 @@
 
 构建时应用 [suckless 官方 clipboard 补丁](https://st.suckless.org/patches/clipboard/)，由 `patches/clipboard.patch` 在 `x.c` 的 `setsel()` 末尾增加 `clipcopy(NULL);`。这是编译进程序的行为；补丁来源和接入位置见 [专属打包差异](./docs/template-deviations.md#划选自动复制补丁)。
 
+## 桌面入口名称
+
+上游 `st.desktop` 的 `Name=st` 过短，在应用启动器中容易与其他名称包含 `st` 的程序混淆。构建时通过 `patches/desktop-name.patch` 将桌面入口的 `Name` 改为 `Simple Terminal` 并补充 `GenericName=Terminal`，保留原有 `Exec=st`、`Icon=st`、`Categories` 和 `StartupWMClass=st-256color` 不变。
+
 ## 运行和构建
 
-图形会话运行 dist/st.AppImage；需要打开文件时可以显式执行 st.AppImage -e nvim /path/to/file，和原有 Rofi 搜索脚本互不依赖。构建脚本由仓库的统一 AppImage 工作流在 Arch 环境调用，从 siduck/st 默认分支获取当前源码，读取 font-config.sh 的字体设置，并由 patches/apply_font_config.py 生成 config.h，再由 patches/apply_theme_config.py 写入源码默认主题；应用 patches/clipboard.patch 后，通过 make 安装、quick-sharun 打包，同时封装 st-256color 的 terminfo。专用打包流程及与标准模板的差异见 docs/template-deviations.md。上游复制输出、处理 URL 的快捷键还会调用宿主机的 dmenu、xclip 等工具，使用这些快捷键前需要在宿主机安装相应程序。上游项目地址：https://github.com/siduck/st 。
+图形会话运行 dist/st.AppImage；需要打开文件时可以显式执行 st.AppImage -e nvim /path/to/file，和原有 Rofi 搜索脚本互不依赖。构建脚本由仓库的统一 AppImage 工作流在 Arch 环境调用，从 siduck/st 默认分支获取当前源码，读取 font-config.sh 的字体设置，并由 patches/apply_font_config.py 生成 config.h，再由 patches/apply_theme_config.py 写入源码默认主题；应用 patches/clipboard.patch 和 patches/desktop-name.patch 后，通过 make 安装、quick-sharun 打包，同时封装 st-256color 的 terminfo。专用打包流程及与标准模板的差异见 docs/template-deviations.md。上游复制输出、处理 URL 的快捷键还会调用宿主机的 dmenu、xclip 等工具，使用这些快捷键前需要在宿主机安装相应程序。上游项目地址：https://github.com/siduck/st 。
 
 ## 2026-09-24：实机确认能打开并输入
 

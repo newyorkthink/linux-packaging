@@ -1,0 +1,11 @@
+--- a/st.desktop
++++ b/st.desktop
+@@ -1,6 +1,7 @@
+ [Desktop Entry]
+ Type=Application
+-Name=st
++Name=Simple Terminal
++GenericName=Terminal
+ Comment=simple-terminal emulator for X
+ Icon=st
+ Exec=st

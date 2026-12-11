@@ -27,6 +27,12 @@ st 从 `siduck/st` 默认分支下载当前提交的源码，生成构建所需�
 
 `build_st.sh` 在字体和主题处理完成后、`make` 编译安装前应用补丁；构建基础包已包含 `patch`，不增加依赖、环境变量或运行时辅助程序。保留字体、主题、原有快捷键及其余打包步骤。补丁使用 `--batch --forward --fuzz=0`，上游上下文变化或已应用时明确退出，不反向修改源码。
 
+## 桌面入口名称补丁
+
+上游 `siduck/st` 自带的 `st.desktop` 仅设置 `Name=st` 且未提供 `GenericName`，在桌面启动器中按名称检索时容易与其他程序冲突。构建时通过 `patches/desktop-name.patch` 将 `Name=st` 修改为 `Name=Simple Terminal`，并在其下方补充 `GenericName=Terminal`，其余字段（`Comment`、`Icon`、`Exec`、`Categories`、`StartupWMClass`）保持不变。
+
+`build_st.sh` 在应用 `patches/clipboard.patch` 之后、`make` 编译安装之前，同样以 `--batch --forward --fuzz=0` 应用该补丁，上游 `st.desktop` 上下文变化时明确退出。
+
 ## 已有实机记录
 
 本次通过记录与构建依据见 [README 的实机验证章节](../README.md#实机验证)；既有打开、输入及拼音候选框的确认记录继续保留在同一文档中。
