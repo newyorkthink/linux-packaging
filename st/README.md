@@ -4,7 +4,7 @@
 
 ## 字体修改入口
 
-只改本目录的 font-config.sh：ST_FONT_PRIMARY 是首选字体，ST_FONT_FALLBACKS 是按英文逗号分隔的后备字体，ST_FONT_PIXELS 是像素字号。默认首选 MonoLisa，中文用 WenQuanYi Zen Hei Mono 回退；这两个字体要由使用者自行安装，AppImage 不包含字体文件。以后加入其他字体时，将字体名称追加到 ST_FONT_FALLBACKS，再重新构建。安装后可用 fc-match 'MonoLisa' 和 fc-match 'WenQuanYi Zen Hei Mono' 检查字体是否存在；没有安装时 fontconfig 可能选别的字体。
+只改本目录的 font-config.sh：ST_FONT_PRIMARY 是首选字体，ST_FONT_FALLBACKS 是按英文逗号分隔的后备字体，ST_FONT_PIXELS 是像素字号。默认首选 MonoLisa，中文依次用 WenQuanYi Zen Hei Mono 和 Droid Sans Fallback 回退；这些字体均由宿主环境提供，AppImage 不包含字体文件。以后加入其他字体时，将字体名称追加到 ST_FONT_FALLBACKS，再重新构建。安装后可用 fc-match 'MonoLisa'、fc-match 'WenQuanYi Zen Hei Mono' 和 fc-match 'Droid Sans Fallback' 检查字体是否存在；没有安装时 fontconfig 可能选别的字体。
 
 构建后的主字体也可通过宿主机的 Xresources 覆盖：在 ~/.Xresources 中设置 st.font: MonoLisa:pixelsize=15，运行 xrdb -merge ~/.Xresources 后重开 st。此设置优先于构建默认值；改变字体回退列表或构建默认字号要改 font-config.sh 并重新构建。请注意旧的 st.font 配置可能会盖过新构建的默认字体。无需也不可向公开仓库提交 MonoLisa 字体文件。
 
