@@ -47,6 +47,8 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 
 2026-12-02 在 `pkgforge-dev` 检索 `filezilla`，未找到对应正式打包仓库（仅存在上游请求 Issue），仓库和构建代码两列继续留空；当前 Ubuntu 24.04 `linuxdeploy` 来源与专属差异见该行的说明链接。
 
+2026-12-11 在 `pkgforge-dev` 检索 `ipcheck` 与 `ai-ipcheck`，未找到对应打包仓库，仓库和构建代码两列留空；当前 Ubuntu 24.04 `linuxdeploy` 来源、专属差异与实机验证见该行的说明链接。
+
 | 本仓库项目 | 上游打包仓库 | 上游构建代码 | 本仓库说明 |
 | --- | --- | --- | --- |
 | [adspower-global](../adspower-global/build_adspower-global.sh) |  |  | [README](../adspower-global/README.md) |
@@ -85,6 +87,7 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 | [hermes-desktop](../hermes-desktop/build_hermes-desktop.sh) |  |  | [README](../hermes-desktop/README.md) |
 | [htop](../htop/build_htop.sh) | [htop-AppImage](https://github.com/pkgforge-dev/htop-AppImage) | [依赖](https://github.com/pkgforge-dev/htop-AppImage/blob/138bc266d885f0ac987921a99417aa1278169b76/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/htop-AppImage/blob/138bc266d885f0ac987921a99417aa1278169b76/make-appimage.sh) · [workflow](https://github.com/pkgforge-dev/htop-AppImage/blob/138bc266d885f0ac987921a99417aa1278169b76/.github/workflows/appimage.yml) | [上游差异](../htop/docs/pkgforge-differences.md) · [模板差异](../htop/docs/template-deviations.md) · [README](../htop/README.md) |
 | [i3wm](../i3wm/build_i3wm.sh) |  |  | [模板差异](../i3wm/docs/template-deviations.md) · [README](../i3wm/README.md) |
+| [ipcheck](../ipcheck/build_ipcheck.sh) |  |  | [模板差异](../ipcheck/docs/template-deviations.md) · [README](../ipcheck/README.md) |
 | [joplin](../joplin/build_joplin.sh) | [Joplin-Desktop-AppImage](https://github.com/pkgforge-dev/Joplin-Desktop-AppImage) | [依赖](https://github.com/pkgforge-dev/Joplin-Desktop-AppImage/blob/8fbdda883b6d276938d7b67a237032e0282a7252/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/Joplin-Desktop-AppImage/blob/8fbdda883b6d276938d7b67a237032e0282a7252/make-appimage.sh) · [workflow](https://github.com/pkgforge-dev/Joplin-Desktop-AppImage/blob/8fbdda883b6d276938d7b67a237032e0282a7252/.github/workflows/appimage.yml) | [README](../joplin/README.md) |
 | [kde-suite](../kde-suite/build_kde_suite.sh) |  |  | [README](../kde-suite/README.md) |
 | [keepass](../keepass/build_keepass.sh) |  |  | [README](../keepass/README.md) |

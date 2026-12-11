@@ -220,6 +220,7 @@ hook 只能由当前官方插件实际生成。存在 hook 时由 linuxdeploy �
 | MediaInfo | `mediainfo/build_mediainfo_linuxdeploy.sh` | linuxdeploy |
 | i3wm | `i3wm/build_i3wm.sh` | Ubuntu 24.04 原生 Runner，官方仓库 `i3-wm` 配合白名单提取 6 个伴随命令、内置 `etc/xdg` 默认配置回退、`i3status` 独立 ALSA Pulse 包装、官方 SVG 图标与无环境污染 `AppRun`（无框架插件），使用官方 Type 2 封装；严禁切回 `quick-sharun`。见 [专属差异](./i3wm/docs/template-deviations.md)。 |
 | PeaZip | `peazip/build_peazip.sh` | linuxdeploy + Qt 插件 |
+| ipcheck | `ipcheck/build_ipcheck.sh` | Ubuntu 24.04 Python 3 运行时与 PyPI `ai-ipcheck` 完整打包，CLI 无框架插件。 [专属差异](./ipcheck/docs/template-deviations.md) |
 | Joplin | `joplin/build_joplin.sh` | linuxdeploy + GTK 插件 |
 | Binance | `binance/build_binance.sh` | linuxdeploy + GTK 插件 |
 | XnView MP | `xnviewmp/build_xnviewmp.sh` | linuxdeploy + Qt 插件 |
