@@ -63,6 +63,7 @@ on:
           - hermes-desktop/build_hermes-desktop.sh
           - htop/build_htop.sh
           - i3wm/build_i3wm.sh
+          - ipcheck/build_ipcheck.sh
           - joplin/build_joplin.sh
           - kde-suite/build_kde_suite.sh
           - keepass/build_keepass.sh
@@ -928,6 +929,56 @@ jobs:
           version_file: 'i3wm/dist/version.txt'
           asset_name: 'i3.AppImage'
           artifact_dir: 'i3wm/dist'
+          github_token: ${{ github.token }}
+
+
+  build_ipcheck:
+    name: Build ipcheck
+    needs: plan
+    if: fromJSON(needs.plan.outputs.builds).ipcheck == 'true'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: build-appimage-ipcheck.AppImage
+      queue: max
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build ipcheck AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ipcheck
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ./build_ipcheck.sh
+
+      - name: Upload software version metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: software-version-ipcheck
+          path: ipcheck/dist/version.txt
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Publish to Latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" ipcheck/dist/ipcheck.AppImage
+
+      - name: Publish software version immediately
+        uses: ./.github/actions/publish-software-versions
+        with:
+          software_key: 'ipcheck'
+          version_file: 'ipcheck/dist/version.txt'
+          asset_name: 'ipcheck.AppImage'
+          artifact_dir: 'ipcheck/dist'
           github_token: ${{ github.token }}
 
 

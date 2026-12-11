@@ -91,7 +91,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `ST_THEME_ALPHA` | 构建 st 时写入的默认透明度。 | st |
 | `WINPODX_BUNDLE_DIR` | 指向 WinPodX AppDir 内的打包资源目录，写入生成的 AppRun。 | winpodx/patches/patch_appdir.py |
 | `WEBKIT2GTK_DIR` | WebKitGTK 库目录，构建时用来找到要打进包的文件。 | keyviz、grok-app |
-| `PYTHONPATH` | Python 模块搜索路径。 | .github |
+| `PYTHONPATH` | Python 模块搜索路径。 | .github；`ipcheck`（`AppRun` 指向包内 `usr/lib/ipcheck`） |
 | `XDG_DATA_HOME` | 用户数据目录。CI 里指到临时目录，避免写到构建机家目录。 | .github |
 
 ## quick-sharun 开关
@@ -138,9 +138,9 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `GUFW_SHARE` | Gufw 包内界面文件和图标等共享资源的根目录。 | `gufw/AppRun` |
 | `GUFW_PROFILES` | Gufw 包内预置应用规则的目录。 | `gufw/AppRun` |
 | `GUFW_LOCALE` | Gufw 包内翻译文件目录，供入口脚本绑定文本域。 | `gufw/AppRun` |
-| `PYTHONHOME` | 指定包内 Python 的标准库前缀，调用宿主命令前移除。 | `gufw/AppRun` |
-| `PYTHONNOUSERSITE` | 禁用包内 Python 的用户级 site-packages，调用宿主命令前移除。 | `gufw/AppRun` |
-| `PYTHONDONTWRITEBYTECODE` | 禁止运行时向程序目录写入 Python 字节码缓存，调用宿主命令前移除。 | `gufw/AppRun` |
+| `PYTHONHOME` | 指定包内 Python 的标准库前缀，调用宿主命令前移除。 | `gufw/AppRun`；`ipcheck`（`AppRun` 指向包内 `usr`） |
+| `PYTHONNOUSERSITE` | 禁用包内 Python 的用户级 site-packages，调用宿主命令前移除。 | `gufw/AppRun`；`ipcheck`（`AppRun` 设为 `1`） |
+| `PYTHONDONTWRITEBYTECODE` | 禁止运行时向程序目录写入 Python 字节码缓存，调用宿主命令前移除。 | `gufw/AppRun`；`ipcheck`（`AppRun` 设为 `1`） |
 | `GTK_DATA_PREFIX` | 指定当前运行副本的 GTK 数据前缀，调用宿主命令前移除。 | `gufw/AppRun` |
 | `GTK_EXE_PREFIX` | 将官方 GTK 插件的执行前缀映射到当前运行副本，提权时显式传入，调用宿主命令前移除。 | `gufw/AppRun` |
 | `GDK_PIXBUF_MODULE_FILE` | 指定当前运行副本中的 GdkPixbuf 加载器缓存，调用宿主命令前移除。 | `gufw/AppRun` |

@@ -732,6 +732,17 @@
       "software_key": "filezilla"
     },
     {
+      "key": "ipcheck",
+      "kind": "special",
+      "name": "ipcheck",
+      "script": "ipcheck/build_ipcheck.sh",
+      "dir": "ipcheck",
+      "artifact_dir": "ipcheck/dist",
+      "release_name": "ipcheck.AppImage",
+      "software_key": "ipcheck",
+      "run_from_root": "false"
+    },
+    {
       "key": "joplin",
       "kind": "special",
       "name": "Joplin",
