@@ -17,6 +17,7 @@
 ## 验证状态
 
 - 首版 `b656ea7` 的 PCManFM-Qt 2.5.0 已通过 [GitHub Actions 构建并发布](https://github.com/newyorkthink/linux-packaging/actions/runs/48950152511)。运行反馈显示文件管理器可启动并显示 AppImage 缩略图。
+- 图标与深色外观修订版 `7b5c680` 已通过 [GitHub Actions 构建并发布](https://github.com/newyorkthink/linux-packaging/actions/runs/48951981979)。
 - Fcitx5 输入待实机验证。
 
 ## 修复记录
@@ -24,3 +25,9 @@
 ### 2026-12-12 文件夹图标与深色外观
 
 首版运行时出现文件夹图标缺失和浅色界面。`build_pcmanfm-qt.sh` 补入 `breeze-dark`，明确包内图标和默认配置的搜索顺序，并在外部未指定平台主题时启用 Qt6ct。修订版的文件夹图标和深色外观待实机确认。
+
+### 2026-12-12 Breeze 48px 目录 MIME 图标
+
+实机反馈显示，普通目录图标呈约 22px 的白色线框。libfm-qt 优先使用 `GFileInfo` 给出的文件图标。普通本地目录的 GIO 图标候选中，`inode-directory` 排在通用的 `folder` 前。 [libfm-qt 取图标逻辑](https://github.com/lxqt/libfm-qt/blob/2.5.0/src/core/fileinfo.cpp#L272-L278) · [GLib 候选顺序](https://github.com/GNOME/glib/blob/2.90.0/gio/gcontenttype-fdo.c#L443-L451)
+
+上一版使用的 Breeze Icons 6.32.0 缺少 48px 的 `inode-directory.svg`，同名图标会从其他已提供的尺寸查找。本次在打包阶段补齐 48px 的相对软链接和索引。 [KDE Bug #506107 的上游修复](https://github.com/KDE/breeze-icons/commit/7e5fae7934ff14d73702c074da2926b9b4c08dbc)

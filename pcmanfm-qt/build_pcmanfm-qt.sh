@@ -68,6 +68,37 @@ mkdir -p AppDir/share/icons AppDir/share/thumbnailers AppDir/etc/xdg/pcmanfm-qt/
 cp -a -- /usr/share/icons/breeze /usr/share/icons/breeze-dark /usr/share/icons/hicolor AppDir/share/icons/
 [[ -d /usr/share/mime ]] && cp -a /usr/share/mime AppDir/share/
 
+# 本仓库兼容处理：将 KDE 的 48px 目录 MIME 图标修复应用于缺少该图标的包内主题。
+for theme_dir in AppDir/share/icons/breeze AppDir/share/icons/breeze-dark; do
+  theme_index="$theme_dir/index.theme"
+  directory_icon="$theme_dir/mimetypes/48/inode-directory.svg"
+
+  # 跳过没有可用源图标或已存在目标条目的主题。
+  if [[ ! -f "$theme_dir/places/48/folder.svg" || ! -f "$theme_index" || -e "$directory_icon" || -L "$directory_icon" ]]; then
+    continue
+  fi
+
+  # 在已知的旧版目录列表中按上游顺序插入 48px 条目。
+  if ! grep -Eq '^Directories=([^,]+,)*mimetypes/48(,|$)' "$theme_index"; then
+    if ! grep -Eq '^Directories=([^,]+,)*mimetypes/32,mimetypes/64(,|$)' "$theme_index"; then
+      continue
+    fi
+    sed -i '/^Directories=/s#mimetypes/32,mimetypes/64#mimetypes/32,mimetypes/48,mimetypes/64#' "$theme_index"
+  fi
+
+  # 补齐上游定义的 48px 目录节。
+  if ! grep -Fxq '[mimetypes/48]' "$theme_index"; then
+    printf '\n[mimetypes/48]\nSize=48\nContext=MimeTypes\nType=Fixed\n' >> "$theme_index"
+  fi
+
+  # 创建 48px MIME 图标目录。
+  mkdir -p -- "$theme_dir/mimetypes/48"
+  # 按 KDE 上游的相对路径引用同主题的文件夹图标。
+  ln -s -- ../../places/48/folder.svg "$directory_icon"
+  # 移除修改后失效的包内图标缓存。
+  rm -f -- "$theme_dir/icon-theme.cache"
+done
+
 # 本程序专属处理：为未配置用户设置的精简桌面提供 breeze 回退图标主题，避免默认回退到缺失的 oxygen。
 cat > AppDir/etc/xdg/pcmanfm-qt/default/settings.conf <<'CONF'
 [System]
