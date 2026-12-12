@@ -60,3 +60,13 @@
 - **先查官方是否自带 `qt.conf`**：官方 DEB、压缩包或现成 Qt AppImage 可能已在 `opt/<应用>/` 内自带 `qt.conf`（例如指向应用私有 Qt 的 `lib` / `plugins` 目录）。先读取原文件内容并核对包内插件位置，禁止盲目覆盖；原配置已指向包内有效目录时直接保留，只有它指向失效或宿主绝对路径时才按需调整。
 - **按证据最小补充**：不搬迁 `opt/` 主程序，也不为所有应用提前统一写入。仅当运行日志出现扫描宿主 Qt 插件目录或插件版本冲突、且主程序同目录确实缺少 `qt.conf` 时，再经确认补充最小 `qt.conf`，用相对路径指向 `AppDir/usr`（例如 `opt/<应用>/qt.conf` 写入 `Prefix = ../../usr` 与 `Plugins = plugins`；目录更深时按实际层数调整 `../`），并且只填写包内实际存在的目录项。写入时可保留存在性判断，避免后续上游版本自带 `qt.conf` 时被静默覆盖。
 - **解析依据**：按 Qt 官方 `qt.conf` 规则，Linux 下相对 `Prefix` 相对于可执行文件所在目录（`QCoreApplication::applicationDirPath()`）解析，`Plugins` 等条目相对于 `Prefix` 解析。
+
+## 清理 AppImage 运行时变量（终端与子进程启动器类应用）
+
+使用 `linuxdeploy` 或直接 `appimagetool` 手写 `AppRun` 时，Type 2 runtime 会自动向环境导出 `APPDIR`、`APPIMAGE`、`ARGV0`、`OWD`。与 `quick-sharun` 自带 `unset ARGV0` 不同，自定义 `AppRun` 若未主动清理，这些变量会直接透传给应用派生的子进程（`zsh` / `bash`、桌面子应用、嵌套 AppImage 等）。
+
+- **已知故障**：在 `zsh` 中，`ARGV0` 是特殊参数——只要环境变量 `ARGV0` 非空，`zsh` 执行任意外部命令时都会把该进程的 `argv[0]` 覆盖为 `$ARGV0`（即外层 AppImage 路径）。在由 `systemctl` 提供 `poweroff`、`reboot`、`halt`、`shutdown` 兼容软链接的宿主机环境中，`argv[0]` 被篡改后会退化为无参 `systemctl`（直接打印 unit 列表而无法关机）。此外，透传 `APPDIR`、`APPIMAGE`、`OWD` 也可能干扰在终端或启动器内继续运行的其他 AppImage。
+- **适用范围与前提**：适用于会派生用户 shell 或外部宿主程序的自定义 `AppRun`（终端模拟器如 Alacritty / Kitty、窗口管理器如 i3wm、应用启动器、带内置终端的编辑器/IDE 等），且须先确认主程序本身及内置更新功能（如自更新逻辑）在运行期不依赖 `APPDIR`、`APPIMAGE`、`ARGV0`、`OWD`。
+- **标准做法**：
+  - 单入口应用：在 `AppRun` 完成路径计算、即将 `exec` 主程序之前执行 `unset APPDIR APPIMAGE ARGV0 OWD`。
+  - 需要按 `ARGV0` 分派多入口的应用（如 `kitty`/`kitten`、`i3wm` 套件）：先完成 `ARGV0` 读取与分支选择，再执行 `unset APPDIR APPIMAGE ARGV0 OWD`，且不要额外 `export APPDIR`。

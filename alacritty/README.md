@@ -13,6 +13,14 @@
 
 ## 实机验证
 
+### 2026-12-12：用户实机验证通过
+
+用户已确认提交 [1db458ba](https://github.com/newyorkthink/linux-packaging/commit/1db458bad21bb680edb6a606e3149d0860611c62) 重新构建的 Alacritty AppImage 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 终端内 `poweroff` | 恢复正常关机，不再退化为 `systemctl` 列表。 |
+
 ### 2026-11-08：用户实机验证通过
 
 用户已确认 Alacritty 0.17.0 实机验证通过。
@@ -1308,3 +1316,10 @@ Message: fix(alacritty): add quick-sharun compiler dependency
 - 原因：`.github/workflows/build.yml` 的 Alacritty 专用 Job 使用 `runs-on: ubuntu-latest`，与本目录已确认的 Ubuntu 22.04 + LinuxDeploy 构建基线不一致。报错表明产物要求宿主机未提供的 GLIBC 符号版本；当前证据无法仅凭这一条错误精确判定生成该依赖的具体构建镜像版本。
 - 修复：只将该 Job 的 Runner 改为 `ubuntu-22.04`，避免构建环境跟随 `ubuntu-latest` 漂移；保留 `build_alacritty.sh`、现有 X11 IME 补丁、AppRun、运行库路径、依赖和公共打包流程，不在宿主机升级或替换 GLIBC。
 - 验证：已核对故障截图、正式构建入口、已记录的稳定基线以及本次修改范围；恢复后的 AppImage 已通过用户实机启动验证，`GLIBC_2.43` 启动错误不再出现。
+
+## 2026-12-12：清理 AppRun 透传的 AppImage 运行时变量
+
+- 故障：在 Alacritty AppImage 的 `zsh` 会话中执行 `poweroff` 时未触发关机，而是输出 `systemctl` unit 列表。
+- 原因：Type 2 runtime 导出的 `ARGV0` 未在 `AppRun` 中清理，透传进 `zsh` 后覆盖了外部命令的 `argv[0]`，在由 `systemctl` 提供兼容软链接的环境中导致 `poweroff` 退化为无参 `systemctl`。
+- 修复：在 `build_alacritty.sh` 内联 `AppRun` 的 `exec` 前新增 `unset APPDIR APPIMAGE ARGV0 OWD`，并同步更新 [专属差异](./docs/template-deviations.md)（见提交 [1db458ba](https://github.com/newyorkthink/linux-packaging/commit/1db458bad21bb680edb6a606e3149d0860611c62)）；不改动 X11 IME 补丁、`ubuntu-22.04` 基线与运行库配置。
+- 验证：重新构建的 `alacritty.AppImage` 已通过用户实机验证，`poweroff` 恢复正常。

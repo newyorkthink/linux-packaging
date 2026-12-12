@@ -61,7 +61,7 @@
 | [appimagetool 图标检查与 SVG 兼容处理](./appimagetool-icon-compatibility.md) | 上游图标变更、.DirIcon、PNG / SVG / XPM、librsvg2-bin、公共准备入口、最终封装 |
 | [linuxdeploy 更新与中间封装兼容](./linuxdeploy-update-compatibility.md) | continuous 工具变化、内置 appimagetool、中间与最终封装、根图标与权限错误、外部输出入口、公共准备、修复与验证边界 |
 | [打包 export 登记表](./packaging-export-registry.md) | 环境变量、用途、登记后使用 |
-| [AppRun 路径型环境变量](./apprun-path-environment.md) | PATH、LD_LIBRARY_PATH、XDG_DATA_DIRS、Qt 路径、临时整理适用范围、成品入口与目录证据、固定路径和继承变量拼接 |
+| [AppRun 路径型环境变量](./apprun-path-environment.md) | PATH、LD_LIBRARY_PATH、XDG_DATA_DIRS、Qt 路径、临时整理适用范围、成品入口与目录证据、固定路径和继承变量拼接、APPDIR / APPIMAGE / ARGV0 / OWD 运行时变量清理 |
 | [AppImage 自定义协议登记](./appimage-scheme-handler.md) | scheme、OAuth、浏览器回调、desktop |
 | [Release 发布历史](./release-history.md) | 发布机制历史；现行规则仍见 AGENTS.md |
 
