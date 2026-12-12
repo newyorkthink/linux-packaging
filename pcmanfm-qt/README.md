@@ -23,6 +23,7 @@
 - 首版 `b656ea7` 的 PCManFM-Qt 2.5.0 已通过 [GitHub Actions 构建并发布](https://github.com/newyorkthink/linux-packaging/actions/runs/48950152511)。运行反馈显示文件管理器可启动并显示 AppImage 缩略图。
 - 图标与深色外观修订版 `7b5c680` 已通过 [GitHub Actions 构建并发布](https://github.com/newyorkthink/linux-packaging/actions/runs/48951981979)。
 - `86811b6` 已通过 [GitHub Actions 构建并发布](https://github.com/newyorkthink/linux-packaging/actions/runs/48955685368)。
+- 最终版 `f341f96` 已通过 [GitHub Actions 构建并发布](https://github.com/newyorkthink/linux-packaging/actions/runs/48957635774)。
 
 ## 实机验证
 
@@ -36,7 +37,8 @@
 | 图标与深色外观 | 普通目录与特殊目录均显示蓝色 Breeze 图标，深色外观和侧栏图标正常。 |
 | Fcitx5 中文输入 | 搜索对话框可正常调用 Fcitx5 并输入中文。 |
 | 缩略图 | AppImage、图片和 MP4 视频的缩略图显示正常。 |
-| 虚拟机共享盘 | 虚拟机内可以访问共享挂载盘。 |
+| 应用菜单与打开方式 | 侧栏 **Applications** 分类与应用列表、右键“打开方式 → 其他应用程序”分类树均正常显示。 |
+| 文件关联与挂载盘 | 双击图片可自动调用 `qView`，宿主机外接挂载盘与虚拟机共享盘均可正常访问。 |
 
 ## 修复记录
 
