@@ -83,6 +83,7 @@ on:
           - obs-studio/build_obs-studio.sh
           - obsidian/build_obsidian.sh
           - parsec/build_parsec.sh
+          - pcmanfm-qt/build_pcmanfm-qt.sh
           - peazip/build_peazip.sh
           - picom/build_picom.sh
           - poppler-utils/build_poppler-utils.sh

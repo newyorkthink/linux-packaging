@@ -349,6 +349,17 @@
       "run_from_root": "false"
     },
     {
+      "key": "pcmanfm_qt",
+      "kind": "standard",
+      "name": "PCManFM-Qt",
+      "script": "pcmanfm-qt/build_pcmanfm-qt.sh",
+      "dir": "pcmanfm-qt",
+      "artifact_dir": "pcmanfm-qt/dist",
+      "release_name": "pcmanfm-qt.AppImage",
+      "software_key": "pcmanfm-qt",
+      "run_from_root": "false"
+    },
+    {
       "key": "peazip",
       "kind": "special",
       "name": "PeaZip",
