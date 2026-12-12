@@ -10,7 +10,7 @@ cd "$SCRIPT_DIR"
 # 打包工具。GTK、输入法不要塞进这一行。
 "$SCRIPT_DIR/../Common/arch/install_packages.sh" --base
 # 安装官方软件包及运行依赖。
-"$SCRIPT_DIR/../Common/arch/install_packages.sh" "pcmanfm-qt" fcitx5-qt qt6ct kvantum lxqt-qtplugin qt6-svg breeze-icons appimage-thumbnailer
+"$SCRIPT_DIR/../Common/arch/install_packages.sh" "pcmanfm-qt" fcitx5-qt qt6ct kvantum lxqt-qtplugin qt6-svg breeze-icons lxqt-menu-data appimage-thumbnailer
 
 # 清掉上次的打包目录。
 "$SCRIPT_DIR/../Common/build/prepare_x86_64_workspace.sh" "$SCRIPT_DIR" --skip-create AppDir dist
@@ -67,6 +67,13 @@ mkdir -p AppDir/share/icons AppDir/share/thumbnailers AppDir/etc/xdg/pcmanfm-qt/
 # 复制图标主题并保留符号链接。
 cp -a -- /usr/share/icons/breeze /usr/share/icons/breeze-dark /usr/share/icons/hicolor AppDir/share/icons/
 [[ -d /usr/share/mime ]] && cp -a /usr/share/mime AppDir/share/
+
+# 本程序专属处理：补齐 Applications 和“打开方式 → 其他应用程序”使用的菜单数据。
+mkdir -p AppDir/etc/xdg/menus AppDir/share/desktop-directories
+# 复制 LXQt 会话内外使用的两个菜单定义。
+cp -a -- /etc/xdg/menus/lxqt-applications-fm.menu /etc/xdg/menus/lxqt-applications.menu AppDir/etc/xdg/menus/
+# 复制 LXQt 菜单分类的名称、翻译和图标定义。
+cp -a -- /usr/share/desktop-directories/lxqt-*.directory AppDir/share/desktop-directories/
 
 # 本仓库兼容处理：将 KDE 的 48px 目录 MIME 图标修复应用于缺少该图标的包内主题。
 for theme_dir in AppDir/share/icons/breeze AppDir/share/icons/breeze-dark; do

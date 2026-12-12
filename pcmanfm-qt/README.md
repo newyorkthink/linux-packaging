@@ -14,20 +14,42 @@
 - 如目录中的大型 `.AppImage` 未显示图标缩略图，可在 PCManFM-Qt 的 **Edit → Preferences → Thumbnail** 中调大缩略图大小上限或关闭外部缩略图大小限制。
 - 包内 `breeze` 是默认配置里的回退图标主题。已有配置优先读取。若旧配置仍使用 `oxygen`，且 **Edit → Preferences → Display** 显示 **Icon theme**，可直接在这里选用 Breeze。
 
+## 已知限制
+
+- 侧栏的 **Computer**（`computer:///`）和 **Network**（`network:///`）依赖 GVFS 后端。本次运行反馈中，这两个入口提示 `Operation not supported`。已挂载的本地设备可从侧栏 **Devices** 打开，支持卸载或弹出的设备会提供相应操作。可在这两个入口的右键菜单中选择 **Hide**。
+
 ## 验证状态
 
 - 首版 `b656ea7` 的 PCManFM-Qt 2.5.0 已通过 [GitHub Actions 构建并发布](https://github.com/newyorkthink/linux-packaging/actions/runs/48950152511)。运行反馈显示文件管理器可启动并显示 AppImage 缩略图。
 - 图标与深色外观修订版 `7b5c680` 已通过 [GitHub Actions 构建并发布](https://github.com/newyorkthink/linux-packaging/actions/runs/48951981979)。
-- Fcitx5 输入待实机验证。
+- `86811b6` 已通过 [GitHub Actions 构建并发布](https://github.com/newyorkthink/linux-packaging/actions/runs/48955685368)。
+
+## 实机验证
+
+### 2026-12-12：用户实机验证通过
+
+用户已确认 PCManFM-Qt AppImage 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 启动 | 宿主机与虚拟机均可正常启动，终端无异常报错。 |
+| 图标与深色外观 | 普通目录与特殊目录均显示蓝色 Breeze 图标，深色外观和侧栏图标正常。 |
+| Fcitx5 中文输入 | 搜索对话框可正常调用 Fcitx5 并输入中文。 |
+| 缩略图 | AppImage、图片和 MP4 视频的缩略图显示正常。 |
+| 虚拟机共享盘 | 虚拟机内可以访问共享挂载盘。 |
 
 ## 修复记录
 
 ### 2026-12-12 文件夹图标与深色外观
 
-首版运行时出现文件夹图标缺失和浅色界面。`build_pcmanfm-qt.sh` 补入 `breeze-dark`，明确包内图标和默认配置的搜索顺序，并在外部未指定平台主题时启用 Qt6ct。修订版的文件夹图标和深色外观待实机确认。
+首版运行时出现文件夹图标缺失和浅色界面。`build_pcmanfm-qt.sh` 补入 `breeze-dark`，明确包内图标和默认配置的搜索顺序，并在外部未指定平台主题时启用 Qt6ct。
 
 ### 2026-12-12 Breeze 48px 目录 MIME 图标
 
 实机反馈显示，普通目录图标呈约 22px 的白色线框。libfm-qt 优先使用 `GFileInfo` 给出的文件图标。普通本地目录的 GIO 图标候选中，`inode-directory` 排在通用的 `folder` 前。 [libfm-qt 取图标逻辑](https://github.com/lxqt/libfm-qt/blob/2.5.0/src/core/fileinfo.cpp#L272-L278) · [GLib 候选顺序](https://github.com/GNOME/glib/blob/2.90.0/gio/gcontenttype-fdo.c#L443-L451)
 
 上一版使用的 Breeze Icons 6.32.0 缺少 48px 的 `inode-directory.svg`，同名图标会从其他已提供的尺寸查找。本次在打包阶段补齐 48px 的相对软链接和索引。 [KDE Bug #506107 的上游修复](https://github.com/KDE/breeze-icons/commit/7e5fae7934ff14d73702c074da2926b9b4c08dbc)
+
+### 2026-12-12 补齐 Applications 菜单定义
+
+运行反馈显示，点击侧栏 **Applications**（`menu://applications/`）会提示缺少 `lxqt-applications-fm.menu`。上一版构建环境已通过 libfm-qt 的依赖安装 `lxqt-menu-data`。本次将该包的两个应用菜单定义和 LXQt 分类资源纳入 AppImage，供 **Applications** 和 **打开方式 → 其他应用程序** 使用。 [LXQt 菜单文件说明](https://github.com/lxqt/lxqt-menu-data/blob/2.5.0/README.md#menu-files)
