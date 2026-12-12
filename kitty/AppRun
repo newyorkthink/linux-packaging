@@ -8,9 +8,8 @@ fi
 KITTY_HOME="$APPDIR/usr/lib/kitty.app"
 KITTY_TERMINFO_DIR="$KITTY_HOME/share/terminfo"
 
-export APPDIR
+ORIG_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
 export PATH="$KITTY_HOME/bin:${PATH:-/usr/bin:/bin}"
-export LD_LIBRARY_PATH="$KITTY_HOME/lib:${LD_LIBRARY_PATH:-}"
 export XDG_DATA_DIRS="$KITTY_HOME/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 
 # kitty 设置 TERM=xterm-kitty；tmux 和其他 ncurses 程序必须能读取对应数据库。
@@ -34,6 +33,9 @@ case "$command_name" in
     KITTY_COMMAND="$KITTY_HOME/bin/kitty"
     ;;
 esac
+
+# 清理 AppImage 运行时注入的变量，避免终端内 zsh 继承 ARGV0 篡改子命令的 argv[0]。
+unset APPDIR APPIMAGE ARGV0 OWD
 
 # Fcitx5 在 X11 下通过 kitty 的 IBus GLFW 后端提供输入法。
 # 不继承外部 IBUS_ADDRESS，避免旧会话或固定地址让 kitty 接入失效的 IBus。
@@ -115,8 +117,22 @@ if [[ "$should_check_ibus" -eq 1 ]]; then
     fi
   fi
 
+  # 仅在显式指定地址文件、已存在历史地址文件（兼容容器或独立封装内的输入法）、
+  # 当前用户已有输入法进程，或系统已安装 fcitx5/ibus-daemon 时等待；
+  # 从未配置且未运行输入法的环境直接跳过，避免空等 20 秒。
+  should_wait_ibus=0
+  current_uid="$(id -u)"
+  if [[ -n "${IBUS_ADDRESS_FILE:-}" ]] \
+    || [[ -e "$ibus_file" ]] \
+    || pgrep -u "$current_uid" -x fcitx5 >/dev/null 2>&1 \
+    || pgrep -u "$current_uid" -x ibus-daemon >/dev/null 2>&1 \
+    || command -v fcitx5 >/dev/null 2>&1 \
+    || command -v ibus-daemon >/dev/null 2>&1; then
+    should_wait_ibus=1
+  fi
+
   # 开机自启时最多等待 20 秒；必须是本次开机的新地址，并连续 3 秒没有再变化。
-  if [[ "$ibus_ready" -eq 0 && -n "$ibus_file" ]]; then
+  if [[ "$ibus_ready" -eq 0 && "$should_wait_ibus" -eq 1 && -n "$ibus_file" ]]; then
     previous_snapshot=""
     stable_ticks=0
     for ((attempt=0; attempt<80; attempt++)); do
@@ -163,7 +179,8 @@ if [[ "$command_name" != "kitten" && -n "${TMUX:-}" ]]; then
   unset TMUX TMUX_PANE
 fi
 
-# 只过滤没有 desktop portal 时产生的已知无害警告。
-"$KITTY_COMMAND" "$@" 2> >(
-  sed -u '/process_desktop_settings: failed with error: org\.freedesktop\.DBus\.Error\.ServiceUnknown:/d' >&2
-)
+# 只过滤没有 desktop portal 时产生的已知无害警告；仅为 kitty 传入包内运行库路径，避免污染宿主 sed。
+LD_LIBRARY_PATH="$KITTY_HOME/lib${ORIG_LD_LIBRARY_PATH:+:$ORIG_LD_LIBRARY_PATH}" \
+  "$KITTY_COMMAND" "$@" 2> >(
+    sed -u '/process_desktop_settings: failed with error: org\.freedesktop\.DBus\.Error\.ServiceUnknown:/d' >&2
+  )

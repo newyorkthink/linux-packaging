@@ -82,3 +82,9 @@ Kitty 的 AppRun 正文有 169 行，包含 kitten 分派、输入法、terminfo
 将单独的 `mkdir -p "$KITTY_DIR"` 和 `tar -xJof` 改为一次调用 `Common/archive/extract_archive.sh`，由公共入口创建目标目录并解包 `.txz`。删除 `test -x "$KITTY_DIR/bin/kitten"` 及其注释，不再在应用构建脚本中重复进行包内程序的预检查。此前“精简检查的边界”所列 `bin/kitten` 检查为当时的保留方案，本节记录其后续移除。
 
 本次不改 `AppRun`、包内 `kitten` 分派、实际版本读取、`prepare_appdir.sh`、构建依赖、封装工具及最终产物接口；前述旧调用与历史说明保留。
+
+## 2026-12-12：AppRun 清理运行环境变量、隔离运行库路径与收敛 IBus 等待条件
+
+- 在 `kitty/AppRun` 完成 `ARGV0` 入口分派（区分 `kitty` 与 `kitten`）后，显式 `unset APPDIR APPIMAGE ARGV0 OWD` 并移除多余的 `export APPDIR`，避免终端内 `zsh` 继承 `ARGV0` 篡改 `poweroff` 等子命令的 `argv[0]`。
+- 移除 `LD_LIBRARY_PATH` 的全局导出，改为仅在执行主程序时传入包内 `lib` 目录，避免污染用于过滤 stderr 的宿主机 `sed`（消除 `libpcre2-8.so.0` 版本信息警告）。
+- IBus 地址文件 20 秒等待循环收敛为仅在以下任一条件满足时执行：显式设置了 `IBUS_ADDRESS_FILE`、目标 `$ibus_file` 历史文件已存在（兼容容器或独立封装内运行的输入法）、当前用户（`pgrep -u "$(id -u)"`）已有 `fcitx5` 或 `ibus-daemon` 进程、或系统已安装 `fcitx5` / `ibus-daemon`。从未配置且未运行输入法的环境直接跳过等待。
