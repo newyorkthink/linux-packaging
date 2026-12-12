@@ -95,6 +95,9 @@ export XLOCALEDIR="$HERE/usr/share/X11/locale"
 # 本程序专属处理：沿用宿主系统的 terminfo 数据库。
 export TERMINFO="/usr/share/terminfo"
 
+# 本程序专属处理：清理 AppImage 运行时注入的变量，避免终端内 zsh 继承 ARGV0 篡改子命令的 argv[0]。
+unset APPDIR APPIMAGE ARGV0 OWD
+
 # 启动包内程序，并保留传入的命令行参数。
 exec "$HERE/usr/bin/alacritty" "$@"
 APPRUN

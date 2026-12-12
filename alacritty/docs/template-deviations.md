@@ -15,7 +15,7 @@
 | 下载打包工具 | 复用 `prepare_linuxdeploy_tools.sh`，不启用 GTK、Qt、GStreamer 插件。 | 工具、Type 2 runtime 和环境配置由公共入口负责。 |
 | 下载并准备应用 | 公共 GitHub 入口取得最新正式版源码和标签；使用 `git apply --check` 核对并应用 `patches/0001-x11-keep-ime-enabled.patch`，随后 `cargo build --release`。 | 保留 X11 IME 常开保护；补丁不匹配则构建失败，不允许静默跳过。 |
 | 准备桌面资源和运行库 | 复制源码编译的二进制并执行 `strip --strip-unneeded`；取同一正式版的 desktop 与 SVG 图标，复制 XKB / Compose 数据。 | 不使用 Ubuntu APT 的旧版程序；保留原 LinuxDeploy 输入运行环境。 |
-| 准备 AppRun | 在主脚本内联写入 `AppDir/AppRun`，设置包内运行库路径、共享数据目录、XKB / Compose 数据和宿主 terminfo。 | 不继承外层 AppImage 的库路径；原外置 AppRun 不再使用。 |
+| 准备 AppRun | 在主脚本内联写入 `AppDir/AppRun`，设置包内运行库路径、共享数据目录、XKB / Compose 数据和宿主 terminfo，并在 `exec` 前清理 `APPDIR`、`APPIMAGE`、`ARGV0`、`OWD`。 | 不继承外层 AppImage 的库路径，并避免终端内 `zsh` 继承 `ARGV0` 篡改 `poweroff` 等子命令的 `argv[0]`；原外置 AppRun 不再使用。 |
 | 核心打包 | 使用 LinuxDeploy，显式带入 `libxkbcommon-x11.so.0`、官方桌面入口和图标。 | 不额外强制添加其他 XKB 库；其余依赖按 LinuxDeploy 解析。 |
 | 整理产物 | 单行调用 `package_appimage.sh`，封装 `dist/alacritty.AppImage` 并保存 `dist/version.txt`。 | Runtime、权限、校验值及版本记录由公共入口处理。 |
 
