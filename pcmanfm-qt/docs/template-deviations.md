@@ -9,4 +9,4 @@
 | 元数据 | 增加 `MAIN_BIN="pcmanfm-qt"` 与 `DEPLOY_QT=1`。 | 同次收集了 `pcmanfm-qt` 和 `appimage-thumbnailer` 两个可执行文件，需显式固定启动主入口并部署 Qt 6 运行时。 |
 | 语言环境 | 不生成包内中文 locale，不强制设置 `LANG`/`LANGUAGE`。 | 按需求保持宿主默认语言环境，同时保留 Qt 6 Fcitx5/IBus 输入上下文支持。 |
 | 资源收集 | 初次调用 quick-sharun 时传入 `/usr/share/pcmanfm-qt` 和 `/usr/share/libfm-qt6`。 | 在收集阶段同时部署应用数据，并由 quick-sharun 处理程序内的数据路径。 |
-| 图标回退与缩略图 | 随包复制 `breeze`/`hicolor`、`/usr/share/mime`，写入默认 `FallbackIconThemeName=breeze`（通过 hook 追加 `XDG_CONFIG_DIRS`）与相对命令名的 `appimage-thumbnailer.thumbnailer`。 | 避免精简桌面环境回退到缺失的 `oxygen` 图标主题，并让 `libfm-qt` 直接通过包内 `PATH` 与 `XDG_DATA_DIRS` 调用 `appimage-thumbnailer`。 |
+| 图标、深色主题与缩略图 | 随包复制 `breeze`/`breeze-dark`/`hicolor`、`/usr/share/mime`，写入默认 `FallbackIconThemeName=breeze` 与相对命令名的 `appimage-thumbnailer.thumbnailer`，并在 `90-pcmanfm-qt-runtime.hook` 中将 `$APPDIR/share` 放在 `XDG_DATA_DIRS` 首位、将 `$APPDIR/etc/xdg` 追加到 `XDG_CONFIG_DIRS` 末尾，按需默认启用 `QT_QPA_PLATFORMTHEME=qt6ct`。 | 为 Qt 提供深色图标资源和用户已配置的调色板，保留现有配置优先级，并让 `libfm-qt` 继续从包内查找缩略图器。 |

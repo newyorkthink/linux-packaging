@@ -62,11 +62,10 @@ for qt6_im in \
   }
 done
 
-# 本程序专属处理：补齐 breeze 和 hicolor 图标主题及 MIME 数据库。
+# 本程序专属处理：补齐 breeze、breeze-dark 和 hicolor 图标主题及 MIME 数据库。
 mkdir -p AppDir/share/icons AppDir/share/thumbnailers AppDir/etc/xdg/pcmanfm-qt/default
-for theme in breeze hicolor; do
-  [[ -d "/usr/share/icons/$theme" ]] && cp -a "/usr/share/icons/$theme" AppDir/share/icons/
-done
+# 复制图标主题并保留符号链接。
+cp -a -- /usr/share/icons/breeze /usr/share/icons/breeze-dark /usr/share/icons/hicolor AppDir/share/icons/
 [[ -d /usr/share/mime ]] && cp -a /usr/share/mime AppDir/share/
 
 # 本程序专属处理：为未配置用户设置的精简桌面提供 breeze 回退图标主题，避免默认回退到缺失的 oxygen。
@@ -75,11 +74,20 @@ cat > AppDir/etc/xdg/pcmanfm-qt/default/settings.conf <<'CONF'
 FallbackIconThemeName=breeze
 CONF
 
-# 本仓库兼容处理：将包内默认配置目录追加到 XDG_CONFIG_DIRS 末尾，不覆盖用户或宿主已有配置。
+# 本仓库兼容处理：写入启动 hook，配置包内资源搜索路径与默认 Qt 平台主题。
 mkdir -p AppDir/bin
 cat > AppDir/bin/90-pcmanfm-qt-runtime.hook <<'HOOK'
 #!/bin/sh
-export XDG_CONFIG_DIRS="${XDG_CONFIG_DIRS:-/etc/xdg}:${SHARUN_DIR}/etc/xdg"
+
+# 优先搜索包内图标和缩略图数据。
+export XDG_DATA_DIRS="$APPDIR/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+# 在系统配置搜索路径末尾追加包内默认配置。
+export XDG_CONFIG_DIRS="${XDG_CONFIG_DIRS:-/etc/xdg}:$APPDIR/etc/xdg"
+
+# 未显式指定平台主题时默认启用包内 Qt6ct 插件，读取当前用户的主题配置。
+if [ -z "${QT_QPA_PLATFORMTHEME:-}" ]; then
+  export QT_QPA_PLATFORMTHEME=qt6ct
+fi
 HOOK
 chmod +x AppDir/bin/90-pcmanfm-qt-runtime.hook
 
