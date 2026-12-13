@@ -44,12 +44,8 @@ export OUTNAME="pcmanfm-qt.AppImage"
 export MAIN_BIN="pcmanfm-qt"
 # 官方包依赖 qt6-base，打包时打入 Qt。
 export DEPLOY_QT=1
-# 本程序专属处理：将硬编码 UTF-16 翻译目录与官方 Kvantum 主题目录映射到包内路径，避免依赖宿主机安装。
-export PATH_MAPPING='
-/usr/share/pcmanfm-qt/translations:${SHARUN_DIR}/share/pcmanfm-qt/translations
-/usr/share/libfm-qt6/translations:${SHARUN_DIR}/share/libfm-qt6/translations
-/usr/share/Kvantum:${SHARUN_DIR}/share/Kvantum
-'
+# 本程序专属处理：收集路径映射运行库，运行时由启动 hook 统一映射翻译目录与包内官方 qt6ct 配置。
+export PATH_MAPPING='/usr/share/pcmanfm-qt/translations:${SHARUN_DIR}/share/pcmanfm-qt/translations,/usr/share/libfm-qt6/translations:${SHARUN_DIR}/share/libfm-qt6/translations,/usr/share/qt6ct/colors:${SHARUN_DIR}/share/qt6ct/colors'
 
 # 读取本次打包使用的版本。
 VERSION="$("$SCRIPT_DIR/../Common/build/read_app_version.sh" pacman "pcmanfm-qt")"
@@ -66,6 +62,8 @@ LANGUAGE=zh_CN:zh
 LC_MESSAGES=zh_CN.UTF-8
 LOCPATH=${SHARUN_DIR}/lib/locale
 ENV
+# 本仓库兼容处理：移除 .env 中静态 PATH_MAPPING，交由启动 hook 统一导出包含包内官方 qt6ct 配置的完整映射。
+sed -i '/^PATH_MAPPING=/d' AppDir/.env
 
 # 本程序专属处理：核验 Qt 6 三项输入上下文插件已收入 AppDir，不强制覆盖宿主输入法变量。
 for qt6_im in \
@@ -78,13 +76,9 @@ for qt6_im in \
   }
 done
 
-# 本程序专属处理：核验官方 Qt 6 主题插件（qt6ct 与 kvantum）已收入 AppDir。
+# 本程序专属处理：核验官方 Qt 6 平台主题插件 libqt6ct.so 已收入 AppDir。
 find AppDir -path '*/qt6/plugins/platformthemes/*' -name 'libqt6ct.so' | grep -q . || {
   echo "错误：AppDir 中缺少 Qt 6 平台主题插件 libqt6ct.so。" >&2
-  exit 1
-}
-find AppDir -path '*/qt6/plugins/styles/*' -name 'libkvantum.so' | grep -q . || {
-  echo "错误：AppDir 中缺少 Qt 6 样式插件 libkvantum.so。" >&2
   exit 1
 }
 
@@ -200,17 +194,21 @@ for theme_dir in AppDir/share/icons/breeze AppDir/share/icons/breeze-dark; do
   rm -f -- "$theme_dir/icon-theme.cache"
 done
 
-# 本程序专属处理：原样复制 Arch 官方 kvantum 软件包自带的 KvArcDark 深色主题，并写入默认主题选择。
-[[ -f /usr/share/Kvantum/KvArcDark/KvArcDark.kvconfig && -f /usr/share/Kvantum/KvArcDark/KvArcDark.svg ]] || {
-  echo "错误：构建环境缺少官方 Kvantum 主题 KvArcDark。" >&2
+# 本程序专属处理：原样复制 Arch 官方 qt6ct 软件包自带的 darker.conf 配色，并写入指向该官方配色的默认 qt6ct.conf。
+[[ -s /usr/share/qt6ct/colors/darker.conf ]] || {
+  echo "错误：构建环境缺少官方 qt6ct 配色文件 /usr/share/qt6ct/colors/darker.conf。" >&2
   exit 1
 }
-mkdir -p AppDir/share/Kvantum AppDir/etc/xdg/Kvantum
-cp -a -- /usr/share/Kvantum/KvArcDark AppDir/share/Kvantum/
-cat > AppDir/etc/xdg/Kvantum/kvantum.kvconfig <<'KVANTUM_CONF'
-[General]
-theme=KvArcDark
-KVANTUM_CONF
+mkdir -p AppDir/share/qt6ct/colors AppDir/etc/xdg/qt6ct
+cp -a -- /usr/share/qt6ct/colors/darker.conf AppDir/share/qt6ct/colors/
+cat > AppDir/etc/xdg/qt6ct/qt6ct.conf <<'QT6CT_CONF'
+[Appearance]
+color_scheme_path=/usr/share/qt6ct/colors/darker.conf
+custom_palette=true
+icon_theme=breeze-dark
+standard_dialogs=default
+style=Fusion
+QT6CT_CONF
 
 # 本程序专属处理：为未配置用户设置的精简桌面提供官方 breeze-dark 回退图标主题，匹配默认深色外观并避免回退到缺失的 oxygen。
 cat > AppDir/etc/xdg/pcmanfm-qt/default/settings.conf <<'CONF'
@@ -218,7 +216,7 @@ cat > AppDir/etc/xdg/pcmanfm-qt/default/settings.conf <<'CONF'
 FallbackIconThemeName=breeze-dark
 CONF
 
-# 本仓库兼容处理：写入启动 hook，配置包内资源搜索路径、字体兜底、GIO 模块与默认 Qt 主题。
+# 本仓库兼容处理：写入启动 hook，配置包内资源搜索路径、字体兜底、GIO 模块与标准 qt6ct 主题。
 mkdir -p AppDir/bin
 cat > AppDir/bin/90-pcmanfm-qt-runtime.hook <<'HOOK'
 #!/bin/sh
@@ -238,14 +236,13 @@ if [ -d "$APPDIR/lib/gio/modules" ]; then
   export GIO_MODULE_DIR="$APPDIR/lib/gio/modules"
 fi
 
-# 未显式指定平台主题时：已有 qt6ct 配置继续沿用，否则在未指定样式覆盖时启用包内官方 Kvantum 深色主题。
-if [ -z "${QT_QPA_PLATFORMTHEME:-}" ]; then
-  if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/qt6ct/qt6ct.conf" ]; then
-    export QT_QPA_PLATFORMTHEME=qt6ct
-  elif [ -z "${QT_STYLE_OVERRIDE:-}" ]; then
-    export QT_STYLE_OVERRIDE=kvantum
-  fi
-fi
+# 统一启用包内 Qt6ct 插件并在进程内映射到包内官方 darker 配置，确保宿主机与虚拟机任意环境外观完全一致且不改写用户配置。
+unset QT_STYLE_OVERRIDE
+export QT_QPA_PLATFORMTHEME=qt6ct
+_qt6ct_cfg_root="${XDG_CONFIG_HOME:-$HOME/.config}"
+_qt6ct_user_dir="${_qt6ct_cfg_root%/}/qt6ct"
+export PATH_MAPPING="/usr/share/pcmanfm-qt/translations:${APPDIR}/share/pcmanfm-qt/translations,/usr/share/libfm-qt6/translations:${APPDIR}/share/libfm-qt6/translations,/usr/share/qt6ct/colors:${APPDIR}/share/qt6ct/colors,${_qt6ct_user_dir}:${APPDIR}/etc/xdg/qt6ct"
+unset _qt6ct_cfg_root _qt6ct_user_dir
 HOOK
 chmod +x AppDir/bin/90-pcmanfm-qt-runtime.hook
 

@@ -7,7 +7,7 @@
 - **来源与版本**：安装 Arch 官方 `pcmanfm-qt`、Qt 6 主题与输入插件（`fcitx5-qt`、`qt6ct`、`kvantum`、`lxqt-qtplugin`、`qt6-svg`）、`qt6-translations`、`gvfs`、`breeze-icons`、`lxqt-menu-data` 和 AUR `appimage-thumbnailer`。版本号由公共入口读取 `pacman` 实际安装版本。
 - **中文界面与字体兜底**：构建时在包内生成 `zh_CN.utf8` locale，并通过 `AppDir/.env` 设置 `LANG`、`LANGUAGE`、`LC_MESSAGES` 和 `LOCPATH`，运行环境无需安装中文语言包或生成系统中文 locale。由于 `pcmanfm-qt` 和 `libfm-qt6` 内嵌了 UTF-16 硬编码翻译路径，构建通过 `PATH_MAPPING` 将 `/usr/share/pcmanfm-qt/translations` 和 `/usr/share/libfm-qt6/translations` 映射到包内，同时补入 `qt_zh_CN.qm`、`qtbase_zh_CN.qm`，并在 `AppDir/bin/qt.conf` 和 `AppDir/shared/bin/qt.conf` 写入 `Translations` 路径。字体方面通过 `AppDir/etc/fonts/pcmanfm-qt-fonts.conf` 先加载宿主机 `/etc/fonts/fonts.conf`，再追加包内 `share/fonts`（含文泉驿微米黑），宿主机继续使用原有字体，缺少中文字体的精简系统也能正常显示中文。
 - **中文输入**：打包后核验 Qt 6 的 `libcomposeplatforminputcontextplugin.so`、`libfcitx5platforminputcontextplugin.so`、`libibusplatforminputcontextplugin.so` 均已收入 `AppDir`，不覆盖宿主输入法环境变量。
-- **图标与官方深色外观**：随包原样提供 Arch 官方 `breeze`、`breeze-dark`、`hicolor` 图标主题、MIME 数据库以及 `kvantum` 软件包自带的官方 `KvArcDark` 深色主题（不手写任何自定义颜色或样式表）。启动 hook 将 `$APPDIR/share` 放在 `XDG_DATA_DIRS` 首位，把 `$APPDIR/etc/xdg` 追加到 `XDG_CONFIG_DIRS` 末尾；外部未指定 `QT_QPA_PLATFORMTHEME` 时，若用户已配置 `~/.config/qt6ct/qt6ct.conf` 则继续使用 `qt6ct` 沿用原有配置，否则在未指定 `QT_STYLE_OVERRIDE` 时启用包内官方 `kvantum`（默认选中原装 `KvArcDark` 深色主题）并回退官方 `breeze-dark` 图标主题，不修改用户 `~/.config/`。
+- **图标与包内统一官方深色外观**：随包原样提供 Arch 官方 `breeze`、`breeze-dark`、`hicolor` 图标主题、MIME 数据库以及 `qt6ct` 软件包自带的官方 `darker.conf` 配色（不手写任何自定义颜色或样式表）。启动 hook 将 `$APPDIR/share` 放在 `XDG_DATA_DIRS` 首位，把 `$APPDIR/etc/xdg` 追加到 `XDG_CONFIG_DIRS` 末尾，并统一清除外部 `QT_STYLE_OVERRIDE`、启用包内 `qt6ct` 插件，在进程内将 `~/.config/qt6ct` 映射到包内默认配置（`Fusion` + 官方 `darker.conf` + 官方 `breeze-dark` 图标），确保在宿主机、虚拟机或任何其他环境打开的外观完全一致，且不改动用户 `~/.config/`。
 - **GVFS 客户端**：收集 `/usr/lib/gio/modules/libgvfsdbus.so` 及其运行库 `libgvfscommon.so`，启动 hook 将 `GIO_MODULE_DIR` 指向包内 `$APPDIR/lib/gio/modules`，供包内 GIO 通过会话总线连接系统 GVFS 守护进程。
 - **AppImage 缩略图**：随包内置 AUR `appimage-thumbnailer`（纯 Rust v5+，支持 SquashFS 与 DwarFS 格式 AppImage）及相对命令名的 `AppDir/share/thumbnailers/appimage-thumbnailer.thumbnailer`，无需在宿主机额外安装 `.deb`。
 
@@ -70,6 +70,6 @@
 
 运行反馈显示，点击侧栏 **Applications**（`menu://applications/`）会提示缺少 `lxqt-applications-fm.menu`。上一版构建环境已通过 libfm-qt 的依赖安装 `lxqt-menu-data`。本次将该包的两个应用菜单定义和 LXQt 分类资源纳入 AppImage，供 **Applications** 和 **打开方式 → 其他应用程序** 使用。 [LXQt 菜单文件说明](https://github.com/lxqt/lxqt-menu-data/blob/2.5.0/README.md#menu-files)
 
-### 2026-12-13 内置简体中文、字体兜底、官方 Kvantum 深色主题与 GVFS 客户端
+### 2026-12-13 内置简体中文、字体兜底、包内统一官方 qt6ct 深色主题与 GVFS 客户端
 
-排查实机反馈与解包后的 `AppDir` 发现：`pcmanfm-qt` 与 `libfm-qt6` 内嵌了 UTF-16 硬编码翻译路径且 `qt.conf` 缺少 `Translations` 项；包内 `share/fonts` 已含文泉驿字体但 `etc/fonts/fonts.conf` 未将其列入搜索路径；包内缺少 `libgvfsdbus.so` 导致无法连接系统 `gvfsd-trash`。先版曾用自写 `lxqt.conf` 调色板做虚拟机深色兜底，实机出现文件区纯黑且违背“只用官方已有主题”规则。现已改为原样随包引入 Arch 官方 `kvantum` 软件包自带的 `KvArcDark` 深色主题与官方 `breeze-dark` 回退图标（有 `~/.config/qt6ct/qt6ct.conf` 时继续沿用 `qt6ct`，未配置时才启用官方 `kvantum`），并同步补齐 `AppDir/shared/bin/qt.conf` 以供 Qt 6 标准按钮翻译加载。
+排查实机反馈与解包后的 `AppDir` 发现：`pcmanfm-qt` 与 `libfm-qt6` 内嵌了 UTF-16 硬编码翻译路径且 `qt.conf` 缺少 `Translations` 项；包内 `share/fonts` 已含文泉驿字体但 `etc/fonts/fonts.conf` 未将其列入搜索路径；包内缺少 `libgvfsdbus.so` 导致无法连接系统 `gvfsd-trash`。期间先后试验的自写 `lxqt.conf` 出现文件区纯黑，而官方 `KvArcDark` 仅作虚拟机回退导致宿主机与虚拟机颜色不统一且图标偏暗。现已改为原样随包带入 Arch 官方 `qt6ct` 软件包自带的 `darker.conf`：启动时统一清除 `QT_STYLE_OVERRIDE`、启用包内 `QT_QPA_PLATFORMTHEME=qt6ct`，并在进程内统一通过 `PATH_MAPPING` 读取包内 `Fusion` + 官方 `darker.conf` + 官方 `breeze-dark` 图标配置，确保宿主机、虚拟机及任意机器打开的外观完全一致且不改写用户 `~/.config/`，同时补齐 `AppDir/shared/bin/qt.conf` 供 Qt 6 标准按钮翻译加载。
