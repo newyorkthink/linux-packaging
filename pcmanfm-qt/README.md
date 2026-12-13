@@ -5,9 +5,9 @@
 ## 打包要点
 
 - **来源与版本**：安装 Arch 官方 `pcmanfm-qt`、Qt 6 主题与输入插件（`fcitx5-qt`、`qt6ct`、`kvantum`、`lxqt-qtplugin`、`qt6-svg`）、`qt6-translations`、`gvfs`、`breeze-icons`、`lxqt-menu-data` 和 AUR `appimage-thumbnailer`。版本号由公共入口读取 `pacman` 实际安装版本。
-- **中文界面与字体兜底**：构建时在包内生成 `zh_CN.utf8` locale，并通过 `AppDir/.env` 设置 `LANG`、`LANGUAGE`、`LC_MESSAGES` 和 `LOCPATH`，运行环境无需安装中文语言包或生成系统中文 locale。由于 `pcmanfm-qt` 和 `libfm-qt6` 内嵌了 UTF-16 硬编码翻译路径，构建通过 `PATH_MAPPING` 将 `/usr/share/pcmanfm-qt/translations` 和 `/usr/share/libfm-qt6/translations` 映射到包内，同时补入 `qt_zh_CN.qm`、`qtbase_zh_CN.qm` 并更新 `AppDir/bin/qt.conf` 的 `Translations` 项。字体方面通过 `AppDir/etc/fonts/pcmanfm-qt-fonts.conf` 先加载宿主机 `/etc/fonts/fonts.conf`，再追加包内 `share/fonts`（含文泉驿微米黑），宿主机继续使用原有字体，缺少中文字体的精简系统也能正常显示中文。
+- **中文界面与字体兜底**：构建时在包内生成 `zh_CN.utf8` locale，并通过 `AppDir/.env` 设置 `LANG`、`LANGUAGE`、`LC_MESSAGES` 和 `LOCPATH`，运行环境无需安装中文语言包或生成系统中文 locale。由于 `pcmanfm-qt` 和 `libfm-qt6` 内嵌了 UTF-16 硬编码翻译路径，构建通过 `PATH_MAPPING` 将 `/usr/share/pcmanfm-qt/translations` 和 `/usr/share/libfm-qt6/translations` 映射到包内，同时补入 `qt_zh_CN.qm`、`qtbase_zh_CN.qm`，并在 `AppDir/bin/qt.conf` 和 `AppDir/shared/bin/qt.conf` 写入 `Translations` 路径。字体方面通过 `AppDir/etc/fonts/pcmanfm-qt-fonts.conf` 先加载宿主机 `/etc/fonts/fonts.conf`，再追加包内 `share/fonts`（含文泉驿微米黑），宿主机继续使用原有字体，缺少中文字体的精简系统也能正常显示中文。
 - **中文输入**：打包后核验 Qt 6 的 `libcomposeplatforminputcontextplugin.so`、`libfcitx5platforminputcontextplugin.so`、`libibusplatforminputcontextplugin.so` 均已收入 `AppDir`，不覆盖宿主输入法环境变量。
-- **图标与默认深色外观**：随包提供 `breeze`、`breeze-dark` 和 `hicolor` 图标主题及 MIME 数据库。启动 hook 将 `$APPDIR/share` 放在 `XDG_DATA_DIRS` 首位，把 `$APPDIR/etc/xdg` 追加到 `XDG_CONFIG_DIRS` 末尾。外部未指定 `QT_QPA_PLATFORMTHEME` 时，检测到 `~/.config/qt6ct/qt6ct.conf` 则继续使用 `qt6ct` 沿用用户配色；未配置 `qt6ct` 时回退到包内 `lxqt` 平台主题，读取 `AppDir/etc/xdg/lxqt/lxqt.conf` 中的 Fusion 深色调色板与 `breeze-dark` 图标主题，不修改用户主目录配置。
+- **图标与标准外观**：随包提供官方 `breeze`、`breeze-dark` 和 `hicolor` 图标主题及 MIME 数据库。启动 hook 将 `$APPDIR/share` 放在 `XDG_DATA_DIRS` 首位，把 `$APPDIR/etc/xdg` 追加到 `XDG_CONFIG_DIRS` 末尾，在外部未指定 `QT_QPA_PLATFORMTHEME` 时默认启用包内 `qt6ct` 插件，读取当前用户的 `~/.config/qt6ct/qt6ct.conf`。包内不自写主题或手写配色；需要深色外观的环境直接按标准配置 `qt6ct` 即可。
 - **GVFS 客户端**：收集 `/usr/lib/gio/modules/libgvfsdbus.so` 及其运行库 `libgvfscommon.so`，启动 hook 将 `GIO_MODULE_DIR` 指向包内 `$APPDIR/lib/gio/modules`，供包内 GIO 通过会话总线连接系统 GVFS 守护进程。
 - **AppImage 缩略图**：随包内置 AUR `appimage-thumbnailer`（纯 Rust v5+，支持 SquashFS 与 DwarFS 格式 AppImage）及相对命令名的 `AppDir/share/thumbnailers/appimage-thumbnailer.thumbnailer`，无需在宿主机额外安装 `.deb`。
 
@@ -30,7 +30,7 @@
 ## 已知限制
 
 - 侧栏的回收站（`trash:///`）、**计算机**（`computer:///`）和 **网络**（`network:///`）依赖系统运行对应的 GVFS 守护进程。未安装系统 `gvfs` 时，回收站会被隐藏，点击 **计算机** 和 **网络** 会提示 `Operation not supported`；已挂载的本地设备仍可从侧栏 **设备** 打开，不需要的入口可在右键菜单中选择隐藏。
-- 包内 GVFS 客户端（Arch 构建）与宿主机 `gvfsd` / `gvfsd-trash` 的跨发行版互通，以及内置简体中文、中文字体兜底和默认深色回退，均待新版本构建完成后实机验证。
+- 在已安装 `gvfs` 和 `gvfs-backends` 的 Kali 虚拟机实测中，侧栏已出现“回收站”且移入操作会把文件放到 `~/.local/share/Trash/files/`，但打开 `trash:///` 仍显示 `0 个项目`，跨发行版 `gvfsd-trash` 枚举问题待进一步排查。Qt 6 标准按钮中文翻译待本次补齐 `AppDir/shared/bin/qt.conf` 后复测。
 
 ## 验证状态
 
@@ -70,6 +70,6 @@
 
 运行反馈显示，点击侧栏 **Applications**（`menu://applications/`）会提示缺少 `lxqt-applications-fm.menu`。上一版构建环境已通过 libfm-qt 的依赖安装 `lxqt-menu-data`。本次将该包的两个应用菜单定义和 LXQt 分类资源纳入 AppImage，供 **Applications** 和 **打开方式 → 其他应用程序** 使用。 [LXQt 菜单文件说明](https://github.com/lxqt/lxqt-menu-data/blob/2.5.0/README.md#menu-files)
 
-### 2026-12-13 内置简体中文、默认深色兜底、字体兜底与 GVFS 客户端
+### 2026-12-13 内置简体中文、字体兜底与 GVFS 客户端
 
-排查实机反馈与解包后的 `AppDir` 发现四处原因：未配置 `~/.config/qt6ct/qt6ct.conf` 的精简虚拟机回退为浅色界面；`pcmanfm-qt` 与 `libfm-qt6` 内嵌了 UTF-16 硬编码翻译路径且 `qt.conf` 缺少 `Translations` 项；包内 `share/fonts` 已含文泉驿字体但 `etc/fonts/fonts.conf` 未将其列入搜索路径；包内缺少 `libgvfsdbus.so` 导致无法连接系统 `gvfsd-trash`。本次补齐包内简体中文 locale、`PATH_MAPPING` 翻译映射与 `qt6-translations`、Fontconfig 兜底配置、`lxqt` 默认深色回退配置，以及包内 GVFS 客户端模块与 `GIO_MODULE_DIR`；最终效果待新版本构建后实机确认。
+排查实机反馈与解包后的 `AppDir` 发现：`pcmanfm-qt` 与 `libfm-qt6` 内嵌了 UTF-16 硬编码翻译路径且 `qt.conf` 缺少 `Translations` 项；包内 `share/fonts` 已含文泉驿字体但 `etc/fonts/fonts.conf` 未将其列入搜索路径；包内缺少 `libgvfsdbus.so` 导致无法连接系统 `gvfsd-trash`。先版曾尝试用自写 `lxqt.conf` 配色做虚拟机深色兜底，实机导致文件列表背景纯黑且不符合“只用官方已有主题”规范。现已移除自写 `lxqt.conf` 与 `lxqt` 回退逻辑、恢复标准 `qt6ct` 读取用户配置，并同步补齐 `AppDir/shared/bin/qt.conf` 以供 Qt 6 标准按钮翻译加载。

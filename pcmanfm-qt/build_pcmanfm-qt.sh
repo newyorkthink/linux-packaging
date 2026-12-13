@@ -77,13 +77,11 @@ for qt6_im in \
   }
 done
 
-# 本程序专属处理：核验 Qt 6 平台主题插件已收入 AppDir，供已有配置和默认深色兜底使用。
-for qt6_theme in libqt6ct.so libqtlxqt.so; do
-  find AppDir -path '*/qt6/plugins/platformthemes/*' -name "$qt6_theme" | grep -q . || {
-    echo "错误：AppDir 中缺少 Qt 6 平台主题插件 $qt6_theme。" >&2
-    exit 1
-  }
-done
+# 本程序专属处理：核验 Qt 6 平台主题插件已收入 AppDir，供运行时读取用户 qt6ct 配置。
+find AppDir -path '*/qt6/plugins/platformthemes/*' -name 'libqt6ct.so' | grep -q . || {
+  echo "错误：AppDir 中缺少 Qt 6 平台主题插件 libqt6ct.so。" >&2
+  exit 1
+}
 
 # 本程序专属处理：核验 GVFS 客户端 GIO 模块及其运行库已收入 AppDir，并刷新包内模块缓存。
 [[ -f AppDir/lib/gio/modules/libgvfsdbus.so ]] || {
@@ -127,6 +125,11 @@ if grep -Eq '^[[:space:]]*Translations[[:space:]]*=' AppDir/bin/qt.conf; then
 else
   [[ -z "$(tail -c 1 AppDir/bin/qt.conf)" ]] || printf '\n' >> AppDir/bin/qt.conf
   printf 'Translations = %s\n' "$QT_TRANSLATIONS_REL" >> AppDir/bin/qt.conf
+fi
+if [[ -d AppDir/shared/bin ]]; then
+  SHARED_QT_PREFIX="$(realpath --relative-to=AppDir/shared/bin "AppDir/bin/$QT_PREFIX")"
+  cp -a -- AppDir/bin/qt.conf AppDir/shared/bin/qt.conf
+  sed -i -E "s|^[[:space:]]*Prefix[[:space:]]*=.*$|Prefix = $SHARED_QT_PREFIX|" AppDir/shared/bin/qt.conf
 fi
 
 # 本仓库兼容处理：确保包内包含文泉驿微米黑字体，并写入保留宿主配置且追加包内字体的 Fontconfig 配置。
@@ -198,28 +201,6 @@ cat > AppDir/etc/xdg/pcmanfm-qt/default/settings.conf <<'CONF'
 FallbackIconThemeName=breeze
 CONF
 
-# 本仓库兼容处理：为未配置 qt6ct 的精简桌面提供包内 LXQt 默认深色配色与深色图标主题。
-mkdir -p AppDir/etc/xdg/lxqt
-cat > AppDir/etc/xdg/lxqt/lxqt.conf <<'LXQT_CONF'
-[General]
-icon_theme=breeze-dark
-icon_follow_color_scheme=true
-single_click_activate=false
-
-[Qt]
-style=Fusion
-
-[Palette]
-window_color=#2b2b2b
-window_text_color=#eff0f1
-highlight_color=#3daee9
-highlighted_text_color=#fcfcfc
-link_color=#2980b9
-link_visited_color=#7f8c8d
-tooltip_base_color=#31363b
-tooltip_text_color=#eff0f1
-LXQT_CONF
-
 # 本仓库兼容处理：写入启动 hook，配置包内资源搜索路径、字体兜底、GIO 模块与默认 Qt 平台主题。
 mkdir -p AppDir/bin
 cat > AppDir/bin/90-pcmanfm-qt-runtime.hook <<'HOOK'
@@ -240,13 +221,9 @@ if [ -d "$APPDIR/lib/gio/modules" ]; then
   export GIO_MODULE_DIR="$APPDIR/lib/gio/modules"
 fi
 
-# 未显式指定平台主题时，已有 qt6ct 配置继续沿用，否则回退包内 LXQt 默认深色主题。
+# 未显式指定平台主题时默认启用包内 Qt6ct 插件，读取当前用户的主题配置。
 if [ -z "${QT_QPA_PLATFORMTHEME:-}" ]; then
-  if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/qt6ct/qt6ct.conf" ]; then
-    export QT_QPA_PLATFORMTHEME=qt6ct
-  else
-    export QT_QPA_PLATFORMTHEME=lxqt
-  fi
+  export QT_QPA_PLATFORMTHEME=qt6ct
 fi
 HOOK
 chmod +x AppDir/bin/90-pcmanfm-qt-runtime.hook
