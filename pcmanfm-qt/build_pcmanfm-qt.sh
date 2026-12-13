@@ -10,7 +10,7 @@ cd "$SCRIPT_DIR"
 # 打包工具。GTK、输入法不要塞进这一行。
 "$SCRIPT_DIR/../Common/arch/install_packages.sh" --base
 # 安装官方软件包及运行依赖。
-"$SCRIPT_DIR/../Common/arch/install_packages.sh" "pcmanfm-qt" fcitx5-qt qt6ct kvantum lxqt-qtplugin qt6-svg breeze-icons lxqt-menu-data appimage-thumbnailer
+"$SCRIPT_DIR/../Common/arch/install_packages.sh" "pcmanfm-qt" fcitx5-qt qt6ct kvantum lxqt-qtplugin qt6-svg qt6-translations gvfs breeze-icons lxqt-menu-data appimage-thumbnailer
 
 # 清掉上次的打包目录。
 "$SCRIPT_DIR/../Common/build/prepare_x86_64_workspace.sh" "$SCRIPT_DIR" --skip-create AppDir dist
@@ -44,14 +44,29 @@ export OUTNAME="pcmanfm-qt.AppImage"
 export MAIN_BIN="pcmanfm-qt"
 # 官方包依赖 qt6-base，打包时打入 Qt。
 export DEPLOY_QT=1
+# 本程序专属处理：将硬编码 UTF-16 翻译目录映射到包内路径，避免依赖宿主机安装翻译包。
+export PATH_MAPPING='
+/usr/share/pcmanfm-qt/translations:${SHARUN_DIR}/share/pcmanfm-qt/translations
+/usr/share/libfm-qt6/translations:${SHARUN_DIR}/share/libfm-qt6/translations
+'
 
 # 读取本次打包使用的版本。
 VERSION="$("$SCRIPT_DIR/../Common/build/read_app_version.sh" pacman "pcmanfm-qt")"
 
 # 收集程序及其运行依赖。
-quick-sharun /usr/bin/pcmanfm-qt /usr/bin/appimage-thumbnailer /usr/share/pcmanfm-qt /usr/share/libfm-qt6
+quick-sharun /usr/bin/pcmanfm-qt /usr/bin/appimage-thumbnailer /usr/lib/gio/modules/libgvfsdbus.so /usr/share/pcmanfm-qt /usr/share/libfm-qt6
 
-# 本程序专属处理：核验 Qt 6 三项输入上下文插件已收入 AppDir，不强制覆盖宿主语言或输入法变量。
+# 在包里生成中文 locale，运行时不依赖用户机器是否生成过。
+mkdir -p AppDir/lib/locale
+localedef --no-archive -i zh_CN -f UTF-8 AppDir/lib/locale/zh_CN.utf8
+cat >> AppDir/.env <<'ENV'
+LANG=zh_CN.UTF-8
+LANGUAGE=zh_CN:zh
+LC_MESSAGES=zh_CN.UTF-8
+LOCPATH=${SHARUN_DIR}/lib/locale
+ENV
+
+# 本程序专属处理：核验 Qt 6 三项输入上下文插件已收入 AppDir，不强制覆盖宿主输入法变量。
 for qt6_im in \
   libcomposeplatforminputcontextplugin.so \
   libfcitx5platforminputcontextplugin.so \
@@ -61,6 +76,77 @@ for qt6_im in \
     exit 1
   }
 done
+
+# 本程序专属处理：核验 Qt 6 平台主题插件已收入 AppDir，供已有配置和默认深色兜底使用。
+for qt6_theme in libqt6ct.so libqtlxqt.so; do
+  find AppDir -path '*/qt6/plugins/platformthemes/*' -name "$qt6_theme" | grep -q . || {
+    echo "错误：AppDir 中缺少 Qt 6 平台主题插件 $qt6_theme。" >&2
+    exit 1
+  }
+done
+
+# 本程序专属处理：核验 GVFS 客户端 GIO 模块及其运行库已收入 AppDir，并刷新包内模块缓存。
+[[ -f AppDir/lib/gio/modules/libgvfsdbus.so ]] || {
+  echo "错误：AppDir/lib/gio/modules 中缺少 libgvfsdbus.so。" >&2
+  exit 1
+}
+find AppDir/lib -name 'libgvfscommon.so*' | grep -q . || {
+  echo "错误：AppDir/lib 中缺少 libgvfscommon.so。" >&2
+  exit 1
+}
+if command -v gio-querymodules >/dev/null 2>&1; then
+  gio-querymodules AppDir/lib/gio/modules
+fi
+
+# 本程序专属处理：核验应用中文翻译并补齐 Qt 6 简体中文翻译与 qt.conf 路径。
+for qm_file in \
+  AppDir/share/pcmanfm-qt/translations/pcmanfm-qt_zh_CN.qm \
+  AppDir/share/libfm-qt6/translations/libfm-qt_zh_CN.qm; do
+  [[ -s "$qm_file" ]] || {
+    echo "错误：AppDir 中缺少中文翻译文件 $qm_file。" >&2
+    exit 1
+  }
+done
+mkdir -p AppDir/share/qt6/translations
+for qt_qm in qt_zh_CN.qm qtbase_zh_CN.qm; do
+  [[ -s "/usr/share/qt6/translations/$qt_qm" ]] || {
+    echo "错误：构建环境缺少 Qt 6 简体中文翻译 /usr/share/qt6/translations/$qt_qm。" >&2
+    exit 1
+  }
+  cp -a -- "/usr/share/qt6/translations/$qt_qm" AppDir/share/qt6/translations/
+done
+[[ -f AppDir/bin/qt.conf ]] || {
+  echo "错误：AppDir/bin/qt.conf 不存在，无法配置 Qt 6 翻译路径。" >&2
+  exit 1
+}
+QT_PREFIX="$(awk -F '=' '/^[[:space:]]*Prefix[[:space:]]*=/{gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit}' AppDir/bin/qt.conf)"
+[[ -n "$QT_PREFIX" ]] || QT_PREFIX="."
+QT_TRANSLATIONS_REL="$(realpath --relative-to="AppDir/bin/$QT_PREFIX" AppDir/share/qt6/translations)"
+if grep -Eq '^[[:space:]]*Translations[[:space:]]*=' AppDir/bin/qt.conf; then
+  sed -i -E "s|^[[:space:]]*Translations[[:space:]]*=.*$|Translations = $QT_TRANSLATIONS_REL|" AppDir/bin/qt.conf
+else
+  [[ -z "$(tail -c 1 AppDir/bin/qt.conf)" ]] || printf '\n' >> AppDir/bin/qt.conf
+  printf 'Translations = %s\n' "$QT_TRANSLATIONS_REL" >> AppDir/bin/qt.conf
+fi
+
+# 本仓库兼容处理：确保包内包含文泉驿微米黑字体，并写入保留宿主配置且追加包内字体的 Fontconfig 配置。
+if [[ ! -s AppDir/share/fonts/wenquanyi/wqy-microhei/wqy-microhei.ttc ]]; then
+  [[ -s /usr/share/fonts/wenquanyi/wqy-microhei/wqy-microhei.ttc ]] || {
+    echo "错误：构建环境缺少文泉驿微米黑字体。" >&2
+    exit 1
+  }
+  mkdir -p AppDir/share/fonts/wenquanyi/wqy-microhei
+  cp -a -- /usr/share/fonts/wenquanyi/wqy-microhei/wqy-microhei.ttc AppDir/share/fonts/wenquanyi/wqy-microhei/
+fi
+mkdir -p AppDir/etc/fonts
+cat > AppDir/etc/fonts/pcmanfm-qt-fonts.conf <<'FONTS'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+  <dir prefix="relative">../../share/fonts</dir>
+</fontconfig>
+FONTS
 
 # 本程序专属处理：补齐 breeze、breeze-dark 和 hicolor 图标主题及 MIME 数据库。
 mkdir -p AppDir/share/icons AppDir/share/thumbnailers AppDir/etc/xdg/pcmanfm-qt/default
@@ -112,7 +198,29 @@ cat > AppDir/etc/xdg/pcmanfm-qt/default/settings.conf <<'CONF'
 FallbackIconThemeName=breeze
 CONF
 
-# 本仓库兼容处理：写入启动 hook，配置包内资源搜索路径与默认 Qt 平台主题。
+# 本仓库兼容处理：为未配置 qt6ct 的精简桌面提供包内 LXQt 默认深色配色与深色图标主题。
+mkdir -p AppDir/etc/xdg/lxqt
+cat > AppDir/etc/xdg/lxqt/lxqt.conf <<'LXQT_CONF'
+[General]
+icon_theme=breeze-dark
+icon_follow_color_scheme=true
+single_click_activate=false
+
+[Qt]
+style=Fusion
+
+[Palette]
+window_color=#2b2b2b
+window_text_color=#eff0f1
+highlight_color=#3daee9
+highlighted_text_color=#fcfcfc
+link_color=#2980b9
+link_visited_color=#7f8c8d
+tooltip_base_color=#31363b
+tooltip_text_color=#eff0f1
+LXQT_CONF
+
+# 本仓库兼容处理：写入启动 hook，配置包内资源搜索路径、字体兜底、GIO 模块与默认 Qt 平台主题。
 mkdir -p AppDir/bin
 cat > AppDir/bin/90-pcmanfm-qt-runtime.hook <<'HOOK'
 #!/bin/sh
@@ -122,9 +230,23 @@ export XDG_DATA_DIRS="$APPDIR/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share
 # 在系统配置搜索路径末尾追加包内默认配置。
 export XDG_CONFIG_DIRS="${XDG_CONFIG_DIRS:-/etc/xdg}:$APPDIR/etc/xdg"
 
-# 未显式指定平台主题时默认启用包内 Qt6ct 插件，读取当前用户的主题配置。
+# 未显式指定字体配置时加载包内字体配置，保留宿主字体并补充包内中文字体兜底。
+if [ -z "${FONTCONFIG_FILE:-}" ] && [ -f "$APPDIR/etc/fonts/pcmanfm-qt-fonts.conf" ]; then
+  export FONTCONFIG_FILE="$APPDIR/etc/fonts/pcmanfm-qt-fonts.conf"
+fi
+
+# 指向包内 GIO 模块目录，避免加载宿主机不兼容模块并启用包内 GVFS 客户端。
+if [ -d "$APPDIR/lib/gio/modules" ]; then
+  export GIO_MODULE_DIR="$APPDIR/lib/gio/modules"
+fi
+
+# 未显式指定平台主题时，已有 qt6ct 配置继续沿用，否则回退包内 LXQt 默认深色主题。
 if [ -z "${QT_QPA_PLATFORMTHEME:-}" ]; then
-  export QT_QPA_PLATFORMTHEME=qt6ct
+  if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/qt6ct/qt6ct.conf" ]; then
+    export QT_QPA_PLATFORMTHEME=qt6ct
+  else
+    export QT_QPA_PLATFORMTHEME=lxqt
+  fi
 fi
 HOOK
 chmod +x AppDir/bin/90-pcmanfm-qt-runtime.hook

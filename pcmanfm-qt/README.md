@@ -4,19 +4,33 @@
 
 ## 打包要点
 
-- **来源与版本**：安装 Arch 官方 `pcmanfm-qt` 及 Qt 6 主题/输入插件（`fcitx5-qt`、`qt6ct`、`kvantum`、`lxqt-qtplugin`、`qt6-svg`），版本号由公共入口读取 `pacman` 实际安装版本。
-- **语言与输入法**：保持宿主默认语言环境，不在 `AppDir/.env` 中强制写入 `LANG`/`LANGUAGE`；打包后核验 Qt 6 的 `libcomposeplatforminputcontextplugin.so`、`libfcitx5platforminputcontextplugin.so`、`libibusplatforminputcontextplugin.so` 均已收入 `AppDir`。
-- 随包提供 `breeze`、`breeze-dark` 和 `hicolor` 图标主题以及 MIME 数据库。启动 hook 优先搜索 `$APPDIR/share`，并将 `$APPDIR/etc/xdg` 追加到系统配置搜索路径末尾。在外部未指定 `QT_QPA_PLATFORMTHEME` 时，使用包内 Qt6ct 插件读取用户的图标主题和调色板设置。
+- **来源与版本**：安装 Arch 官方 `pcmanfm-qt`、Qt 6 主题与输入插件（`fcitx5-qt`、`qt6ct`、`kvantum`、`lxqt-qtplugin`、`qt6-svg`）、`qt6-translations`、`gvfs`、`breeze-icons`、`lxqt-menu-data` 和 AUR `appimage-thumbnailer`。版本号由公共入口读取 `pacman` 实际安装版本。
+- **中文界面与字体兜底**：构建时在包内生成 `zh_CN.utf8` locale，并通过 `AppDir/.env` 设置 `LANG`、`LANGUAGE`、`LC_MESSAGES` 和 `LOCPATH`，运行环境无需安装中文语言包或生成系统中文 locale。由于 `pcmanfm-qt` 和 `libfm-qt6` 内嵌了 UTF-16 硬编码翻译路径，构建通过 `PATH_MAPPING` 将 `/usr/share/pcmanfm-qt/translations` 和 `/usr/share/libfm-qt6/translations` 映射到包内，同时补入 `qt_zh_CN.qm`、`qtbase_zh_CN.qm` 并更新 `AppDir/bin/qt.conf` 的 `Translations` 项。字体方面通过 `AppDir/etc/fonts/pcmanfm-qt-fonts.conf` 先加载宿主机 `/etc/fonts/fonts.conf`，再追加包内 `share/fonts`（含文泉驿微米黑），宿主机继续使用原有字体，缺少中文字体的精简系统也能正常显示中文。
+- **中文输入**：打包后核验 Qt 6 的 `libcomposeplatforminputcontextplugin.so`、`libfcitx5platforminputcontextplugin.so`、`libibusplatforminputcontextplugin.so` 均已收入 `AppDir`，不覆盖宿主输入法环境变量。
+- **图标与默认深色外观**：随包提供 `breeze`、`breeze-dark` 和 `hicolor` 图标主题及 MIME 数据库。启动 hook 将 `$APPDIR/share` 放在 `XDG_DATA_DIRS` 首位，把 `$APPDIR/etc/xdg` 追加到 `XDG_CONFIG_DIRS` 末尾。外部未指定 `QT_QPA_PLATFORMTHEME` 时，检测到 `~/.config/qt6ct/qt6ct.conf` 则继续使用 `qt6ct` 沿用用户配色；未配置 `qt6ct` 时回退到包内 `lxqt` 平台主题，读取 `AppDir/etc/xdg/lxqt/lxqt.conf` 中的 Fusion 深色调色板与 `breeze-dark` 图标主题，不修改用户主目录配置。
+- **GVFS 客户端**：收集 `/usr/lib/gio/modules/libgvfsdbus.so` 及其运行库 `libgvfscommon.so`，启动 hook 将 `GIO_MODULE_DIR` 指向包内 `$APPDIR/lib/gio/modules`，供包内 GIO 通过会话总线连接系统 GVFS 守护进程。
 - **AppImage 缩略图**：随包内置 AUR `appimage-thumbnailer`（纯 Rust v5+，支持 SquashFS 与 DwarFS 格式 AppImage）及相对命令名的 `AppDir/share/thumbnailers/appimage-thumbnailer.thumbnailer`，无需在宿主机额外安装 `.deb`。
 
 ## 使用说明
 
-- 如目录中的大型 `.AppImage` 未显示图标缩略图，可在 PCManFM-Qt 的 **Edit → Preferences → Thumbnail** 中调大缩略图大小上限或关闭外部缩略图大小限制。
-- 包内 `breeze` 是默认配置里的回退图标主题。已有配置优先读取。若旧配置仍使用 `oxygen`，且 **Edit → Preferences → Display** 显示 **Icon theme**，可直接在这里选用 Breeze。
+- **回收站、计算机与网络共享的系统依赖**：PCManFM-Qt 依赖系统 GVFS 守护进程提供回收站（`trash:///`）、侧栏 **计算机**（`computer:///`）和 **网络**（`network:///`）。AppImage 已内置 GVFS 客户端模块；如果宿主机或虚拟机未安装 `gvfs`，侧栏仍不显示回收站，删除文件会直接永久删除，无法从回收站还原。
+  - 在 Kali Linux / Debian 系系统上，仅需要回收站和侧栏 **计算机** 时，安装 `gvfs`（会自动带入 `gvfs-daemons`）：
+    ```bash
+    # 安装 GVFS 及回收站后台守护进程
+    sudo apt install gvfs
+    ```
+  - 还需要通过侧栏 **网络** 访问 SMB、SFTP 等局域网共享时，再额外安装 `gvfs-backends`：
+    ```bash
+    # 安装 GVFS 网络后端
+    sudo apt install gvfs-backends
+    ```
+- 如目录中的大型 `.AppImage` 未显示图标缩略图，可在 PCManFM-Qt 的 **编辑 → 首选项 → 缩略图**（英文界面为 **Edit → Preferences → Thumbnail**）中调大缩略图大小上限或关闭外部缩略图大小限制。
+- 包内默认已配置回退图标主题，用户已有配置优先读取。若旧配置仍使用 `oxygen`，可在 **编辑 → 首选项 → 显示** 的图标主题项中直接切换为 Breeze 或 Breeze Dark。
 
 ## 已知限制
 
-- 侧栏的 **Computer**（`computer:///`）和 **Network**（`network:///`）依赖 GVFS 后端。本次运行反馈中，这两个入口提示 `Operation not supported`。已挂载的本地设备可从侧栏 **Devices** 打开，支持卸载或弹出的设备会提供相应操作。可在这两个入口的右键菜单中选择 **Hide**。
+- 侧栏的回收站（`trash:///`）、**计算机**（`computer:///`）和 **网络**（`network:///`）依赖系统运行对应的 GVFS 守护进程。未安装系统 `gvfs` 时，回收站会被隐藏，点击 **计算机** 和 **网络** 会提示 `Operation not supported`；已挂载的本地设备仍可从侧栏 **设备** 打开，不需要的入口可在右键菜单中选择隐藏。
+- 包内 GVFS 客户端（Arch 构建）与宿主机 `gvfsd` / `gvfsd-trash` 的跨发行版互通，以及内置简体中文、中文字体兜底和默认深色回退，均待新版本构建完成后实机验证。
 
 ## 验证状态
 
@@ -55,3 +69,7 @@
 ### 2026-12-12 补齐 Applications 菜单定义
 
 运行反馈显示，点击侧栏 **Applications**（`menu://applications/`）会提示缺少 `lxqt-applications-fm.menu`。上一版构建环境已通过 libfm-qt 的依赖安装 `lxqt-menu-data`。本次将该包的两个应用菜单定义和 LXQt 分类资源纳入 AppImage，供 **Applications** 和 **打开方式 → 其他应用程序** 使用。 [LXQt 菜单文件说明](https://github.com/lxqt/lxqt-menu-data/blob/2.5.0/README.md#menu-files)
+
+### 2026-12-13 内置简体中文、默认深色兜底、字体兜底与 GVFS 客户端
+
+排查实机反馈与解包后的 `AppDir` 发现四处原因：未配置 `~/.config/qt6ct/qt6ct.conf` 的精简虚拟机回退为浅色界面；`pcmanfm-qt` 与 `libfm-qt6` 内嵌了 UTF-16 硬编码翻译路径且 `qt.conf` 缺少 `Translations` 项；包内 `share/fonts` 已含文泉驿字体但 `etc/fonts/fonts.conf` 未将其列入搜索路径；包内缺少 `libgvfsdbus.so` 导致无法连接系统 `gvfsd-trash`。本次补齐包内简体中文 locale、`PATH_MAPPING` 翻译映射与 `qt6-translations`、Fontconfig 兜底配置、`lxqt` 默认深色回退配置，以及包内 GVFS 客户端模块与 `GIO_MODULE_DIR`；最终效果待新版本构建后实机确认。

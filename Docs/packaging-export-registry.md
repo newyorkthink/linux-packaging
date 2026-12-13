@@ -69,7 +69,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `STRACE_MODE` | quick-sharun 是否用 strace 扫依赖。0 是不用。 | 12 个脚本，例如 aionui、bluemail、chatgpt |
 | `STRACE_BINARY` | quick-sharun 用 strace 跟踪哪个程序来找动态库。只在构建容器里用。 | 3 个脚本，例如 adspower-global、chromium、deepseek-harness |
 | `STRACE_FLAGS` | 上面那个 strace 的附加参数，例如 --no-sandbox。不写进运行入口。 | 3 个脚本，例如 adspower-global、chromium、deepseek-harness |
-| `PATH_MAPPING` | AnyLinux 把宿主路径映射到包内路径。 | 例如 freerdp、parsec、wps-office-cn、mediacenter、todesk；todesk 构建时对应 bin/todesk，运行 hook 对应包装入口和可写副本 |
+| `PATH_MAPPING` | AnyLinux 把宿主路径映射到包内路径。 | 例如 freerdp、parsec、pcmanfm-qt、wps-office-cn、mediacenter、todesk；todesk 构建时对应 bin/todesk，运行 hook 对应包装入口和可写副本 |
 | `PATH_MAPPING_HARDCODED` | AnyLinux 按文件名固定做路径映射，不靠自动扫描。 | obs-studio |
 | `PATHMAP_RELSYMLINK` | 配合 `path-mapping.so` 启用相对符号链接映射兼容。 | mediacenter（`AppRun` 与 `JRWeb` 包装脚本） |
 | `PATHMAP_REVERSE` | 控制 `path-mapping.so` 是否将 `getcwd()`、`realpath()`、`readlink()` 结果反向还原为映射前原始路径（`1` 开启、`0` 关闭）。 | mediacenter（主程序 `AppRun` 设为 `1` 避免配置写入临时挂载前缀，`JRWeb` 包装脚本保持 `0`） |
@@ -133,7 +133,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `XDG_CONFIG_DIRS` | 配置文件搜索目录。包内目录放前面或作末尾回退。 | kde-suite；i3wm 在末尾追加包内 etc/xdg 默认配置回退 |
 | `APPDIR` | AppImage 解包后的根目录。运行时用来拼包内路径。 | 8 个脚本，例如 dconf-editor、kitty、mission-center |
 | `LD_PRELOAD` | 程序启动前先加载指定的 so。 | 例如 dingtalk、peazip、file-roller、mediacenter、runimage |
-| `FONTCONFIG_FILE` | 指定字体配置文件，按其中的目录和规则查找字体。 | 例如 goldendict、github-desktop、keepass、wps-office-cn |
+| `FONTCONFIG_FILE` | 指定字体配置文件，按其中的目录和规则查找字体。 | 例如 goldendict、github-desktop、keepass、pcmanfm-qt、wps-office-cn |
 | `FONTCONFIG_PATH` | 字体配置的搜索目录。 | github-desktop |
 | `GUFW_SHARE` | Gufw 包内界面文件和图标等共享资源的根目录。 | `gufw/AppRun` |
 | `GUFW_PROFILES` | Gufw 包内预置应用规则的目录。 | `gufw/AppRun` |
@@ -157,7 +157,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `QT_PLUGIN_PATH` | Qt 插件目录。官方或应用自带目录放前面，linuxdeploy 的 usr/plugins 放后面。 | 10 个脚本，例如 dingtalk、kde-suite、mailmaster |
 | `QT_QPA_PLATFORM_PLUGIN_PATH` | 只放平台插件的目录，比 QT_PLUGIN_PATH 更窄。官方目录放前面。 | 5 个脚本，例如 dingtalk、wemeet |
 | `QT_QPA_PLATFORM` | Qt 用哪个平台插件。xcb 是 X11，wayland 是 Wayland。 | 例如 dingtalk、mailmaster |
-| `QT_QPA_PLATFORMTHEME` | Qt 平台主题，用来跟桌面外观。例如 qt6ct。 | kde-suite、peazip、falkon（运行时 hook 默认值） |
+| `QT_QPA_PLATFORMTHEME` | Qt 平台主题，用来跟桌面外观。例如 qt6ct。 | kde-suite、peazip、falkon、pcmanfm-qt（运行时 hook 默认值） |
 | `QT_IM_MODULE` | Qt 输入法模块，常见是 fcitx 或 ibus。 | 4 个脚本，例如 dingtalk、kde-suite、xnviewmp |
 | `QT_IM_MODULES` | Qt 6.7 及更新版本的输入法模块列表，分号分隔，优先于 QT_IM_MODULE。XnView 固定为 ibus，避免宿主的 wayland;fcitx 盖掉自带 IBus 插件。 | xnviewmp |
 | `QT_TRANSLATIONS_PATH` | Qt 翻译文件目录。 | 3 个脚本，例如 goldendict、peazip、xnviewmp |
@@ -205,7 +205,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `GTK2_RC_FILES` | GTK2 的主题配置文件。 | keepass |
 | `GDK_BACKEND` | GDK 用哪个显示后端。这里固定 x11。 | rainlendar2 |
 | `GDK_GL` | 是否开 GDK 的 OpenGL。disable 是关掉。 | remmina |
-| `GIO_MODULE_DIR` | GIO 模块目录。必须指向包内，不能指宿主。 | 例如 baidunetdisk、binance、joplin、filezilla、mediacenter；discord 指向包内 `usr/lib/x86_64-linux-gnu/gio/modules` |
+| `GIO_MODULE_DIR` | GIO 模块目录。必须指向包内，不能指宿主。 | 例如 baidunetdisk、binance、joplin、filezilla、mediacenter、pcmanfm-qt；discord 指向包内 `usr/lib/x86_64-linux-gnu/gio/modules` |
 | `GIO_EXTRA_MODULES` | 额外的 GIO 模块目录，追加在原有路径后面。 | dconf-editor |
 | `GIO_USE_VFS` | 指定 GIO 使用的 VFS 后端名称；设为 `local` 可禁用跨发行版 GVFS 远程后端，防止局部环境混用异常。 | mediacenter |
 | `GTK_USE_PORTAL` | 控制 GTK3 是否通过桌面 Portal 打开对话框；设为 `0` 禁用 Portal，避免与 `GIO_USE_VFS=local` 混用崩溃。 | mediacenter |
