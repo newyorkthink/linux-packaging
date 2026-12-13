@@ -8,7 +8,11 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
+
+
+TRANSIENT_API_ERROR = re.compile(r"HTTP (?:408|429|5\d\d)|unexpected end of JSON input")
 
 
 def normalize_search(value: str) -> str:
@@ -21,6 +25,105 @@ def git_ok(args: list[str]) -> bool:
 
 def git_out(args: list[str]) -> str:
     return subprocess.check_output(args, text=True)
+
+
+def find_active_full_build() -> dict | None:
+    repo = (os.environ.get("GITHUB_REPOSITORY") or "").strip()
+    if not repo:
+        raise SystemExit("缺少 GITHUB_REPOSITORY，无法检查进行中的全量 AppImage 构建。")
+
+    current_run_id_raw = (os.environ.get("GITHUB_RUN_ID") or "").strip()
+    current_run_id = int(current_run_id_raw) if current_run_id_raw.isdigit() else None
+    endpoint = f"repos/{repo}/actions/workflows/build.yml/runs?branch=main&per_page=30"
+
+    raw = ""
+    for attempt in range(1, 4):
+        result = subprocess.run(
+            ["gh", "api", "-H", "Cache-Control: no-cache", endpoint],
+            text=True,
+            capture_output=True,
+        )
+        if result.returncode == 0:
+            raw = result.stdout
+            break
+        detail = (result.stderr or result.stdout).strip()
+        print(
+            f"查询进行中的全量 AppImage 构建失败（第 {attempt}/3 次，退出码 {result.returncode}）：{detail}",
+            file=sys.stderr,
+        )
+        if attempt == 3 or not TRANSIENT_API_ERROR.search(detail):
+            reason = detail or f"退出码 {result.returncode}"
+            raise SystemExit(f"查询进行中的全量 AppImage 构建失败：{reason}")
+        time.sleep(attempt * 2)
+
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"查询进行中的全量 AppImage 构建响应不是有效 JSON：{exc}") from exc
+
+    runs = data.get("workflow_runs") if isinstance(data, dict) else None
+    if not isinstance(runs, list):
+        raise SystemExit("查询进行中的全量 AppImage 构建返回格式无效。")
+
+    self_started = ""
+    if current_run_id is not None:
+        for run in runs:
+            if isinstance(run, dict) and run.get("id") == current_run_id:
+                self_started = str(run.get("run_started_at") or run.get("created_at") or "")
+                break
+
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        run_id = run.get("id")
+        if type(run_id) is not int:
+            continue
+        if current_run_id is not None and run_id == current_run_id:
+            continue
+        if run.get("status") == "completed":
+            continue
+        event = run.get("event")
+        display_title = run.get("display_title")
+        is_full = event == "schedule" or (
+            event == "workflow_dispatch"
+            and isinstance(display_title, str)
+            and (display_title == "Build all AppImages" or display_title.casefold() == "build all")
+        )
+        if not is_full:
+            continue
+        other_started = str(run.get("run_started_at") or run.get("created_at") or "")
+        if current_run_id is not None:
+            if self_started and other_started:
+                if (other_started, run_id) >= (self_started, current_run_id):
+                    continue
+            elif run_id >= current_run_id:
+                continue
+        return run
+
+    return None
+
+
+def report_skipped_full_build(active_run: dict) -> None:
+    run_number = active_run.get("run_number", "?")
+    event = active_run.get("event", "unknown")
+    status = active_run.get("status", "unknown")
+    html_url = active_run.get("html_url")
+    link_suffix = f"：{html_url}" if isinstance(html_url, str) and html_url.startswith("https://") else ""
+    print(
+        f"已有全量 AppImage 构建 #{run_number}（{event}，{status}）正在进行，跳过本次重复全量构建{link_suffix}",
+        flush=True,
+    )
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        run_ref = (
+            f"[#{run_number}]({html_url})"
+            if isinstance(html_url, str) and html_url.startswith("https://")
+            else f"#{run_number}"
+        )
+        with Path(summary_path).open("a", encoding="utf-8") as fh:
+            fh.write(
+                f"已有全量 AppImage 构建 {run_ref}（`{event}`，`{status}`）正在进行，本次重复全量构建已跳过。\n"
+            )
 
 
 def resolve_search(catalog: list[dict], query_raw: str) -> str:
@@ -90,17 +193,18 @@ def main() -> None:
     elif event_name == "workflow_dispatch" and script_search.strip():
         selected_script = resolve_search(catalog, script_search)
 
+    requested_full_build = False
     if release_integrity_repair:
         pass
     elif event_name == "workflow_dispatch":
         if selected_script == "all":
-            select_all()
+            requested_full_build = True
         elif selected_script in script_key:
             build[script_key[selected_script]] = True
         else:
             selected_script = resolve_search(catalog, selected_script)
             if selected_script == "all":
-                select_all()
+                requested_full_build = True
             else:
                 build[script_key[selected_script]] = True
     elif event_name == "push":
@@ -153,9 +257,16 @@ def main() -> None:
                         build[dir_key[top]] = True
     elif event_name == "schedule":
         if os.environ.get("DAILY_BUILD_PAUSED") != "true":
-            select_all()
+            requested_full_build = True
     else:
         raise SystemExit(1)
+
+    if requested_full_build:
+        active_run = find_active_full_build()
+        if active_run is not None:
+            report_skipped_full_build(active_run)
+        else:
+            select_all()
 
     selected_standard = [app for app in catalog if app.get("kind") == "standard" and build[app["key"]]]
     selected_standard.sort(key=lambda app: app["name"].casefold())
