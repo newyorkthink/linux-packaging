@@ -216,10 +216,61 @@ cat > AppDir/etc/xdg/pcmanfm-qt/default/settings.conf <<'CONF'
 FallbackIconThemeName=breeze-dark
 CONF
 
-# 本仓库兼容处理：写入启动 hook，配置包内资源搜索路径、字体兜底、GIO 模块与标准 qt6ct 主题。
+# 本仓库兼容处理：编译并放入外部子进程宿主环境还原预加载库，避免包内语言、字体配置及 XDG/Qt6ct 变量泄漏给外部终端或宿主程序。
+mkdir -p AppDir/lib/sharun-preload
+gcc -std=c11 -O2 -fPIC -shared -Wall -Wextra -Werror -o AppDir/lib/sharun-preload/pcmanfm-qt-host-env.so "$SCRIPT_DIR/patches/restore_host_env.c" -ldl
+[[ -s AppDir/lib/sharun-preload/pcmanfm-qt-host-env.so ]] || {
+  echo "错误：AppDir/lib/sharun-preload/pcmanfm-qt-host-env.so 未生成。" >&2
+  exit 1
+}
+
+# 本仓库兼容处理：写入启动 hook，保存宿主原环境变量并配置包内资源搜索路径、字体兜底、GIO 模块与标准 qt6ct 主题。
 mkdir -p AppDir/bin
 cat > AppDir/bin/90-pcmanfm-qt-runtime.hook <<'HOOK'
 #!/bin/sh
+
+# 在改写包内运行环境前保存宿主原值，供 pcmanfm-qt-host-env.so 启动外部终端或宿主程序时还原。
+export PCMANFM_HOST_ENV_SAVED=1
+if [ "${LANG+set}" = set ]; then
+  export PCMANFM_HOST_LANG="$LANG"
+else
+  unset PCMANFM_HOST_LANG
+fi
+if [ "${LANGUAGE+set}" = set ]; then
+  export PCMANFM_HOST_LANGUAGE="$LANGUAGE"
+else
+  unset PCMANFM_HOST_LANGUAGE
+fi
+if [ "${LC_MESSAGES+set}" = set ]; then
+  export PCMANFM_HOST_LC_MESSAGES="$LC_MESSAGES"
+else
+  unset PCMANFM_HOST_LC_MESSAGES
+fi
+if [ "${FONTCONFIG_FILE+set}" = set ]; then
+  export PCMANFM_HOST_FONTCONFIG_FILE="$FONTCONFIG_FILE"
+else
+  unset PCMANFM_HOST_FONTCONFIG_FILE
+fi
+if [ "${QT_QPA_PLATFORMTHEME+set}" = set ]; then
+  export PCMANFM_HOST_QT_QPA_PLATFORMTHEME="$QT_QPA_PLATFORMTHEME"
+else
+  unset PCMANFM_HOST_QT_QPA_PLATFORMTHEME
+fi
+if [ "${QT_STYLE_OVERRIDE+set}" = set ]; then
+  export PCMANFM_HOST_QT_STYLE_OVERRIDE="$QT_STYLE_OVERRIDE"
+else
+  unset PCMANFM_HOST_QT_STYLE_OVERRIDE
+fi
+if [ "${XDG_DATA_DIRS+set}" = set ]; then
+  export PCMANFM_HOST_XDG_DATA_DIRS="$XDG_DATA_DIRS"
+else
+  unset PCMANFM_HOST_XDG_DATA_DIRS
+fi
+if [ "${XDG_CONFIG_DIRS+set}" = set ]; then
+  export PCMANFM_HOST_XDG_CONFIG_DIRS="$XDG_CONFIG_DIRS"
+else
+  unset PCMANFM_HOST_XDG_CONFIG_DIRS
+fi
 
 # 优先搜索包内图标和缩略图数据。
 export XDG_DATA_DIRS="$APPDIR/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"

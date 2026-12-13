@@ -276,6 +276,15 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `PEAZIP_ORIGINAL_LD_PRELOAD` | PeaZip 先记下原来的 LD_PRELOAD。兼容层加载后立刻恢复，避免 7z 等子进程继承它。 | peazip |
 | `JRIVER_CEF_SKIP_SHUTDOWN` | 只给 JRiver 的指定进程用，退出时跳过 CEF 清理。 | mediacenter |
 | `JRIVER_FILECHOOSER_SAVED_PRELOAD` | 临时保存仅含 `path-mapping.so` 的原 `LD_PRELOAD`，供 `jriver-filechooser-empty-path.so` 构造函数加载后立即恢复并移除自身。 | mediacenter |
+| `PCMANFM_HOST_ENV_SAVED` | 标记 `90-pcmanfm-qt-runtime.hook` 已保存宿主原环境变量，供 `pcmanfm-qt-host-env.so` 决定是否还原外部子进程环境（外部子进程会清除该变量）。 | pcmanfm-qt |
+| `PCMANFM_HOST_LANG` | 改写包内 `LANG` 前保存的宿主原 `LANG`，启动外部终端或宿主程序时还原。 | pcmanfm-qt |
+| `PCMANFM_HOST_LANGUAGE` | 改写包内 `LANGUAGE` 前保存的宿主原 `LANGUAGE`，启动外部程序时还原。 | pcmanfm-qt |
+| `PCMANFM_HOST_LC_MESSAGES` | 改写包内 `LC_MESSAGES` 前保存的宿主原 `LC_MESSAGES`，启动外部程序时还原。 | pcmanfm-qt |
+| `PCMANFM_HOST_FONTCONFIG_FILE` | 导出包内 `FONTCONFIG_FILE` 前保存的宿主原 `FONTCONFIG_FILE`，启动外部程序时还原。 | pcmanfm-qt |
+| `PCMANFM_HOST_QT_QPA_PLATFORMTHEME` | 固定包内 `QT_QPA_PLATFORMTHEME=qt6ct` 前保存的宿主原值，启动外部程序时还原。 | pcmanfm-qt |
+| `PCMANFM_HOST_QT_STYLE_OVERRIDE` | 清除 `QT_STYLE_OVERRIDE` 前保存的宿主原值，启动外部程序时还原。 | pcmanfm-qt |
+| `PCMANFM_HOST_XDG_DATA_DIRS` | 前置包内目录前保存的宿主原 `XDG_DATA_DIRS`，启动外部程序时还原。 | pcmanfm-qt |
+| `PCMANFM_HOST_XDG_CONFIG_DIRS` | 追加包内目录前保存的宿主原 `XDG_CONFIG_DIRS`，启动外部程序时还原。 | pcmanfm-qt |
 | `MC_MAJOR_VERSION` | 记录本次打包识别到的 JRiver 主版本号（例如 `36`），供包内路径与启动逻辑使用。 | mediacenter |
 | `HOOK_NAME` | 生成 desktop 时写入的程序名。 | common |
 | `HOOK_COMMENT` | 生成 desktop 时写入的 Comment。 | common |

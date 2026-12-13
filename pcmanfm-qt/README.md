@@ -10,6 +10,7 @@
 - **图标与包内统一官方深色外观**：随包原样提供 Arch 官方 `breeze`、`breeze-dark`、`hicolor` 图标主题、MIME 数据库以及 `qt6ct` 软件包自带的官方 `darker.conf` 配色（不手写任何自定义颜色或样式表）。启动 hook 将 `$APPDIR/share` 放在 `XDG_DATA_DIRS` 首位，把 `$APPDIR/etc/xdg` 追加到 `XDG_CONFIG_DIRS` 末尾，并统一清除外部 `QT_STYLE_OVERRIDE`、启用包内 `qt6ct` 插件，在进程内将 `~/.config/qt6ct` 映射到包内默认配置（`Fusion` + 官方 `darker.conf` + 官方 `breeze-dark` 图标），确保在宿主机、虚拟机或任何其他环境打开的外观完全一致，且不改动用户 `~/.config/`。
 - **GVFS 客户端**：收集 `/usr/lib/gio/modules/libgvfsdbus.so` 及其运行库 `libgvfscommon.so`，启动 hook 将 `GIO_MODULE_DIR` 指向包内 `$APPDIR/lib/gio/modules`，供包内 GIO 通过会话总线连接系统 GVFS 守护进程。
 - **AppImage 缩略图**：随包内置 AUR `appimage-thumbnailer`（纯 Rust v5+，支持 SquashFS 与 DwarFS 格式 AppImage）及相对命令名的 `AppDir/share/thumbnailers/appimage-thumbnailer.thumbnailer`，无需在宿主机额外安装 `.deb`。
+- **外部终端与子进程宿主环境还原**：启动 hook 在修改包内环境变量前先保存宿主原本的 `LANG`、`LANGUAGE`、`LC_MESSAGES`、`FONTCONFIG_FILE`、`QT_QPA_PLATFORMTHEME`、`QT_STYLE_OVERRIDE`、`XDG_DATA_DIRS` 和 `XDG_CONFIG_DIRS`；随包编译进 `AppDir/lib/sharun-preload/pcmanfm-qt-host-env.so` 的 [restore_host_env.c](./patches/restore_host_env.c) 仅在启动外部宿主程序（如“在终端中打开”、双击打开文件、`xdg-open`、`gio-launch-desktop`）时将这些变量还原为宿主原值并移除临时 `PCMANFM_HOST_*` 变量，不影响 `pcmanfm-qt` 自身和包内 `appimage-thumbnailer`。
 
 ## 使用说明
 
@@ -73,3 +74,7 @@
 ### 2026-12-13 内置简体中文、字体兜底、包内统一官方 qt6ct 深色主题与 GVFS 客户端
 
 排查实机反馈与解包后的 `AppDir` 发现：`pcmanfm-qt` 与 `libfm-qt6` 内嵌了 UTF-16 硬编码翻译路径且 `qt.conf` 缺少 `Translations` 项；包内 `share/fonts` 已含文泉驿字体但 `etc/fonts/fonts.conf` 未将其列入搜索路径；包内缺少 `libgvfsdbus.so` 导致无法连接系统 `gvfsd-trash`。期间先后试验的自写 `lxqt.conf` 出现文件区纯黑，而官方 `KvArcDark` 仅作虚拟机回退导致宿主机与虚拟机颜色不统一且图标偏暗。现已改为原样随包带入 Arch 官方 `qt6ct` 软件包自带的 `darker.conf`：启动时统一清除 `QT_STYLE_OVERRIDE`、启用包内 `QT_QPA_PLATFORMTHEME=qt6ct`，并在进程内统一通过 `PATH_MAPPING` 读取包内 `Fusion` + 官方 `darker.conf` + 官方 `breeze-dark` 图标配置，确保宿主机、虚拟机及任意机器打开的外观完全一致且不改写用户 `~/.config/`，同时补齐 `AppDir/shared/bin/qt.conf` 供 Qt 6 标准按钮翻译加载。
+
+### 2026-12-13 外部终端乱码与字体异常修复（宿主环境还原）
+
+在未安装系统 `zh_CN.UTF-8` locale 的 Kali 虚拟机实测中，右键“在终端中打开”启动的宿主终端出现 `â â â (kaliã¿kali)-[~]` 乱码且字符间距明显拉宽。对照解包后的 `anylinux.so` 确认：`anylinux.so` 仅在启动外部程序时清理值内包含 `$APPDIR` 的特定变量（会清掉 `LOCPATH`，但不清理 `LANG` 和 `FONTCONFIG_FILE`），导致宿主终端拿着缺少 `LOCPATH` 的 `LANG=zh_CN.UTF-8` 回退为 Latin-1 编码，并受泄漏的 `FONTCONFIG_FILE` 与 `LANG` 影响将等宽字体匹配到包内文泉驿中文字体。现新增 [patches/restore_host_env.c](./patches/restore_host_env.c) 并编译至 `AppDir/lib/sharun-preload/pcmanfm-qt-host-env.so`：启动 hook 先将宿主原本的 8 项语言、字体、主题与 XDG 环境变量存入 `PCMANFM_HOST_*`，打开外部宿主程序时自动按原值还原（原未设置则移除）并清掉临时变量，包内 `pcmanfm-qt` 与 `appimage-thumbnailer` 保持不变。
