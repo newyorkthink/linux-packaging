@@ -48,7 +48,19 @@ KeePass 使用 Arch 官方发行的 Mono 程序。GTK2 依赖按顺序分层安�
 
 ## KPScript 临时下载失败
 
-KPScript 由 Arch Linux AUR 的 `kpscript` 软件包安装。构建脚本直接调用 `Common/aur/install_with_https_source.sh`，从本次实际 `PKGBUILD` 取得 ZIP 地址和 SHA-256，优先通过 KeePass 官网的同域同路径 HTTPS 下载一次（等待秒数设为 `0`，不再同机等待 30 分钟）；若官方 HTTPS 下载失败或返回内容与配方 SHA-256 不符，立即输出实际大小、文件类型及摘要诊断，并通过 `Common/github/download_tagged_release_asset.sh --sha256` 从本仓库 `original-package-archive` Release 获取同名压缩包，经本地 `sha256sum` 与同一份 AUR 配方 `makepkg` 复核后安装。地址前缀、回退参数和历史记录见[固定配置](./docs/hardcoded.md#kpscript-重试间隔)。
+KPScript 通过 Arch Linux AUR 的 [`kpscript`](https://aur.archlinux.org/packages/kpscript) 软件包安装。构建时由 `Common/aur/install_with_https_source.sh` 从当前 `PKGBUILD` 读取版本号和官方 SHA-256，按下面三步获取并校验压缩包：
+
+1. **构建脚本先直连官网下载**：直接请求 KeePass 官网 `https://keepass.info/extensions/v2/kpscript/KPScript-<版本号>.zip`（等待秒数设为 `0`，不再同机等待 30 分钟）。校验通过就直接安装，不访问归档 Release。
+2. **官网失败时自动回退到本仓库归档**：如果官网下载出错，或者返回非 ZIP 内容导致 SHA-256 不符，脚本会打印文件大小、类型和实际/预期 SHA-256，然后调用 `Common/github/download_tagged_release_asset.sh --sha256` 从本仓库 [`original-package-archive`](https://github.com/newyorkthink/linux-packaging/releases/tag/original-package-archive) 下载同版本的 `KPScript-<版本号>.zip`，经本地 `sha256sum` 与原 AUR `makepkg` 复核后安装。如果归档里没有对应版本或摘要不符，构建直接报错，不会退回旧版。
+3. **归档里还没有对应版本时，先跑归档 Action，不行再手动下载上传**：
+   - 先打开 [Archive Original Packages](https://github.com/newyorkthink/linux-packaging/actions/workflows/archive_original_packages.yml)，在 `package` 下拉框选择 `kpscript` 运行。工作流会读取 AUR 实时 `.SRCINFO` 的版本和官方 SHA-256，先试官网 HTTPS，失败时改试 Wayback Machine 同 URL 快照，校验通过后自动上传到 `original-package-archive`（仅保留当前 1 个版本，新版本上传复核后自动清理旧版）。
+   - 如果归档 Action 也下不来（官网拦截且 Wayback 尚未收录该版本），按下面地址手动下载并上传一次即可：
+     - 官网插件页：https://keepass.info/plugins.html#kpscript
+     - 官方压缩包直链模板：`https://keepass.info/extensions/v2/kpscript/KPScript-<版本号>.zip`（把 `<版本号>` 换成当前 AUR `kpscript` 版本，例如 `2.62`）
+     - 官方 SHA-256 核对页：https://keepass.info/integrity_etc.html
+     - 上传页面：https://github.com/newyorkthink/linux-packaging/releases/tag/original-package-archive（点右上角 Edit，把核对过 SHA-256 的 `KPScript-<版本号>.zip` 拖进附件区保存）
+
+地址前缀、回退参数和历史记录见[固定配置](./docs/hardcoded.md#kpscript-重试间隔)。
 
 ## 已知限制
 

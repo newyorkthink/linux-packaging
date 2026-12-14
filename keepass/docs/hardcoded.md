@@ -3,9 +3,10 @@
 ## KPScript 重试间隔
 
 - 等待间隔为 `0` 秒，直接调用 `Common/aur/install_with_https_source.sh`，不再在同机睡眠 1800 秒重复请求。
-- 官方地址前缀为 `https://keepass.info/extensions/v2/kpscript/`，文件名模板为 `KPScript-{version}.zip`；地址路径与 AUR 配方一致，文件名随本次配方版本生成。
-- `--release-fallback` 固定指向 `newyorkthink/linux-packaging` 的 `original-package-archive` Release。官方 HTTPS 直连优先；若下载失败或返回内容的 SHA-256 与本次 AUR 配方不符，立即输出诊断信息并从该归档 Release 按同一 AUR SHA-256 回退获取同名压缩包（若归档缺失对应版本或摘要不符则直接失败，不回退旧版）。
-- 历史沿用过 `1800` 秒等待（2026-11-27 首次下载收到 7,329 字节校验失败，约 37 分钟后重新下载得到 24,675 字节通过）；后续在 `KPScript-2.62.zip`（官方大小 25,185 字节）构建中，等待 1800 秒后两次仍分别收到 7,253 字节与 7,273 字节并校验失败，因此改为直连优先加归档 Release 同 SHA-256 回退。
+- 官方地址前缀为 `https://keepass.info/extensions/v2/kpscript/`，文件名模板为 `KPScript-{version}.zip`，与 AUR `kpscript` 配方（https://aur.archlinux.org/packages/kpscript）路径一致，文件名随本次配方版本生成。
+- `--release-fallback` 固定指向 `newyorkthink/linux-packaging` 的 `original-package-archive` Release（https://github.com/newyorkthink/linux-packaging/releases/tag/original-package-archive）。构建优先直连官网；下载失败或 SHA-256 与本次 AUR 配方不符时，立即输出诊断并从该归档 Release 按同一 AUR SHA-256 回退获取同名压缩包（归档缺版或摘要不符直接失败，不退回旧版）。
+- 归档缺版时，可先手动运行 [Archive Original Packages](../../.github/workflows/archive_original_packages.yml) 选择 `kpscript` 同步（从 AUR `.SRCINFO` 取版本与官方 SHA-256，官网优先并回退 Wayback 同 URL 快照，仅保留当前 1 个版本并在新版就位后清理旧版）；若 Action 也无法取得，从 https://keepass.info/plugins.html#kpscript （直链模板 `https://keepass.info/extensions/v2/kpscript/KPScript-<版本号>.zip`，摘要核对见 https://keepass.info/integrity_etc.html ）手动下载后上传至 `original-package-archive`。
+- 历史沿用过 `1800` 秒等待（2026-11-27 首次下载收到 7,329 字节校验失败，约 37 分钟后重新下载得到 24,675 字节通过）；后续构建 `KPScript-2.62.zip`（官方大小 25,185 字节）时，等待 1800 秒后两次仍分别收到 7,253 字节与 7,273 字节并校验失败，因此改为直连优先加归档 Release 同 SHA-256 回退。
 
 ### 原始记录
 

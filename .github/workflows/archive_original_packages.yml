@@ -1,4 +1,4 @@
-# 手动归档 rainlendar2-pro、moderncsv、xnviewmp 和固定版本 Sunshine 的官方原始包。
+# 手动归档 rainlendar2-pro、moderncsv、xnviewmp、kpscript 和固定版本 Sunshine 的官方原始包。
 # 仅在 Actions 页面手动触发，不随 push、release 或定时运行。
 name: Archive Original Packages
 
@@ -14,6 +14,7 @@ on:
           - moderncsv
           - xnviewmp
           - sunshine
+          - kpscript
           - all
       version:
         description: 指定版本（可选，留空保留最新 2 版并补齐缺失；填如 2、2.、2.x、2.4 则保留该线最高 2 版并清理更高和更旧版本）
@@ -56,7 +57,7 @@ jobs:
           }
 
           case "$PACKAGE" in
-            rainlendar2-pro|moderncsv|xnviewmp|sunshine|all) ;;
+            rainlendar2-pro|moderncsv|xnviewmp|sunshine|kpscript|all) ;;
             *)
               echo "ERROR: unsupported package: $PACKAGE" >&2
               exit 1
@@ -579,16 +580,100 @@ jobs:
             printf 'Resolved Sunshine (locked): %s\n' "$version"
           }
 
+          archive_kpscript() {
+            ###### KPScript：从 AUR 实时配方取得当前版本与官方 SHA-256，仅保留当前 1 版 ######
+            local srcinfo="$RUNNER_TEMP/kpscript.SRCINFO"
+            ./Common/download/download_file.sh \
+              'https://aur.archlinux.org/cgit/aur.git/plain/.SRCINFO?h=kpscript' "$srcinfo"
+
+            local resolved
+            resolved="$(
+              python3 - "$srcinfo" "$VERSION_FILTER" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          srcinfo_path, version_filter = sys.argv[1], sys.argv[2].strip()
+          fields = {}
+          for raw in Path(srcinfo_path).read_text(encoding="utf-8").splitlines():
+              key, sep, value = raw.strip().partition(" = ")
+              if sep:
+                  fields.setdefault(key, []).append(value)
+
+          if fields.get("pkgbase") != ["kpscript"] or fields.get("pkgname") != ["kpscript"]:
+              raise SystemExit("ERROR: AUR kpscript .SRCINFO 包名校验失败。")
+          versions = fields.get("pkgver", [])
+          if len(versions) != 1 or not re.fullmatch(r"[0-9][0-9A-Za-z.+:~-]*", versions[0]) or ".." in versions[0]:
+              raise SystemExit("ERROR: AUR kpscript .SRCINFO 版本无效。")
+
+          ver = versions[0]
+          if version_filter and not (
+              ver == version_filter
+              or ver.startswith(version_filter + ".")
+              or ver.startswith(version_filter + "-")
+          ):
+              raise SystemExit(
+                  f"ERROR: AUR kpscript 当前版本为 {ver}，与指定版本筛选 {version_filter} 不匹配。"
+              )
+
+          filename = f"KPScript-{ver}.zip"
+          https_url = f"https://keepass.info/extensions/v2/kpscript/{filename}"
+          http_url = f"http://keepass.info/extensions/v2/kpscript/{filename}"
+
+          matches = []
+          for suffix in ("", "_x86_64"):
+              sources = fields.get("source" + suffix, [])
+              checksums = fields.get("sha256sums" + suffix, [])
+              for index, entry in enumerate(sources):
+                  alias, sep, url = entry.partition("::")
+                  if not sep:
+                      url = entry
+                  if url not in (http_url, https_url):
+                      continue
+                  if (sep and alias != filename) or len(checksums) != len(sources):
+                      raise SystemExit("ERROR: AUR kpscript 源文件名或 sha256sums 数组不匹配。")
+                  checksum = checksums[index]
+                  if not re.fullmatch(r"[0-9A-Fa-f]{64}", checksum):
+                      raise SystemExit("ERROR: AUR kpscript 缺少有效的官方 SHA-256。")
+                  matches.append(checksum.lower())
+
+          if len(matches) != 1:
+              raise SystemExit(f"ERROR: 无法从 AUR kpscript .SRCINFO 唯一匹配 {filename} 及其 SHA-256。")
+
+          print(f"{ver}\t{filename}\t{https_url}\t{matches[0]}")
+          PY
+            )"
+
+            local ver zip_file zip_url zip_sha
+            IFS=$'\t' read -r ver zip_file zip_url zip_sha <<< "$resolved"
+            note_keep "$zip_file"
+
+            if archive_has_valid_asset "$zip_file" "$zip_sha"; then
+              printf 'KPScript already archived (skip download): %s\n' "$zip_file"
+            else
+              ./Common/download/download_verified_with_wayback.sh \
+                "$zip_url" "$ARCHIVE_DIR/$zip_file" "$zip_sha" --user-agent "$BROWSER_UA"
+              printf '%s  %s\n' "$zip_sha" "$ARCHIVE_DIR/$zip_file" | sha256sum -c -
+              python3 -m zipfile -t "$ARCHIVE_DIR/$zip_file"
+              note_upload "$ARCHIVE_DIR/$zip_file"
+            fi
+
+            note_regex '^KPScript-[0-9][0-9A-Za-z.+:~-]*\.zip$'
+            printf 'Resolved KPScript: %s (%s)\n' "$ver" "$zip_file"
+          }
+
           case "$PACKAGE" in
             rainlendar2-pro) archive_rainlendar ;;
             moderncsv) archive_moderncsv ;;
             xnviewmp) archive_xnview ;;
             sunshine) archive_sunshine ;;
+            kpscript) archive_kpscript ;;
             all)
               archive_rainlendar
               archive_moderncsv
               archive_xnview
               archive_sunshine
+              archive_kpscript
               ;;
           esac
 
