@@ -2,9 +2,10 @@
 
 ## KPScript 重试间隔
 
-- 等待间隔为 `1800` 秒。首次下载的 ZIP 摘要与配方不符时，用新的临时下载目录再获取一次。
-- `--https-source` 使用官方地址前缀 `https://keepass.info/extensions/v2/kpscript/` 和文件名模板 `KPScript-{version}.zip`。地址路径与 AUR 配方一致，文件名随本次配方版本生成。
-- 取值沿用此前约 30 分钟的等待办法。首次下载收到 7,329 字节，校验失败，接着复用该文件再次失败。约 37 分钟后重新下载得到 24,675 字节，SHA-256 校验通过。日志可确定首次下载内容不符合 AUR 配方摘要。
+- 等待间隔为 `0` 秒，直接调用 `Common/aur/install_with_https_source.sh`，不再在同机睡眠 1800 秒重复请求。
+- 官方地址前缀为 `https://keepass.info/extensions/v2/kpscript/`，文件名模板为 `KPScript-{version}.zip`；地址路径与 AUR 配方一致，文件名随本次配方版本生成。
+- `--release-fallback` 固定指向 `newyorkthink/linux-packaging` 的 `original-package-archive` Release。官方 HTTPS 直连优先；若下载失败或返回内容的 SHA-256 与本次 AUR 配方不符，立即输出诊断信息并从该归档 Release 按同一 AUR SHA-256 回退获取同名压缩包（若归档缺失对应版本或摘要不符则直接失败，不回退旧版）。
+- 历史沿用过 `1800` 秒等待（2026-11-27 首次下载收到 7,329 字节校验失败，约 37 分钟后重新下载得到 24,675 字节通过）；后续在 `KPScript-2.62.zip`（官方大小 25,185 字节）构建中，等待 1800 秒后两次仍分别收到 7,253 字节与 7,273 字节并校验失败，因此改为直连优先加归档 Release 同 SHA-256 回退。
 
 ### 原始记录
 

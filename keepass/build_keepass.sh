@@ -30,8 +30,8 @@ VERSION="$("$SCRIPT_DIR/../Common/build/read_app_version.sh" pacman "keepass")"
 # 安装 Mono WinForms 使用的 Fontconfig 和思源黑体。
 "$SCRIPT_DIR/../Common/arch/install_packages.sh" --reinstall fontconfig adobe-source-han-sans-cn-fonts
 
-# 通过官方 HTTPS 获取 KPScript，由同一份 AUR 配方校验和安装。
-"$SCRIPT_DIR/../Common/arch/install_packages.sh" --aur-source-retry kpscript 1800 --https-source "https://keepass.info/extensions/v2/kpscript/" "KPScript-{version}.zip"
+# 通过官方 HTTPS 获取 KPScript，失败时按同一 AUR 配方 SHA-256 回退归档 Release 并安装。
+"$SCRIPT_DIR/../Common/aur/install_with_https_source.sh" kpscript 0 "https://keepass.info/extensions/v2/kpscript/" "KPScript-{version}.zip" --release-fallback newyorkthink/linux-packaging original-package-archive
 
 # 确认 AUR 包已安装 KPScript 程序。
 test -f /usr/share/keepass/KPScript.exe

@@ -48,7 +48,7 @@ KeePass 使用 Arch 官方发行的 Mono 程序。GTK2 依赖按顺序分层安�
 
 ## KPScript 临时下载失败
 
-KPScript 由 Arch Linux AUR 的 `kpscript` 软件包安装。公共入口从本次实际 `PKGBUILD` 取得 ZIP 地址和 SHA-256，通过 KeePass 官网的同域同路径 HTTPS 下载，摘要通过后交给同一份配方复核和安装。网络错误沿用公共下载器的有限重试。首次发生摘要不符时，等待 30 分钟后在新的临时下载目录重新获取一次。地址前缀、间隔和原有记录见[固定配置](./docs/hardcoded.md#kpscript-重试间隔)。
+KPScript 由 Arch Linux AUR 的 `kpscript` 软件包安装。构建脚本直接调用 `Common/aur/install_with_https_source.sh`，从本次实际 `PKGBUILD` 取得 ZIP 地址和 SHA-256，优先通过 KeePass 官网的同域同路径 HTTPS 下载一次（等待秒数设为 `0`，不再同机等待 30 分钟）；若官方 HTTPS 下载失败或返回内容与配方 SHA-256 不符，立即输出实际大小、文件类型及摘要诊断，并通过 `Common/github/download_tagged_release_asset.sh --sha256` 从本仓库 `original-package-archive` Release 获取同名压缩包，经本地 `sha256sum` 与同一份 AUR 配方 `makepkg` 复核后安装。地址前缀、回退参数和历史记录见[固定配置](./docs/hardcoded.md#kpscript-重试间隔)。
 
 ## 已知限制
 
