@@ -69,6 +69,7 @@
 
 | 记录 | 检索关键词 | 状态与范围 |
 | --- | --- | --- |
+| [Python 启动时重复编译模块](./packaging-cases/python-bytecode.md) | Python、预编译、compileall、`.pyc`、`__pycache__`、启动速度 | 检查只读镜像中的字节码缓存，评估导入耗时、预编译范围和成品大小 |
 | [quick-sharun 下 Qt5 转 Qt6 的程序路径变化](./packaging-cases/quick-sharun-qt6-resources.md) | Qt5、Qt6、applicationDirPath、AT_EXECFN、/proc/self/exe、shared/bin、资源、中文界面、Language、System default、辅助程序、native messaging | 程序目录变化、资源定位和辅助程序启动的通用机制、适用条件与排查方法；具体应用证据和验收结果见各应用目录 |
 | [quick-sharun 说明](./packaging-cases/quick-sharun.md) | quick-sharun、更新 hook、self-updater、ADD_HOOKS、不会自动加入更新 hook、Qt 主题插件、qt6ct、kvantum、lxqt-qtplugin、AppImage-Cache、XDG_CACHE_HOME、USE_HOST_XDG_CACHE_HOME、AppRun.lib、缓存目录、SQUASHFS_METADATA_SIDECAR、131072 字节 sidecar 槽、.DirIcon 按需压缩、文件管理器缩略图 | 后续往该文件追加，不单开一篇；通用机制笔记 |
 
