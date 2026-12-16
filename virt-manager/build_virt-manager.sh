@@ -126,6 +126,9 @@ exec "$APPDIR/runtime/usr/lib/ld-linux-x86-64.so.2" --inhibit-cache --library-pa
   "$@"
 HOOK
 
+# 本程序专属处理：将已读取的软件版本传给封装工具，写入桌面入口。
+export VERSION
+
 # 把 AppDir 打成 AppImage。
 quick-sharun --make-appimage
 

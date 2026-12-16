@@ -7,7 +7,7 @@
 
 ## Arch 原生模板
 
-以 [arch-native.sh](../../Templates/quick-sharun/arch-native.sh) 为底稿。基础工具、[应用安装](../build_virt-manager.sh#L10-L13)、构建目录、桌面资源、[版本读取与入口收集](../build_virt-manager.sh#L19-L36)、[最终封装和版本登记](../build_virt-manager.sh#L129-L133)沿用模板。工作流继续使用标准 Arch matrix。
+以 [arch-native.sh](../../Templates/quick-sharun/arch-native.sh) 为底稿。基础工具、[应用安装](../build_virt-manager.sh#L10-L13)、构建目录、桌面资源、[版本读取与入口收集](../build_virt-manager.sh#L19-L36)、[最终封装和版本登记](../build_virt-manager.sh#L132-L136)沿用模板。工作流继续使用标准 Arch matrix。
 
 ## 专属处理
 
@@ -18,6 +18,14 @@
 5. [管理用户会话](../virt-manager-session.sh#L11-L102)。旧界面曾因缺少宿主系统套接字而无法连接。保留独立的 XDG 目录、服务就绪检查、`qemu:///session` 和退出逻辑。在隔离目录前保留输入法地址，启用包内 GTK 3 的 Adwaita 深色主题。
 
 [pkgforge-dev 的打包实现](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh)用于核对虚拟化组件。未启用其 RunImage、外部精简、特权容器和启动优化，未复用成品或专属命令。逐项取舍见[上游差异](./pkgforge-differences.md)，当前状态见[应用说明](../README.md)。
+
+## 桌面入口版本
+
+2026-12-16，Virt Manager 的关于窗口显示 5.1.0，解包后的 `virt-manager.desktop` 却包含 `X-AppImage-Version=UNKNOWN`。原脚本[读取版本](../build_virt-manager.sh#L32-L33)后仅在当前 Shell 中保存 `VERSION`，因此能写出 `dist/version.txt`，封装子进程却没有收到该值。
+
+quick-sharun 调用的 appimagetool 0.7.1 优先从[环境变量读取版本](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/config.rs#L202-L216)，无可用版本时[使用 UNKNOWN](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/appimage.rs#L35-L37)。它会[重写桌面入口中的版本字段](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/desktop.rs#L55-L91)，提前修改桌面文件无法保留该值。
+
+在[最终封装前](../build_virt-manager.sh#L129-L136)增加 `export VERSION`。继续使用[现有公共入口](../../Common/arch/get_package_version.sh)从实际安装的 Arch 软件包读取上游版本，供封装和版本登记共用。已完成静态核对，重建后的桌面字段待核对。
 
 ## 网桥工具下载失败
 

@@ -11,4 +11,4 @@
 | [桌面集成](../virt-manager-session.sh#L38-L68) | `virt-manager-appimage` 子目录、`0700`、`keyfile`、`Adwaita:dark` | 避免与宿主的 libvirt 会话套接字和连接列表混用。运行目录仅当前用户可访问，保留桌面总线、显示和音频服务地址。统一使用包内 GTK 3 官方深色主题和 Adwaita 图标。 |
 | [用户会话](../virt-manager-session.sh#L70-L102) | `qemu:///session`、`--no-fork` | 旧版系统连接缺少宿主服务。按 [libvirt 用户会话](https://libvirt.org/drvqemu.html) 的权限模型运行。接口限定普通用户，图形进程保持在前台。 |
 | [服务生命周期](../virt-manager-session.sh#L76-L102) | 就绪检查最多 100 次，间隔 0.1 秒。服务空闲超时 30 秒。 | 就绪检查只用于启动阶段。空闲退出由 [virtqemud](https://libvirt.org/manpages/virtqemud.html) 管理，运行中的虚拟机会[阻止空闲退出](https://github.com/libvirt/libvirt/blob/v12.10.0/src/qemu/qemu_process.c#L6052)。脚本不对虚拟机设置运行时限。 |
-| [最终产物](../build_virt-manager.sh#L129-L133) | `virt-manager.AppImage`、`dist/version.txt` | 与[活动清单](../../.github/appimage-apps.json)保持一致，不锁定虚拟化组件版本。 |
+| [最终产物](../build_virt-manager.sh#L129-L136) | `virt-manager.AppImage`、`X-AppImage-Version`、`dist/version.txt` | 附件名与[活动清单](../../.github/appimage-apps.json)保持一致。桌面入口与版本文件共用[本次读取的软件版本](../build_virt-manager.sh#L33)，不固定版本号。 |

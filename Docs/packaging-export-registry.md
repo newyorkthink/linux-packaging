@@ -54,7 +54,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `LDAI_RUNTIME_FILE` | linuxdeploy 使用的 AppImage runtime 文件。 | common |
 | `DEBIAN_FRONTEND` | apt 安装时不弹问题。非交互构建用 noninteractive。 | 公共 APT 安装入口集中设置，应用脚本中的示例有 rvncconnect、remmina |
 | `NO_STRIP` | 打包时不剥调试符号。 | 例如 aionui、bluemail、chatgpt、todesk、webcamoid；Rainlendar2 在 linuxdeploy 部署时保留 GetPath 修复所需的符号；discord 的旧 quick 备份保留主程序和原生模块符号 |
-| `VERSION` | 写进成品的实际软件版本，可包含官方软件包修订号。 | 例如 aionui、alttab、bluemail、tradingview；discord 从同次官方完整主程序配置读取版本并与 stable manifest 比对，引导 DEB 版本只作临时记录 |
+| `VERSION` | 写进成品的实际软件版本，可包含官方软件包修订号。 | 例如 aionui、alttab、bluemail、tradingview；virt-manager 将已安装的应用版本传给封装工具，写入桌面入口；discord 从同次官方完整主程序配置读取版本并与 stable manifest 比对，引导 DEB 版本只作临时记录 |
 | `OUTNAME` | 最终 AppImage 的文件名。 | 67 个脚本，例如 keyviz、adspower-global、aionui |
 | `OUTPATH` | 最终 AppImage 的输出目录，一般是 ./dist。 | 67 个脚本，例如 keyviz、adspower-global、aionui |
 | `APPNAME` | quick-sharun 用的应用名，用来生成入口和文件名。 | 例如 aionui、android-tools、bluemail、todesk |

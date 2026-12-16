@@ -4,7 +4,7 @@
 
 将 [Virt Manager](https://virt-manager.org/)、libvirt、QEMU 和 SPICE 封装为一个 x86_64 的 `virt-manager.AppImage`。默认用普通用户打开包内的 `qemu:///session`，通过图形界面管理本地虚拟机。设计目标是宿主无需另装这四个组件。
 
-**当前状态**　首次按 Arch 官方包自行封装时，额外指定的 AUR 依赖下载失败。已移除该依赖，重新构建、发布及图形界面、中文输入、虚拟机启动和 SPICE 控制台仍待验证。
+**当前状态**　已在 Virt Manager 5.1.0 的图形界面看到中文菜单、深色主题和中文输入候选框。该包的桌面入口显示 `X-AppImage-Version=UNKNOWN`。已修正版本传递，重建后的字段值待核对。
 
 ## 技术栈
 
@@ -23,6 +23,8 @@ Python 界面会通过 libvirt 调用独立的服务和 QEMU 后端。脚本按�
 [pkgforge-dev 的打包脚本](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh)仅用于核对组件。上游希望在一个文件里提供虚拟化依赖，选择具体命令的原因官方未说明。本仓库自行组装 AppDir，不下载其应用成品，也不沿用 RunImage、特权容器或构建期启动优化。详见[上游差异](./docs/pkgforge-differences.md)、[模板差异](./docs/template-deviations.md)和[固定配置](./docs/hardcoded.md)。
 
 在 [Build AppImages](../.github/workflows/build.yml) 中选 `virt-manager/build_virt-manager.sh`。成功后发布固定附件 `virt-manager.AppImage`，用 `dist/version.txt` 更新 `software_versions.json` 中的 `virt-manager` 条目。
+
+每次构建从 Arch 容器中实际安装的 `virt-manager` 读取软件版本，去掉 Arch 的 epoch 和包修订号。封装时将同一版本写入桌面入口的 `X-AppImage-Version` 和 `dist/version.txt`。后续构建安装到新版本时，这两处会一起更新，已下载的 AppImage 保持原样。
 
 ## 使用
 
@@ -61,6 +63,11 @@ chmod +x virt-manager.AppImage
 - 连接远程主机时，libvirt/QEMU 后端部署在远程虚拟化主机上，不要求本地安装同一套系统服务。
 
 ## 变更记录
+
+### 2026-12-16：修复桌面入口版本显示为 UNKNOWN
+
+- 解包后发现 `virt-manager.desktop` 的版本为 `UNKNOWN`，而程序自身显示 5.1.0。`build_virt-manager.sh` 读取了软件版本，但没有将这个变量导出给封装工具。
+- 在最终封装前加入 `export VERSION`，沿用已有版本来源和固定附件名。详见[版本传递说明](./docs/template-deviations.md#桌面入口版本)。
 
 ### 2026-12-16：移除导致构建失败的网桥工具依赖
 
