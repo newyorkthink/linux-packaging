@@ -481,12 +481,17 @@ json_path, repo, tag, template, deb_package, pinned_version, version_prefix, che
 with open(json_path, encoding="utf-8") as stream:
     release = json.load(stream)
 
+# 仅允许最新正式版在标签后用一个 @ 追加构建标识，固定归档标签沿用原规则。
+tag_pattern = r"[A-Za-z0-9][A-Za-z0-9_.-]*"
+if not tag:
+    tag_pattern += r"(?:@[A-Za-z0-9][A-Za-z0-9_.-]*)?"
+
 if (
     not isinstance(release, dict)
     or release.get("draft") is not False
     or release.get("prerelease") is not False
     or not isinstance(release.get("tag_name"), str)
-    or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", release["tag_name"])
+    or not re.fullmatch(tag_pattern, release["tag_name"])
     or ".." in release["tag_name"]
     or (tag and release["tag_name"] != tag)
 ):

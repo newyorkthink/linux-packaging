@@ -62,10 +62,13 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `DESKTOP` | desktop 文件路径。quick-sharun 用它做菜单入口。 | 67 个脚本，例如 keyviz、adspower-global、aionui |
 | `ICON` | 图标文件路径。quick-sharun 用它做 AppImage 图标。 | 例如 keyviz、adspower-global、aionui；gemini 使用包内官方 PNG |
 | `STARTUPWMCLASS` | desktop 里的 StartupWMClass，让窗口能对上图标。 | 例如 keyviz、adspower-global、aionui、todesk |
-| `UPINFO` | AppImage 的 zsync 更新信息，指向本仓库 latest Release。 | 2 个脚本，例如 android-tools、virt-manager |
+| `UPINFO` | AppImage 的 zsync 更新信息，指向本仓库 latest Release。 | android-tools；virt-manager 仅旧版使用 |
 | `OPTIMIZE_LAUNCH` | quick-sharun 打开启动优化。 | virt-manager |
 | `URUNTIME_PRELOAD` | 使用 uruntime 的 preload。 | 2 个脚本，例如 adspower-global、chromium |
-| `RIM_ALLOW_ROOT` | 允许 RunImage 在 root 下运行。 | virt-manager |
+| `RIM_ALLOW_ROOT` | 允许 RunImage 在 root 下运行。 | virt-manager 仅旧版构建时使用 |
+| `RIM_AUTORUN` | 在 RunImage 根文件系统中启动用户会话入口。 | virt-manager |
+| `RIM_SHARE_ICONS`、`RIM_SHARE_THEMES` | 禁止宿主图标和主题目录覆盖包内资源。 | virt-manager |
+| `RIM_WAIT_RPIDS_EXIT` | 等待包内进程退出后再释放运行环境。 | virt-manager |
 | `STRACE_MODE` | quick-sharun 是否用 strace 扫依赖。0 是不用。 | 12 个脚本，例如 aionui、bluemail、chatgpt |
 | `STRACE_BINARY` | quick-sharun 用 strace 跟踪哪个程序来找动态库。只在构建容器里用。 | 3 个脚本，例如 adspower-global、chromium、deepseek-harness |
 | `STRACE_FLAGS` | 上面那个 strace 的附加参数，例如 --no-sandbox。不写进运行入口。 | 3 个脚本，例如 adspower-global、chromium、deepseek-harness |
@@ -92,7 +95,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `WINPODX_BUNDLE_DIR` | 指向 WinPodX AppDir 内的打包资源目录，写入生成的 AppRun。 | winpodx/patches/patch_appdir.py |
 | `WEBKIT2GTK_DIR` | WebKitGTK 库目录，构建时用来找到要打进包的文件。 | keyviz、grok-app |
 | `PYTHONPATH` | Python 模块搜索路径。 | .github；`ipcheck`（`AppRun` 指向包内 `usr/lib/ipcheck`） |
-| `XDG_DATA_HOME` | 用户数据目录。CI 里指到临时目录，避免写到构建机家目录。 | .github |
+| `XDG_DATA_HOME` | 用户数据目录。CI 里指到临时目录，避免写到构建机家目录。 | .github；virt-manager 将会话数据保存在应用子目录 |
 
 ## quick-sharun 开关
 
@@ -145,9 +148,9 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `GTK_EXE_PREFIX` | 将官方 GTK 插件的执行前缀映射到当前运行副本，提权时显式传入，调用宿主命令前移除。 | `gufw/AppRun` |
 | `GDK_PIXBUF_MODULE_FILE` | 指定当前运行副本中的 GdkPixbuf 加载器缓存，调用宿主命令前移除。 | `gufw/AppRun` |
 | `DISPLAY` | 将调用用户的 X11 显示地址传给提权后的 GUI。 | `gufw/AppRun` |
-| `WAYLAND_DISPLAY` | 将调用用户的 Wayland 显示名称传给提权后的 GUI。 | `gufw/AppRun` |
+| `WAYLAND_DISPLAY` | 将调用用户的 Wayland 显示名称传给提权后的 GUI。 | `gufw/AppRun`；virt-manager 隔离会话前将相对名称解析为原套接字路径 |
 | `XAUTHORITY` | 将调用用户的 X11 授权文件路径传给提权后的 GUI。 | `gufw/AppRun` |
-| `DBUS_SESSION_BUS_ADDRESS` | 将调用用户的会话总线地址传给提权后的 GUI。 | `gufw/AppRun` |
+| `DBUS_SESSION_BUS_ADDRESS` | 将调用用户的会话总线地址传给提权后的 GUI。 | `gufw/AppRun`；virt-manager 保留原桌面会话总线 |
 | `XDG_CURRENT_DESKTOP` | 保留调用用户的桌面环境标识，供提权后的 GUI 使用。 | `gufw/AppRun` |
 
 ## Qt
@@ -199,7 +202,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | --- | --- | --- |
 | `GTK_IM_MODULE` | GTK 文本框用哪个输入法模块，常见是 ibus 或 fcitx。 | 例如 aionui、dconf-editor、dingtalk；`gufw/AppRun` 在已有 X11 Fcitx／IBus XIM 会话中为 root 界面选择 `xim` |
 | `GTK_IM_MODULE_FILE` | GTK 输入法模块缓存文件的路径。 | 4 个脚本，例如 dconf-editor、rainlendar2、remmina |
-| `GTK_THEME` | 强制使用的 GTK 主题名。 | joplin、rainlendar2、ripdrag、rvncconnect、gitkraken；`gufw/AppRun` 按已选择的深色界面使用 `Adwaita:dark` |
+| `GTK_THEME` | 强制使用的 GTK 主题名。 | joplin、rainlendar2、ripdrag、rvncconnect、gitkraken；`gufw/AppRun` 按已选择的深色界面使用 `Adwaita:dark`；virt-manager 使用 GTK 自带的 Adwaita |
 | `GTK_PATH` | GTK 模块搜索路径。 | keepass |
 | `GTK_DIR` | GTK 模块所在的目录名，例如 gtk-4.0。 | mission-center |
 | `GTK2_RC_FILES` | GTK2 的主题配置文件。 | keepass |
@@ -236,6 +239,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `WEBCAMOID_FORCE_DARK` | 由本仓库主题补丁读取，非零时在启动阶段写入 Adwaita Dark 配色设置。 | webcamoid 的 .env 与 default_dark_theme.py |
 | `CANBERRA_DRIVER` | libcanberra 用哪个声音后端。这里选 Pulse，兼容 PulseAudio 和 PipeWire。 | rainlendar2 |
 | `PIPEWIRE_MODULE_DIR` | PipeWire 模块目录。 | kde-suite |
+| `PIPEWIRE_RUNTIME_DIR` | 使用隔离前的 PipeWire 套接字目录。 | virt-manager |
 | `SPA_PLUGIN_DIR` | PipeWire SPA 插件目录。 | kde-suite |
 | `GSTREAMER_INCLUDE_BAD_PLUGINS` | 允许使用 GStreamer 的 bad 插件。 | remmina |
 | `OPENSSL_MODULES` | OpenSSL 3 的 provider 目录。必须和包内的 libcrypto 配套。 | remmina |
@@ -247,7 +251,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `ALSA_PLUGIN_DIR` | 指定 ALSA 动态插件目录，使程序加载随包部署的 PulseAudio 插件。 | mediacenter；i3wm（仅 `usr/bin/i3status` 包装脚本） |
 | `ALSA_CONFIG_PATH` | 指定包内 ALSA 主配置文件 `alsa.conf` 路径。 | mediacenter；i3wm（仅 `usr/bin/i3status` 包装脚本） |
 | `ALSA_CONFIG_DIR` | 指定包内 ALSA 配置基准目录。 | mediacenter；i3wm（仅 `usr/bin/i3status` 包装脚本） |
-| `PULSE_SERVER` | 外部未设置时按 `$XDG_RUNTIME_DIR/pulse/native` 自动指定 PulseAudio / `pipewire-pulse` 套接字。 | mediacenter；i3wm（仅 `usr/bin/i3status` 包装脚本） |
+| `PULSE_SERVER` | 外部未设置时按 `$XDG_RUNTIME_DIR/pulse/native` 自动指定 PulseAudio / `pipewire-pulse` 套接字。 | mediacenter、virt-manager；i3wm（仅 `usr/bin/i3status` 包装脚本） |
 | `CHROME_DESKTOP` | 告诉 Electron / Chromium 对应哪一个 desktop 文件。 | 2 个脚本，例如 github-desktop；bluemail 由公共协议 hook 关联用户级 desktop |
 | `ELECTRON_FORCE_IS_PACKAGED` | 让 Electron 把自己当成已打包程序，而不是开发模式。 | workbuddy |
 | `GITHUB_DESKTOP_DISABLE_HARDWARE_ACCELERATION` | GitHub Desktop 关闭硬件加速。 | github-desktop |
@@ -255,7 +259,10 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `APPIMAGE_GTK_THEME` | 指定 AppImage 里 GTK 用哪套主题。 | rvncconnect、gitkraken |
 | `DSH_HOME` | DeepSeek Harness 的配置目录。默认是用户自己的 ~/.dsh，升级包不覆盖。 | deepseek-harness |
 | `HOME` | 临时改家目录。只在该脚本明确需要时用。 | hermes-desktop |
-| `XDG_RUNTIME_DIR` | 运行时套接字和临时文件目录。 | hermes-desktop、mediacenter |
+| `XDG_RUNTIME_DIR` | 运行时套接字和临时文件目录。 | hermes-desktop、mediacenter；virt-manager 隔离包内 libvirt 套接字 |
+| `XDG_CONFIG_HOME`、`XDG_CACHE_HOME` | 分开存放包内 libvirt 的用户配置和缓存，避免与宿主同名会话混用。 | virt-manager |
+| `GSETTINGS_BACKEND` | 在应用配置目录使用 GLib 的 keyfile 后端，隔离 GUI 的连接列表。 | virt-manager |
+| `LIBVIRT_AUTOSTART` | 仅在确认会话就绪时禁止 virsh 另行拉起服务。 | virt-manager |
 | `SHELL` | 当前 shell。Remmina 用它启动本地终端。 | remmina |
 | `TERMINFO` | terminfo 数据库目录。 | kitty |
 | `TERMINFO_DIRS` | terminfo 的搜索目录列表。包内目录放前面。 | kitty |

@@ -880,6 +880,17 @@
       "run_from_root": "false"
     },
     {
+      "key": "virt_manager",
+      "kind": "standard",
+      "name": "Virt Manager",
+      "script": "virt-manager/build_virt-manager.sh",
+      "dir": "virt-manager",
+      "artifact_dir": "virt-manager/dist",
+      "release_name": "virt-manager.AppImage",
+      "software_key": "virt-manager",
+      "run_from_root": "false"
+    },
+    {
       "key": "moderncsv",
       "kind": "standard",
       "name": "Modern CSV",

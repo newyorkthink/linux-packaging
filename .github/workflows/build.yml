@@ -106,6 +106,7 @@ on:
           - trae/build_trae.sh
           - v2rayn/build_v2rayn.sh
           - ventoy/build_ventoy.sh
+          - virt-manager/build_virt-manager.sh
           - vncviewer/build_vncviewer.sh
           - vscode/build_vscode.sh
           - webcamoid/build_webcamoid.sh
