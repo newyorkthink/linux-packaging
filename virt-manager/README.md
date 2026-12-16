@@ -47,6 +47,7 @@ chmod +x virt-manager.AppImage
 ## 运行与兼容说明
 
 - 入口先检查包内用户会话。没有可用连接时启动 `virtqemud`，用包内 `virsh` 确认可以连通，再打开图形界面。无需手动启动宿主服务。关闭管理窗口后，脚本等待自己启动的服务退出，不主动关闭虚拟机。
+- SPICE 控制台默认不独占键盘和鼠标。在虚拟机里操作时，可以直接用宿主机的快捷键切换窗口或工作区。宿主机已占用的组合键不会传给虚拟机。
 - 会话套接字位于 `$XDG_RUNTIME_DIR/virt-manager-appimage/libvirt/`。用户配置、缓存和数据分别保存在对应 XDG 目录下的 `virt-manager-appimage/` 子目录。宿主已有的虚拟机定义不会自动出现在这个连接里。
 - 导入现有 QCOW2 前，确保原虚拟机已完全关机，核对原来的 BIOS 或 UEFI、磁盘总线和控制器。不要同时让两个实例写入同一个磁盘。打开管理器不会自动扫描、转换或压缩现有镜像。
 - 宿主须允许普通用户使用 [Bubblewrap](https://man.archlinux.org/man/bwrap.1.en) 所需的用户命名空间。KVM 硬件加速还依赖内核支持和当前用户对 `/dev/kvm` 的访问权限。程序不加载内核模块、不修改用户组或宿主系统服务。
@@ -82,6 +83,11 @@ chmod +x virt-manager.AppImage
 - 虚拟机关机时，libvirt `12.10.0` 输出 `virProcessGetStatInfo:1793 : cannot parse process status data` 警告。
 
 ## 变更记录
+
+### 2026-12-16 关闭 SPICE 控制台对键盘和鼠标的自动独占
+
+- 虚拟机窗口获得焦点后，SPICE 会捕获键盘，导致宿主机的部分快捷键失效。实机反馈显示，调整后可在虚拟机窗口内调出宿主机的窗口切换器。
+- [用户会话脚本](./virt-manager-session.sh#L95-L99)现在会在启动管理界面前设置 `SPICE_NOGRAB=1`。从终端或应用菜单启动时都无需手动添加该变量。详见[启动顺序和设置依据](./docs/template-deviations.md#专属处理)。
 
 ### 2026-12-16：修复桌面入口版本显示为 UNKNOWN
 

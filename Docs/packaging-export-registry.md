@@ -258,6 +258,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `XDG_CONFIG_HOME`、`XDG_CACHE_HOME` | 分开存放包内 libvirt 的用户配置和缓存，避免与宿主同名会话混用。 | virt-manager |
 | `GSETTINGS_BACKEND` | 在应用配置目录使用 GLib 的 keyfile 后端，隔离 GUI 的连接列表。 | virt-manager |
 | `LIBVIRT_AUTOSTART` | 仅在确认会话就绪时禁止 virsh 另行拉起服务。 | virt-manager |
+| `SPICE_NOGRAB` | 让 SPICE 控制台不再自动独占键盘和鼠标，保留宿主机快捷键。 | [virt-manager 的用户会话脚本](../virt-manager/virt-manager-session.sh#L95-L96)在启动管理界面前设为 `1`。 |
 | `SHELL` | 当前 shell。Remmina 用它启动本地终端。 | remmina |
 | `TERMINFO` | terminfo 数据库目录。 | kitty |
 | `TERMINFO_DIRS` | terminfo 的搜索目录列表。包内目录放前面。 | kitty |

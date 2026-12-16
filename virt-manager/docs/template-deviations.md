@@ -15,7 +15,8 @@
 2. [组装运行目录](../build_virt-manager.sh#L38-L67)。Python 入口的动态依赖不包含 libvirt 按需调用的全部服务、驱动和 QEMU 固件。用 [pactree](https://man.archlinux.org/man/pactree.8) 解析已安装的依赖，再按 pacman 的文件清单保留所需路径。放入图形入口、[用户会话脚本](../virt-manager-session.sh)、简体中文翻译，生成 GSettings、输入模块和 MIME 索引。
 3. [保留组件检查](../build_virt-manager.sh#L69-L80)。检查入口、服务、后端、SPICE 客户端库和 QEMU SPICE 显示模块，路径改用本仓库组装的 `AppDir/runtime`。这些文件存在只说明已收集到相应组件。
 4. [中文环境与启动 hook](../build_virt-manager.sh#L82-L127)。按照[仓库标准](../../anylinux_projects.md)生成中文 locale。用 [Arch glibc 的加载器](https://archlinux.org/packages/core/x86_64/glibc/files/)直接执行 quick-sharun 收集到的 `shared/bin/bwrap`，避免 [sharun 的包装入口](https://github.com/pkgforge-dev/Anylinux-sharun/blob/3.12.0/src/bwrap_wrapper.rs#L63-L96) 额外挂载宿主 `/tmp` 并覆盖 `PATH`。Bubblewrap 将包内运行目录映射到 `/usr`，使程序可以使用原绝对路径。只传递用户和桌面会话需要的环境变量，重新设置包内 locale 路径，避免继承宿主库路径和语言覆盖项。保留主目录、运行目录、显示套接字以及可用的 KVM 和图形设备。
-5. [管理用户会话](../virt-manager-session.sh#L11-L102)。旧界面曾因缺少宿主系统套接字而无法连接。保留独立的 XDG 目录、服务就绪检查、`qemu:///session` 和退出逻辑。在隔离目录前保留输入法地址，启用包内 GTK 3 的 Adwaita 深色主题。
+5. [管理用户会话](../virt-manager-session.sh#L11-L104)。旧界面曾因缺少宿主系统套接字而无法连接。保留独立的 XDG 目录、服务就绪检查、`qemu:///session` 和退出逻辑。在隔离目录前保留输入法地址，启用包内 GTK 3 的 Adwaita 深色主题。
+6. [保留宿主机快捷键](../virt-manager-session.sh#L95-L99)。启动 hook 通过 `--clearenv` 清空继承的环境，传入包内的变量不含 `SPICE_NOGRAB`。因此在 libvirt 用户会话就绪后、启动管理界面前导出 `SPICE_NOGRAB=1`。[spice-gtk](https://github.com/daynix/spice-gtk/blob/master/src/spice-widget.c) 检测到该变量后，跳过键盘和鼠标的独占操作。
 
 [pkgforge-dev 的打包实现](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh)用于核对虚拟化组件。未启用其 RunImage、外部精简、特权容器和启动优化，未复用成品或专属命令。逐项取舍见[上游差异](./pkgforge-differences.md)，当前状态见[应用说明](../README.md)。
 

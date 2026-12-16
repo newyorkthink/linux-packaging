@@ -92,6 +92,8 @@ if ! session_ready; then
   fi
 fi
 
+# 本程序专属处理：关闭 SPICE 对键盘和鼠标的自动独占，保留宿主机快捷键。
+export SPICE_NOGRAB=1
 # 在同一环境启动管理界面，保留用户传入的参数。
 status=0
 /usr/bin/virt-manager --no-fork --connect qemu:///session "$@" || status=$?
