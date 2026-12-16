@@ -64,10 +64,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `STARTUPWMCLASS` | desktop 里的 StartupWMClass，让窗口能对上图标。 | 例如 keyviz、adspower-global、aionui、todesk |
 | `UPINFO` | AppImage 的 zsync 更新信息，指向本仓库 latest Release。 | android-tools |
 | `URUNTIME_PRELOAD` | 使用 uruntime 的 preload。 | 2 个脚本，例如 adspower-global、chromium |
-| `RIM_AUTORUN` | 在 RunImage 根文件系统中启动用户会话入口。 | virt-manager |
-| `RIM_SHARE_ICONS`、`RIM_SHARE_THEMES` | 禁止宿主图标和主题目录覆盖包内资源。 | virt-manager |
-| `RIM_WAIT_RPIDS_EXIT` | 等待包内进程退出后再释放运行环境。 | virt-manager |
-| `STRACE_MODE` | quick-sharun 是否用 strace 扫依赖。0 是不用。 | 12 个脚本，例如 aionui、bluemail、chatgpt |
+| `STRACE_MODE` | quick-sharun 是否用 strace 扫依赖。0 是不用。 | 例如 aionui、bluemail、chatgpt、virt-manager |
 | `STRACE_BINARY` | quick-sharun 用 strace 跟踪哪个程序来找动态库。只在构建容器里用。 | 3 个脚本，例如 adspower-global、chromium、deepseek-harness |
 | `STRACE_FLAGS` | 上面那个 strace 的附加参数，例如 --no-sandbox。不写进运行入口。 | 3 个脚本，例如 adspower-global、chromium、deepseek-harness |
 | `PATH_MAPPING` | AnyLinux 把宿主路径映射到包内路径。 | 例如 freerdp、parsec、pcmanfm-qt、wps-office-cn、mediacenter、todesk；todesk 构建时对应 bin/todesk，运行 hook 对应包装入口和可写副本 |
@@ -128,9 +125,9 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 
 | 变量 | 干什么 | 哪里在用 |
 | --- | --- | --- |
-| `PATH` | 可执行文件搜索路径。包内 bin 放前面。 | 例如 baidunetdisk、binance、chatgpt；dingtalk 保留包内 usr/bin 与宿主原 PATH |
+| `PATH` | 可执行文件搜索路径。包内 bin 放前面。 | 例如 baidunetdisk、binance、chatgpt；dingtalk 保留包内 usr/bin 与宿主原 PATH；virt-manager 仅使用包内 `/usr/bin` |
 | `LD_LIBRARY_PATH` | 动态库搜索路径。包内库放前面。 | 例如 baidunetdisk、binance、dconf-editor；dingtalk 按原顺序使用官方 release、CEF 与专属依赖目录；tradingview、todesk 仅在依赖收集命令前临时指定完整程序目录；i3wm 仅在构建期补充 PulseAudio 私有库目录；discord 的标准 AppRun 将真实程序目录 `usr/lib/discord` 与 `usr/lib` 放在原搜索路径前 |
-| `XDG_DATA_DIRS` | 共享数据搜索目录，包括 desktop、locale 和 schema。包内 usr/share 放前面。 | 16 个脚本，例如 baidunetdisk、binance、dconf-editor |
+| `XDG_DATA_DIRS` | 共享数据搜索目录，包括 desktop、locale 和 schema。包内 usr/share 放前面。 | 例如 baidunetdisk、binance、dconf-editor；virt-manager 使用包内 `/usr/share` |
 | `XDG_CONFIG_DIRS` | 配置文件搜索目录。包内目录放前面或作末尾回退。 | kde-suite；i3wm 在末尾追加包内 etc/xdg 默认配置回退 |
 | `APPDIR` | AppImage 解包后的根目录。运行时用来拼包内路径。 | 8 个脚本，例如 dconf-editor、kitty、mission-center |
 | `LD_PRELOAD` | 程序启动前先加载指定的 so。 | 例如 dingtalk、peazip、file-roller、mediacenter、runimage |
@@ -140,7 +137,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `GUFW_PROFILES` | Gufw 包内预置应用规则的目录。 | `gufw/AppRun` |
 | `GUFW_LOCALE` | Gufw 包内翻译文件目录，供入口脚本绑定文本域。 | `gufw/AppRun` |
 | `PYTHONHOME` | 指定包内 Python 的标准库前缀，调用宿主命令前移除。 | `gufw/AppRun`；`ipcheck`（`AppRun` 指向包内 `usr`） |
-| `PYTHONNOUSERSITE` | 禁用包内 Python 的用户级 site-packages，调用宿主命令前移除。 | `gufw/AppRun`；`ipcheck`（`AppRun` 设为 `1`） |
+| `PYTHONNOUSERSITE` | 禁用包内 Python 的用户级 site-packages，调用宿主命令前移除。 | `gufw/AppRun`；`ipcheck`（`AppRun` 设为 `1`）；virt-manager 隔离宿主 Python 用户包 |
 | `PYTHONDONTWRITEBYTECODE` | 禁止运行时向程序目录写入 Python 字节码缓存，调用宿主命令前移除。 | `gufw/AppRun`；`ipcheck`（`AppRun` 设为 `1`） |
 | `GTK_DATA_PREFIX` | 指定当前运行副本的 GTK 数据前缀，调用宿主命令前移除。 | `gufw/AppRun` |
 | `GTK_EXE_PREFIX` | 将官方 GTK 插件的执行前缀映射到当前运行副本，提权时显式传入，调用宿主命令前移除。 | `gufw/AppRun` |
@@ -198,9 +195,9 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 
 | 变量 | 干什么 | 哪里在用 |
 | --- | --- | --- |
-| `GTK_IM_MODULE` | GTK 文本框用哪个输入法模块，常见是 ibus 或 fcitx。 | 例如 aionui、dconf-editor、dingtalk；`gufw/AppRun` 在已有 X11 Fcitx／IBus XIM 会话中为 root 界面选择 `xim` |
-| `GTK_IM_MODULE_FILE` | GTK 输入法模块缓存文件的路径。 | 4 个脚本，例如 dconf-editor、rainlendar2、remmina |
-| `GTK_THEME` | 强制使用的 GTK 主题名。 | joplin、rainlendar2、ripdrag、rvncconnect、gitkraken；`gufw/AppRun` 按已选择的深色界面使用 `Adwaita:dark`；virt-manager 使用 GTK 自带的 Adwaita |
+| `GTK_IM_MODULE` | GTK 文本框用哪个输入法模块，常见是 ibus 或 fcitx。 | 例如 aionui、dconf-editor、dingtalk；`gufw/AppRun` 在已有 X11 Fcitx／IBus XIM 会话中为 root 界面选择 `xim`；virt-manager 沿用用户会话中的输入法，必要时按 XIM 标识选择模块 |
+| `GTK_IM_MODULE_FILE` | GTK 输入法模块缓存文件的路径。 | 例如 dconf-editor、rainlendar2、remmina、virt-manager |
+| `GTK_THEME` | 强制使用的 GTK 主题名。 | joplin、rainlendar2、ripdrag、rvncconnect、gitkraken；`gufw/AppRun` 按已选择的深色界面使用 `Adwaita:dark`；virt-manager 使用包内 GTK 3 自带的 `Adwaita:dark` |
 | `GTK_PATH` | GTK 模块搜索路径。 | keepass |
 | `GTK_DIR` | GTK 模块所在的目录名，例如 gtk-4.0。 | mission-center |
 | `GTK2_RC_FILES` | GTK2 的主题配置文件。 | keepass |
@@ -212,20 +209,20 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `GTK_USE_PORTAL` | 控制 GTK3 是否通过桌面 Portal 打开对话框；设为 `0` 禁用 Portal，避免与 `GIO_USE_VFS=local` 混用崩溃。 | mediacenter |
 | `GSETTINGS_SCHEMA_DIR` | GSettings 的 schema 目录，让 GTK 读包内设置定义。 | 例如 baidunetdisk、binance、joplin、filezilla、mediacenter、discord |
 | `GI_TYPELIB_PATH` | GObject Introspection 的 typelib 目录。 | remmina |
-| `XMODIFIERS` | X11 输入法开关，例如 @im=ibus 或 @im=fcitx。 | 11 个脚本，例如 aionui、dingtalk、kde-suite |
+| `XMODIFIERS` | X11 输入法开关，例如 @im=ibus 或 @im=fcitx。 | 11 个脚本，例如 aionui、dingtalk、kde-suite；virt-manager 仅在未指定 GTK 输入法时读取该标识 |
 | `GLFW_IM_MODULE` | kitty 的 GLFW 用哪个输入法模块。这里是 ibus。 | kitty |
-| `IBUS_ADDRESS` | 这次启动要连的 IBus 套接字，不用外部环境里可能失效的地址。 | kitty |
+| `IBUS_ADDRESS` | 指定当前会话连接的 IBus 地址。 | kitty；virt-manager 在隔离配置目录前保留桌面 IBus 地址 |
 | `IBUS_USE_PORTAL` | 让 Qt 自带 IBus 插件走会话总线上的 org.freedesktop.portal.IBus。Fcitx5 的 IBus 前端提供这个名字，因此不要求宿主安装 ibus-daemon。 | xnviewmp |
 | `APPIMAGE_LOCALE_DIR` | 指定包内译文目录，供 `locale_redirect.so` 将 `bindtextdomain()` 的 `/usr/share/locale` 重定向到包内目录。 | file-roller |
 | `XKB_CONFIG_ROOT` | 指定包内 XKB 键盘布局数据目录，与随包运行库配套。 | alacritty |
 | `XLOCALEDIR` | 指定包内 X11 Compose 与 locale 数据目录。 | alacritty |
-| `LANG` | 界面语言。图形程序常用 zh_CN.UTF-8。 | 例如 goldendict、obs-studio、feishu、tencent-docs、parsec、grok-app、joplin、remmina、gemini、tradingview、ventoy、folo、copyq；bluemail 使用包内中文 locale |
-| `LANGUAGE` | 翻译语言的回退顺序，例如 zh_CN:zh。locale 不可用时用来保留中文界面。 | 例如 goldendict、feishu、tencent-docs、parsec、gemini、kde-suite、grok-app、joplin、tradingview、folo、copyq；bluemail 使用包内中文 locale |
+| `LANG` | 界面语言。图形程序常用 zh_CN.UTF-8。 | 例如 goldendict、obs-studio、feishu、tencent-docs、parsec、grok-app、joplin、remmina、gemini、tradingview、ventoy、folo、copyq；bluemail 使用包内中文 locale；virt-manager 使用包内中文 locale |
+| `LANGUAGE` | 翻译语言的回退顺序，例如 zh_CN:zh。locale 不可用时用来保留中文界面。 | 例如 goldendict、feishu、tencent-docs、parsec、gemini、kde-suite、grok-app、joplin、tradingview、folo、copyq；bluemail 使用包内中文 locale；virt-manager 优先使用简体中文翻译 |
 | `LC_CTYPE` | 字符分类与本地化编码类型。配合包内中文 locale 设成 zh_CN.UTF-8。 | parsec 在 `.env` 中设置 `zh_CN.UTF-8` |
-| `LC_MESSAGES` | 指定中文消息语言，配合包内中文 locale。 | feishu、tencent-docs、parsec、grok-app、gemini、tradingview、folo、copyq；bluemail 使用包内中文 locale |
+| `LC_MESSAGES` | 指定中文消息语言，配合包内中文 locale。 | feishu、tencent-docs、parsec、grok-app、gemini、tradingview、folo、copyq；bluemail 使用包内中文 locale；virt-manager 使用包内中文 locale |
 | `LC_ALL` | 强制整套 locale。有的构建用 C；图形程序要中文时才用 zh_CN.UTF-8。 | 例如 chatgpt；`gufw/AppRun` 显式设置 `zh_CN.UTF-8` 并传入提权后的界面进程，避免调用方覆盖中文 locale。smplayer 在 .env 中清空全局覆盖。 |
 | `LC_NUMERIC` | 控制数值解析使用的 locale。`C` 使用小数点。 | smplayer 在 .env 中设置 `C`。 |
-| `LOCPATH` | 指定 locale 数据搜索目录；界面翻译和输入模块仍分别由应用资源和框架提供。 | goldendict、feishu、tencent-docs、parsec、gitkraken、wemeet、grok-app、joplin、xnviewmp、remmina、gemini、tradingview、ventoy、folo、copyq；bluemail 指向包内 `lib/locale` |
+| `LOCPATH` | 指定 locale 数据搜索目录；界面翻译和输入模块仍分别由应用资源和框架提供。 | goldendict、feishu、tencent-docs、parsec、gitkraken、wemeet、grok-app、joplin、xnviewmp、remmina、gemini、tradingview、ventoy、folo、copyq；bluemail 指向包内 `lib/locale`；virt-manager 在包内会话中映射为 `/app-locale` |
 | `TZ` | 时区。腾讯会议按官方脚本设成 Asia/Shanghai。 | wemeet |
 | `XDG_SESSION_TYPE` | 当前会话类型。Wayland 上回退到 X11 时改成 x11。 | wemeet |
 

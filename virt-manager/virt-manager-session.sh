@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 本程序专属处理：在 RunImage 内启动当前用户的 QEMU 会话。
+# 本程序专属处理：在包内启动当前用户的 QEMU 会话。
 set -Eeuo pipefail
 
 # 拒绝以 root 身份运行，避免 libvirt 切换到系统实例。
@@ -13,6 +13,27 @@ runtime="${XDG_RUNTIME_DIR:?缺少用户运行目录}"
 if [[ "$runtime" != /* || ! -d "$runtime" || ! -O "$runtime" ]]; then
   echo "当前用户的运行目录不可用。" >&2
   exit 1
+fi
+# 本程序专属处理：为 GTK 3 指定包内输入模块，优先沿用桌面会话的选择。
+export GTK_IM_MODULE_FILE=/usr/lib/gtk-3.0/3.0.0/immodules.cache
+# 本程序专属处理：桌面没有指定 GTK 输入模块时，按 X11 输入法标识选择模块。
+if [[ -z "${GTK_IM_MODULE:-}" ]]; then
+  case "${XMODIFIERS:-}" in
+    @im=fcitx*)
+      # 本程序专属处理：Fcitx5 的 GTK 3 模块名为 fcitx。
+      export GTK_IM_MODULE=fcitx
+      ;;
+    @im=ibus*)
+      # 本程序专属处理：选择包内的 IBus 模块。
+      export GTK_IM_MODULE=ibus
+      ;;
+  esac
+fi
+# 本程序专属处理：在切换用户配置目录和显示路径前读取当前桌面的 IBus 地址。
+if [[ "${GTK_IM_MODULE:-}" == ibus && -z "${IBUS_ADDRESS:-}" ]]; then
+  if address="$(/usr/bin/ibus address 2>/dev/null)" && [[ -n "$address" && "$address" != '(null)' ]]; then
+    export IBUS_ADDRESS="$address"
+  fi
 fi
 if [[ -n "${WAYLAND_DISPLAY:-}" && "$WAYLAND_DISPLAY" != /* ]]; then
   export WAYLAND_DISPLAY="$runtime/$WAYLAND_DISPLAY"
@@ -43,8 +64,8 @@ fi
 
 # 单独保存连接列表，不自动加载宿主已有的系统连接。
 export GSETTINGS_BACKEND=keyfile
-# 使用 GTK 自带的 Adwaita 主题。
-export GTK_THEME=Adwaita
+# 本程序专属处理：统一使用包内 GTK 3 自带的 Adwaita 深色主题。
+export GTK_THEME=Adwaita:dark
 
 # 只核对包内已有的 QEMU 会话，禁止探测命令另行启动服务。
 session_ready() {

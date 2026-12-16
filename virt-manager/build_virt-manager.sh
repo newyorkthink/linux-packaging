@@ -9,61 +9,122 @@ cd "$SCRIPT_DIR"
 
 # 打包工具。GTK、输入法不要塞进这一行。
 "$SCRIPT_DIR/../Common/arch/install_packages.sh" --base
+# 安装官方软件包及运行依赖。
+"$SCRIPT_DIR/../Common/arch/install_packages.sh" "virt-manager" virt-install libvirt libvirt-python qemu-desktop qemu-tools edk2-ovmf spice-gtk swtpm virtiofsd dnsmasq bridge-utils osinfo-db gtk3 ibus fcitx5-gtk adwaita-icon-theme wqy-microhei bubblewrap pacman-contrib
 
 # 清掉上次的打包目录。
-"$SCRIPT_DIR/../Common/build/prepare_x86_64_workspace.sh" "$SCRIPT_DIR" --skip-create AppDir dist source
+"$SCRIPT_DIR/../Common/build/prepare_x86_64_workspace.sh" "$SCRIPT_DIR" --skip-create AppDir dist
 
-# 本程序专属处理：从同一次正式发布取得完整运行环境和资产版本。
-VERSION="$("$SCRIPT_DIR/../Common/github/download_tagged_release_asset.sh" --latest pkgforge-dev/virt-manager-AppImage 'virt-manager-{version}-anylinux-x86_64.AppImage' "$SCRIPT_DIR/source/virt-manager.AppImage")"
-# 本程序专属处理：解包上游 AppImage，保留原有 AppRun、桌面入口、图标和 RunImage 根文件系统。
-"$SCRIPT_DIR/../Common/archive/extract_appimage.sh" "$SCRIPT_DIR/source/virt-manager.AppImage" "$SCRIPT_DIR/source/extract"
-# 本程序专属处理：uruntime 可将 squashfs-root 链接到解包目录内的 AppDir。
-EXTRACTED="$(realpath -e -- "$SCRIPT_DIR/source/extract/squashfs-root")"
-# 本程序专属处理：仅移动本次解包得到的 AppDir 或 squashfs-root 目录。
-case "$EXTRACTED" in
-  "$SCRIPT_DIR/source/extract/AppDir"|"$SCRIPT_DIR/source/extract/squashfs-root")
-    mv -T -- "$EXTRACTED" "$SCRIPT_DIR/AppDir"
-    ;;
-  *)
-    echo "错误：上游 AppImage 的解包目录不符合预期。" >&2
-    exit 1
-    ;;
-esac
-
-# 本程序专属处理：缺少图形界面、会话服务或虚拟化后端时，不能发布残缺的包。
-for program in virt-manager virtqemud virtlogd virtstoraged virsh qemu-system-x86_64 qemu-img; do
-  [[ -x "AppDir/rootfs/usr/bin/$program" ]] || {
-    printf '错误：上游运行环境缺少 %s。\n' "$program" >&2
-    exit 1
-  }
-done
-# 本程序专属处理：确认包内同时提供 SPICE 客户端库和 QEMU 显示模块。
-if ! compgen -G 'AppDir/rootfs/usr/lib/libspice-client-gtk-3.0.so.*' >/dev/null || [[ ! -f AppDir/rootfs/usr/lib/qemu/ui-spice-core.so ]]; then
-  echo "错误：上游运行环境缺少 SPICE 图形组件。" >&2
-  exit 1
-fi
-
-# 本程序专属处理：指定包内的 RunImage 启动配置文件。
-CONFIG=AppDir/config/Run.rcfg
-# 本程序专属处理：上游启动入口变更时停止打包，避免恢复默认的系统连接。
-grep -Fxq 'RIM_AUTORUN=virt-manager' "$CONFIG"
-# 本程序专属处理：将用户会话入口安装到包内的可执行目录。
-install -Dm755 "$SCRIPT_DIR/virt-manager-session.sh" AppDir/rootfs/usr/bin/virt-manager-session
-# 本程序专属处理：切换到用户会话入口，禁用宿主图标和主题共享。
-sed -i -e 's/^RIM_AUTORUN=virt-manager$/RIM_AUTORUN=virt-manager-session/' -e 's/^RIM_SHARE_ICONS=.*/RIM_SHARE_ICONS=0/' -e 's/^RIM_SHARE_THEMES=.*/RIM_SHARE_THEMES=0/' "$CONFIG"
-# 本程序专属处理：让 RunImage 等待包内进程结束。
-printf '\nRIM_WAIT_RPIDS_EXIT=1\n' >> "$CONFIG"
 
 # 把当前机器架构传给 quick-sharun。
 export ARCH="$(uname -m)"
-# 本程序专属处理：将从上游资产名取得的版本传给封装工具。
-export VERSION
-# 复用官方代码：指定应用名称。
-export APPNAME=virt-manager
+# 使用系统里装好的图标。
+export ICON="/usr/share/icons/hicolor/256x256/apps/virt-manager.png"
+# 使用系统里装好的桌面入口文件。
+export DESKTOP="/usr/share/applications/virt-manager.desktop"
 # 把 AppImage 写到脚本目录下的 dist。
 export OUTPATH="$SCRIPT_DIR/dist"
 # 固定最终 AppImage 的文件名。
 export OUTNAME="virt-manager.AppImage"
+# 本程序专属处理：收集阶段跳过启动跟踪。
+export STRACE_MODE=0
+
+# 读取本次打包使用的版本。
+VERSION="$("$SCRIPT_DIR/../Common/build/read_app_version.sh" pacman "virt-manager")"
+
+# 收集程序及其运行依赖。
+quick-sharun /usr/bin/virt-manager /usr/bin/bwrap /usr/lib/gtk-3.0/3.0.0/immodules/im-ibus.so /usr/lib/gtk-3.0/3.0.0/immodules/im-fcitx5.so
+
+# 本程序专属处理：按已安装包的依赖关系收集服务、驱动、Python 模块、固件和桌面资源。
+for package in virt-manager libvirt qemu-desktop qemu-tools edk2-ovmf swtpm virtiofsd dnsmasq bridge-utils osinfo-db ibus fcitx5-gtk adwaita-icon-theme wqy-microhei bubblewrap bash coreutils shared-mime-info; do
+  # 本程序专属处理：只解析本次安装的运行依赖。
+  pactree -u "$package"
+done > dist/runtime-packages.txt
+# 本程序专属处理：合并多个入口共用的依赖，保留实际安装的包名。
+mapfile -t packages < <(awk '{print $1}' dist/runtime-packages.txt | sort -u)
+# 本程序专属处理：按包清单保留原安装路径，仅复制运行所需的程序、库、资源和默认配置。
+pacman -Qql "${packages[@]}" | awk '
+  /\/$/ || /\/__pycache__\// || /\.(a|pyc)$/ { next }
+  /^\/usr\/bin\/virt-manager$/ || /\/LC_MESSAGES\/virt-manager\.mo$/ { next }
+  /^\/usr\/bin\/(bash|sh|env|coreutils|mkdir|sleep|stat|python[0-9.]*|virsh|virt[^/]*|qemu[^/]*|swtpm[^/]*|dnsmasq|brctl|ibus|bwrap)$/ { print; next }
+  /^\/usr\/lib\/(debug|modules|pkgconfig)\// { next }
+  /^\/usr\/lib\// || /^\/etc\/(libvirt|fonts)\// || /^\/etc\/swtpm[^/]*\.conf$/ { print; next }
+  /^\/usr\/share\/(doc|man|info|gtk-doc|i18n|bash-completion|zsh|fish)\// { next }
+  /^\/usr\/share\/locale\// && !/^\/usr\/share\/locale\/zh_CN\// { next }
+  /^\/usr\/share\// { print }
+' | rsync -a --no-recursive --ignore-missing-args --chmod=ug-s --files-from=- / AppDir/runtime/
+# 本程序专属处理：将 quick-sharun 收集的图形入口放到包内 Python 使用的安装路径。
+install -Dm755 AppDir/bin/virt-manager AppDir/runtime/usr/bin/virt-manager
+# 本程序专属处理：从 virt-install 安装的翻译文件中取出 Virt Manager 的简体中文消息。
+install -Dm644 /usr/share/locale/zh_CN/LC_MESSAGES/virt-manager.mo AppDir/runtime/usr/share/locale/zh_CN/LC_MESSAGES/virt-manager.mo
+# 本程序专属处理：让包内服务与图形界面共用同一套 Python、GTK 和 libvirt 路径。
+install -Dm755 "$SCRIPT_DIR/virt-manager-session.sh" AppDir/runtime/usr/bin/virt-manager-session
+# 本程序专属处理：生成包内 GTK 和 Virt Manager 使用的设置索引。
+glib-compile-schemas AppDir/runtime/usr/share/glib-2.0/schemas
+# 本程序专属处理：按包内可见的绝对路径登记 GTK 3 输入模块。
+gtk-query-immodules-3.0 /usr/lib/gtk-3.0/3.0.0/immodules/im-ibus.so /usr/lib/gtk-3.0/3.0.0/immodules/im-fcitx5.so > AppDir/runtime/usr/lib/gtk-3.0/3.0.0/immodules.cache
+# 本程序专属处理：为包内文件选择器生成文件类型索引。
+update-mime-database AppDir/runtime/usr/share/mime
+
+# 本程序专属处理：缺少图形界面、会话服务或虚拟化后端时，不能发布残缺的包。
+for program in virt-manager virtqemud virtlogd virtstoraged virsh qemu-system-x86_64 qemu-img; do
+  [[ -x "AppDir/runtime/usr/bin/$program" ]] || {
+    printf '错误：包内缺少 %s。\n' "$program" >&2
+    exit 1
+  }
+done
+# 本程序专属处理：确认包内同时提供 SPICE 客户端库和 QEMU 显示模块。
+if ! compgen -G 'AppDir/runtime/usr/lib/libspice-client-gtk-3.0.so.*' >/dev/null || [[ ! -f AppDir/runtime/usr/lib/qemu/ui-spice-core.so ]]; then
+  echo "错误：包内缺少 SPICE 图形组件。" >&2
+  exit 1
+fi
+
+# 在包里生成中文 locale，运行时不依赖用户机器是否生成过。
+mkdir -p AppDir/lib/locale
+localedef --no-archive -i zh_CN -f UTF-8 AppDir/lib/locale/zh_CN.utf8
+cat >> AppDir/.env <<'EOF'
+LANG=zh_CN.UTF-8
+LANGUAGE=zh_CN:zh
+LC_MESSAGES=zh_CN.UTF-8
+LOCPATH=${SHARUN_DIR}/lib/locale
+EOF
+
+# 本程序专属处理：通过标准入口的 hook 启动包内用户会话，保留图形、音频和输入法连接。
+cat > AppDir/bin/90-virt-manager-runtime.hook <<'HOOK'
+# 本程序专属处理：保留用户参数，避免宿主库路径、Python 路径和语言设置覆盖包内环境。
+set -- -- /usr/bin/virt-manager-session "$@"
+# 本程序专属处理：只向包内传递当前用户和桌面会话需要的环境变量。
+for name in HOME USER LOGNAME XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_SESSION_TYPE XDG_CURRENT_DESKTOP DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS PULSE_SERVER PIPEWIRE_RUNTIME_DIR GTK_IM_MODULE XMODIFIERS IBUS_ADDRESS; do
+  if value=$(printenv "$name"); then
+    set -- --setenv "$name" "$value" "$@"
+  fi
+done
+# 本程序专属处理：进入独立的挂载命名空间前移除外部加载器设置。
+unset LD_PRELOAD LD_LIBRARY_PATH LD_AUDIT
+# 本程序专属处理：用包内加载器直接执行收集到的 Bubblewrap，避免包装入口重新挂载宿主临时目录或覆盖程序路径。
+exec "$APPDIR/runtime/usr/lib/ld-linux-x86-64.so.2" --inhibit-cache --library-path "$APPDIR/runtime/usr/lib" "$APPDIR/shared/bin/bwrap" \
+  --ro-bind "$APPDIR/runtime/usr" /usr \
+  --symlink usr/bin /bin --symlink usr/bin /sbin \
+  --symlink usr/lib /lib --symlink usr/lib /lib64 \
+  --ro-bind "$APPDIR/runtime/etc/libvirt" /etc/libvirt \
+  --ro-bind "$APPDIR/runtime/etc/fonts" /etc/fonts \
+  --ro-bind-try "$APPDIR/runtime/etc/swtpm_setup.conf" /etc/swtpm_setup.conf \
+  --ro-bind-try "$APPDIR/runtime/etc/swtpm-localca.conf" /etc/swtpm-localca.conf \
+  --ro-bind-try /etc/passwd /etc/passwd --ro-bind-try /etc/group /etc/group \
+  --ro-bind-try /etc/machine-id /etc/machine-id --ro-bind-try /etc/localtime /etc/localtime \
+  --ro-bind-try /etc/hosts /etc/hosts --ro-bind-try /etc/resolv.conf /etc/resolv.conf \
+  --proc /proc --ro-bind /sys /sys --dev /dev \
+  --dev-bind-try /dev/kvm /dev/kvm --dev-bind-try /dev/dri /dev/dri \
+  --ro-bind-try /run/udev /run/udev --symlink /run /var/run \
+  --tmpfs /tmp --ro-bind-try /tmp/.X11-unix /tmp/.X11-unix --dir /var/tmp \
+  --bind "${HOME:?缺少用户主目录}" "$HOME" --chdir "$HOME" \
+  --bind "${XDG_RUNTIME_DIR:?缺少用户运行目录}" "$XDG_RUNTIME_DIR" \
+  --ro-bind "$APPDIR/lib/locale" /app-locale \
+  --clearenv --setenv PATH /usr/bin --setenv PYTHONNOUSERSITE 1 \
+  --setenv XDG_DATA_DIRS /usr/share --setenv LOCPATH /app-locale \
+  --setenv LANG zh_CN.UTF-8 --setenv LANGUAGE zh_CN:zh --setenv LC_MESSAGES zh_CN.UTF-8 \
+  "$@"
+HOOK
 
 # 把 AppDir 打成 AppImage。
 quick-sharun --make-appimage

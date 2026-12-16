@@ -4,21 +4,23 @@
 
 将 [Virt Manager](https://virt-manager.org/)、libvirt、QEMU 和 SPICE 封装为一个 x86_64 的 `virt-manager.AppImage`。默认用普通用户打开包内的 `qemu:///session`，通过图形界面管理本地虚拟机。设计目标是宿主无需另装这四个组件。
 
-**当前状态**：首次恢复构建时，最终封装因启动优化需要 FUSE 而失败。已移除这项可选优化，重新构建、发布及无宿主 libvirt 环境下的用户会话、虚拟机启动和 SPICE 控制台仍待验证。
+**当前状态**　已按 Arch 官方包重新编写打包流程。新产物的构建、发布、图形界面、中文输入、虚拟机启动和 SPICE 控制台尚未验证。
 
 ## 技术栈
 
-- Virt Manager：Python、GTK、libvirt。
-- 虚拟化组件：QEMU/KVM、SPICE、virtiofsd、swtpm、dnsmasq、bridge-utils。
+- Virt Manager 使用 Python、GTK 3 和 libvirt。
+- 虚拟化组件包括 QEMU/KVM、SPICE、UEFI 固件、virtiofsd、swtpm、dnsmasq 和 bridge-utils。Bubblewrap 为包内程序提供独立的挂载命名空间。
 - 构建架构：x86_64。
 - 打包环境：统一的 Arch Linux 容器，使用现有的标准 matrix，无需为本项目增加特权容器和 FUSE 设备映射。
 - 许可证：保留原有 [LICENSE](./LICENSE)，包内组件各自适用其上游许可证。
 
 ## 打包方式
 
-[构建脚本](./build_virt-manager.sh)从 [pkgforge-dev 最新正式版](https://github.com/pkgforge-dev/virt-manager-AppImage/releases/latest)取得已经包含完整 RunImage 环境的 AppImage。公共下载入口使用认证 API 选取 x86_64 资产，校验 SHA-256，从同一个资产名提取版本。解包后保留原 AppRun、桌面入口、图标和虚拟化组件，改由 [用户会话脚本](./virt-manager-session.sh) 在包内启动服务和管理界面。
+[构建脚本](./build_virt-manager.sh)采用 [quick-sharun 的 Arch 原生模板](../Templates/quick-sharun/arch-native.sh)。在 GitHub Actions 的 Arch 容器中通过公共入口安装 [virt-manager](https://archlinux.org/packages/extra/any/virt-manager/) 和配套软件包，直接收集 `/usr/bin/virt-manager`、Bubblewrap 和 GTK 3 输入模块。桌面入口、图标和版本均取自这次安装。
 
-完整根文件系统中包含多个互相调用的程序、服务、驱动和固件。现有模板无法直接处理这种布局，采用专用流程，仅在最后调用 quick-sharun 重新封装。上游只启动管理界面，未说明选择该入口的原因。本仓库不再重复执行上游的安装、精简和临时 RunImage 构建步骤。详见[上游差异](./docs/pkgforge-differences.md)、[模板差异](./docs/template-deviations.md)和[固定配置](./docs/hardcoded.md)。
+Python 界面会通过 libvirt 调用独立的服务和 QEMU 后端。脚本按已安装软件包的依赖和文件清单组装运行目录，保留驱动、固件及桌面资源的安装路径。quick-sharun 生成的 AppRun 通过启动 hook 将这套目录映射到包内的 `/usr`，再运行[用户会话脚本](./virt-manager-session.sh)。
+
+[pkgforge-dev 的打包脚本](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh)仅用于核对组件。上游希望在一个文件里提供虚拟化依赖，选择具体命令的原因官方未说明。本仓库自行组装 AppDir，不下载其应用成品，也不沿用 RunImage、特权容器或构建期启动优化。详见[上游差异](./docs/pkgforge-differences.md)、[模板差异](./docs/template-deviations.md)和[固定配置](./docs/hardcoded.md)。
 
 在 [Build AppImages](../.github/workflows/build.yml) 中选 `virt-manager/build_virt-manager.sh`。成功后发布固定附件 `virt-manager.AppImage`，用 `dist/version.txt` 更新 `software_versions.json` 中的 `virt-manager` 条目。
 
@@ -34,23 +36,23 @@ chmod +x virt-manager.AppImage
 ./virt-manager.AppImage
 ```
 
+## 中文界面、输入法和主题
+
+- 包内生成 `zh_CN.UTF-8`，携带 [Virt Manager 简体中文翻译](https://github.com/virt-manager/virt-manager/blob/v5.1.0/po/zh_CN.po)、GTK 翻译和文泉驿微米黑。界面优先使用简体中文。
+- GTK 3 输入框使用包内的 Fcitx5 或 IBus 模块连接桌面上已运行的输入法。保留桌面指定的 GTK 输入模块，未指定时读取 X11 输入法标识。程序不安装或启动宿主输入法服务。虚拟机内的中文输入由客户机系统配置。
+- 统一启用包内 GTK 3 自带的 `Adwaita:dark`，随包提供 Adwaita 图标。主题仅作用于管理界面，不改宿主桌面或客户机配色。
+
 ## 运行与兼容说明
 
 - 入口先检查包内用户会话。没有可用连接时启动 `virtqemud`，用包内 `virsh` 确认可以连通，再打开图形界面。无需手动启动宿主服务。关闭管理窗口后，脚本等待自己启动的服务退出，不主动关闭虚拟机。
 - 会话套接字位于 `$XDG_RUNTIME_DIR/virt-manager-appimage/libvirt/`。用户配置、缓存和数据分别保存在对应 XDG 目录下的 `virt-manager-appimage/` 子目录。宿主已有的虚拟机定义不会自动出现在这个连接里。
 - 导入现有 QCOW2 前，确保原虚拟机已完全关机，核对原来的 BIOS 或 UEFI、磁盘总线和控制器。不要同时让两个实例写入同一个磁盘。打开管理器不会自动扫描、转换或压缩现有镜像。
-- 宿主需要支持 RunImage 使用的用户命名空间及挂载机制。KVM 硬件加速还依赖内核支持和当前用户对 `/dev/kvm` 的访问权限。程序不加载内核模块、不修改用户组或宿主系统服务。用户会话的网络、直通和系统级管理权限有限，详见 [libvirt QEMU 驱动](https://libvirt.org/drvqemu.html)。
+- 宿主须允许普通用户使用 [Bubblewrap](https://man.archlinux.org/man/bwrap.1.en) 所需的用户命名空间。KVM 硬件加速还依赖内核支持和当前用户对 `/dev/kvm` 的访问权限。程序不加载内核模块、不修改用户组或宿主系统服务。
+- 管理器可以读写当前用户的主目录和运行目录。独立挂载用于保持程序路径，不提供对主目录的安全隔离。主目录以外的镜像路径没有默认映射。用户会话的网络、设备直通和系统级管理权限有限，详见 [libvirt QEMU 驱动](https://libvirt.org/drvqemu.html)。
 
-### 可选的系统连接
+### 本地连接范围
 
-**使用本地 `qemu:///system` 时，需要宿主机安装并提供可用的 libvirt 系统服务和 QEMU 后端；仅下载本 AppImage 不会自动完成这些系统配置。**
-
-- **libvirt 系统服务及 QEMU 驱动：** 负责接收 Virt Manager 的请求、创建和管理虚拟机。只安装 libvirt 客户端库并不够。
-- **宿主 QEMU 后端：** 由宿主 libvirt 服务调用。不能因为 AppImage 内包含 QEMU，就认为宿主服务会自动找到并使用包内程序。
-- **软件包名称：** 以 Debian 系发行版为例，`libvirt-daemon-system` 提供常用的系统级 QEMU/libvirt 部署，`libvirt-daemon-driver-qemu` 是 QEMU 驱动，`qemu-system-x86` 是 x86 虚拟机后端；`libvirt-clients` 提供 `virsh` 等管理工具。实际依赖由发行版包管理器解析，不需要为了使用本 AppImage 再安装宿主 `virt-manager` 图形界面。
-- **服务和权限：** 安装后还需按发行版配置可用的服务/socket、访问权限及所需网络。传统 `libvirtd` 使用 `/run/libvirt/libvirt-sock`，模块化 `virtqemud` 使用 `/run/libvirt/virtqemud-sock`；应与宿主实际服务模式匹配，不能把两种服务都当作必须安装和启动的项目。
-
-软件包职责参考 [Debian libvirt-daemon-system](https://packages.debian.org/sid/libvirt-daemon-system) 与 [QEMU 驱动](https://packages.debian.org/sid/libvirt-daemon-driver-qemu)，服务模式参考 [libvirt 官方文档](https://libvirt.org/daemons.html)。
+本包默认使用 `qemu:///session`。启动入口没有映射宿主的 `/run/libvirt`，不能直接用它访问宿主的 `qemu:///system`。系统连接需要宿主的 libvirt 系统服务、QEMU 驱动、后端及相应权限。两种服务模式见 [libvirt 官方文档](https://libvirt.org/daemons.html)。
 
 ### 与 QEMU AppImage 的区别
 
@@ -59,6 +61,12 @@ chmod +x virt-manager.AppImage
 - 连接远程主机时，libvirt/QEMU 后端部署在远程虚拟化主机上，不要求本地安装同一套系统服务。
 
 ## 变更记录
+
+### 2026-12-16：改用 Arch 官方包自行封装
+
+- `2a3b361` 仍以第三方 AppImage 为底稿，运行环境和版本都取自该成品。按仓库新规则，`build_virt-manager.sh` 改用官方软件包和 quick-sharun，按依赖清单组装文件并保留 SPICE 客户端库与 QEMU 显示模块检查。版本改取已安装的 `virt-manager` 软件包。
+- `virt-manager-session.sh` 保留普通用户会话、连接检查和退出逻辑。构建脚本提供中文资源、输入模块及官方图标，启动时保留桌面输入法连接并启用 Adwaita 深色主题。
+- 本次完成脚本静态核对。以下记录中的 RunImage 和第三方成品仅描述当时的实现。
 
 ### 2026-12-16：移除依赖 FUSE 的构建期启动优化
 

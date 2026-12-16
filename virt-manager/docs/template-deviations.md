@@ -3,20 +3,21 @@
 ## 构建来源
 
 - [软件官网](https://virt-manager.org/download.html)发布源码。[AUR 的 PKGBUILD](https://github.com/archlinux/aur/blob/virt-manager-git/PKGBUILD) 和 [.SRCINFO](https://github.com/archlinux/aur/blob/virt-manager-git/.SRCINFO) 的来源为 `git+https://github.com/virt-manager/virt-manager.git`，不在这里从源码构建。
-- [Arch 官方包](https://archlinux.org/packages/extra/any/virt-manager/files/)有可执行入口和桌面资源。[pkgforge-dev 正式版](https://github.com/pkgforge-dev/virt-manager-AppImage/releases/latest)还包含配套服务、QEMU、SPICE 及其所在的 RunImage 文件系统，直接选用这个预编译成品。
+- [Arch 官方包](https://archlinux.org/packages/extra/any/virt-manager/files/)提供可直接运行的图形入口、桌面文件和图标。[virt-install](https://archlinux.org/packages/extra/any/virt-install/files/) 提供配套模块和消息翻译。安装版本由公共入口读取，第三方打包项目只用于核对组件。
 
-## 专用流程
+## Arch 原生模板
 
-[arch-native.sh](../../Templates/quick-sharun/arch-native.sh)按系统入口收集依赖，无法从一个 Python 图形入口还原运行时调用的服务、虚拟机后端和固件布局。[appimagetool-direct.sh](../../Templates/appimage/appimagetool-direct.sh)要求预先准备好 AppDir 并通过内置程序查询版本，不覆盖从同一次上游发布取得版本、解包及修改 RunImage 启动配置的步骤。其余固定模板也没有完整 RunImage 环境的集成入口。
+以 [arch-native.sh](../../Templates/quick-sharun/arch-native.sh) 为底稿。基础工具、[应用安装](../build_virt-manager.sh#L10-L13)、构建目录、桌面资源、[版本读取与入口收集](../build_virt-manager.sh#L19-L36)、[最终封装和版本登记](../build_virt-manager.sh#L129-L133)沿用模板。工作流继续使用标准 Arch matrix。
 
-本项目按获准的专用流程恢复。工作流复用标准 Arch matrix，脚本使用公共的构建目录、下载、解包和版本保存入口。
+## 专属处理
 
-1. [准备目录和上游包](../build_virt-manager.sh#L10-L31)。解析 `squashfs-root` 的真实目录，只接受本次解包生成的目录，保留原 AppRun 及配套资源。
-2. [保留虚拟化组件和设置入口](../build_virt-manager.sh#L33-L55)。旧版界面请求宿主 `/var/run/libvirt/virtqemud-sock` 失败。新入口在同一根文件系统中运行包内的服务、客户端及界面。上游原来的直接启动方式未启用。
-3. [建立用户会话](../virt-manager-session.sh)。隔离运行目录和配置，已有会话可用时直接复用。启动时用禁用自动拉起服务的 virsh 核对连接，避免探测命令额外启动守护进程。窗口退出后等待本实例启动的服务退出。
-4. [封装和版本登记](../build_virt-manager.sh#L57-L72)。保留上游构建好的 AppDir，不执行第二次依赖扫描，不覆盖 AppRun。使用固定名称封装并在成功后保存版本。
+1. [收集入口](../build_virt-manager.sh#L29-L36)。与 [QEMU](../../qemu/build_qemu.sh) 一样设置 `STRACE_MODE=0`，避免收集阶段启动图形管理器。除真实主程序外，同时收集包内挂载工具及两种 GTK 3 输入模块。
+2. [组装运行目录](../build_virt-manager.sh#L38-L67)。Python 入口的动态依赖不包含 libvirt 按需调用的全部服务、驱动和 QEMU 固件。用 [pactree](https://man.archlinux.org/man/pactree.8) 解析已安装的依赖，再按 pacman 的文件清单保留所需路径。放入图形入口、[用户会话脚本](../virt-manager-session.sh)、简体中文翻译，生成 GSettings、输入模块和 MIME 索引。
+3. [保留组件检查](../build_virt-manager.sh#L69-L80)。检查入口、服务、后端、SPICE 客户端库和 QEMU SPICE 显示模块，路径改用本仓库组装的 `AppDir/runtime`。这些文件存在只说明已收集到相应组件。
+4. [中文环境与启动 hook](../build_virt-manager.sh#L82-L127)。按照[仓库标准](../../anylinux_projects.md)生成中文 locale。用 [Arch glibc 的加载器](https://archlinux.org/packages/core/x86_64/glibc/files/)直接执行 quick-sharun 收集到的 `shared/bin/bwrap`，避免 [sharun 的包装入口](https://github.com/pkgforge-dev/Anylinux-sharun/blob/3.12.0/src/bwrap_wrapper.rs#L63-L96) 额外挂载宿主 `/tmp` 并覆盖 `PATH`。Bubblewrap 将包内运行目录映射到 `/usr`，使程序可以使用原绝对路径。只传递用户和桌面会话需要的环境变量，重新设置包内 locale 路径，避免继承宿主库路径和语言覆盖项。保留主目录、运行目录、显示套接字以及可用的 KVM 和图形设备。
+5. [管理用户会话](../virt-manager-session.sh#L11-L102)。旧界面曾因缺少宿主系统套接字而无法连接。保留独立的 XDG 目录、服务就绪检查、`qemu:///session` 和退出逻辑。在隔离目录前保留输入法地址，启用包内 GTK 3 的 Adwaita 深色主题。
 
-上游安装、精简、特权容器和临时 RunImage 构建均未启用。详细命令见[上游差异](./pkgforge-differences.md)，验证状态见[应用说明](../README.md)。
+[pkgforge-dev 的打包实现](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh)用于核对虚拟化组件。未启用其 RunImage、外部精简、特权容器和启动优化，未复用成品或专属命令。逐项取舍见[上游差异](./pkgforge-differences.md)，当前状态见[应用说明](../README.md)。
 
 ## 构建期启动优化
 
