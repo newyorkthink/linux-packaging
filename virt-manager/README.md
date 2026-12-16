@@ -122,6 +122,11 @@ QEMU 工具和 `remote-viewer` 保留终端的当前目录，不启动管理界�
 
 ## 变更记录
 
+### 2026-12-17 预编译 Python 模块
+
+- 包内的 `/usr` 以只读方式挂载，Python 无法把首次导入时生成的字节码写回模块目录。构建时[预编译标准库、第三方依赖和 Virt Manager 模块](./build_virt-manager.sh#L177-L178)，将 `.pyc` 与源码一起打包，减少启动时重复编译的开销。
+- 在隔离环境中验证了[字节码加载和源码路径](./docs/template-deviations.md#python-字节码)。新版 AppImage 从启动到显示主窗口的耗时仍待实机验证。
+
 ### 2026-12-16 补回独立启动 QEMU 时使用的简体中文翻译
 
 - 合并后的包只在 `runtime/usr/share/locale/` 下保留了 `qemu.mo`。独立启动 QEMU 时，程序不进入这套运行环境。

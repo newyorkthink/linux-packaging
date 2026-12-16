@@ -17,7 +17,8 @@
 | [管理命令](../virt-manager-session.sh#L70-L85) | `virsh`、`virt-install`、`virt-clone`、`virt-xml` | `virsh` 来自 libvirt，其他三个命令来自 [virt-install](https://archlinux.org/packages/extra/any/virt-install/files/)。用 [LIBVIRT_DEFAULT_URI](https://libvirt.org/uri.html) 指定默认连接 `qemu:///session`。首个参数为 `-h`、`--help` 或 `--version` 时直接执行命令。 |
 | [服务生命周期](../virt-manager-session.sh#L93-L131) | 就绪检查最多 100 次，间隔 0.1 秒。服务空闲超时 30 秒。 | 管理命令按需用 `--daemon` 启动服务，命令结束后立即返回。图形入口仍等待自己启动的服务退出。空闲退出由 [virtqemud](https://libvirt.org/manpages/virtqemud.html) 管理，运行中的虚拟机会[阻止空闲退出](https://github.com/libvirt/libvirt/blob/v12.10.0/src/qemu/qemu_process.c#L6052)。脚本不对虚拟机设置运行时限。 |
 | [SPICE 控制台](../virt-manager-session.sh#L122-L126) | `SPICE_NOGRAB=1` | 控制台独占键盘时，宿主机的窗口切换快捷键无响应。在包内关闭键盘和鼠标的自动独占，无需每次启动时手动设置。 |
-| [最终产物](../build_virt-manager.sh#L177-L184) | `virt-manager.AppImage`、`X-AppImage-Version`、`dist/version.txt` | 附件名与[活动清单](../../.github/appimage-apps.json)保持一致。桌面入口与版本文件共用[本次读取的软件版本](../build_virt-manager.sh#L33)，不固定版本号。 |
+| [Python 字节码](../build_virt-manager.sh#L177-L178) | `AppDir/runtime/usr/lib/python3.*/`、`AppDir/runtime/usr/share/virt-manager` | 前者按安装版本匹配标准库和 `site-packages`，后者包含 `virtManager` 和 `virtinst`。`-s AppDir/runtime -p /` 让 [compileall](https://docs.python.org/3/library/compileall.html#cmdoption-compileall-s) 在字节码中记录[只读挂载](../build_virt-manager.sh#L152)后的 `/usr` 路径。 |
+| [最终产物](../build_virt-manager.sh#L180-L187) | `virt-manager.AppImage`、`X-AppImage-Version`、`dist/version.txt` | 附件名与[活动清单](../../.github/appimage-apps.json)保持一致。桌面入口与版本文件共用[本次读取的软件版本](../build_virt-manager.sh#L33)，不固定版本号。 |
 
 ## VirtioFS 用户映射
 
