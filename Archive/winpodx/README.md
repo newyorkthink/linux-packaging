@@ -1,12 +1,14 @@
 # WinPodX AppImage
 
+**已归档（2026-12-16）**　WinPodX 使用频率低，配置较复杂，已停止构建和发布。本地 Windows 虚拟机改用 [Virt Manager](../../virt-manager/README.md) 管理。以下保留归档前的打包方式、修复记录和实测结果。如需恢复，按[重新启用步骤](../README.md#重新启用)处理。
+
 ## 用途与产物
 
 本仓库对 `kernalix7/winpodx` 最新正式版的 x86_64 AppImage 应用兼容补丁，再封装为 `winpodx.AppImage`。产物沿用上游内置的 FreeRDP 3 二进制和核心库。
 
 ## 技术栈与打包方式
 
-WinPodX 使用 Python 和 PySide6，并内置 FreeRDP 3。现有 `appimagetool-direct.sh` 模板直接封装已准备的 AppDir。WinPodX 还要解包官方 AppImage，保留音频回退、Qt 私有 XCB 库隔离和托盘入口修复，因此采用[专用打包流程](../Docs/packaging-classification.md#专用打包流程)。
+WinPodX 使用 Python 和 PySide6，并内置 FreeRDP 3。现有 `appimagetool-direct.sh` 模板直接封装已准备的 AppDir。WinPodX 还要解包官方 AppImage，保留音频回退、Qt 私有 XCB 库隔离和托盘入口修复，因此采用[专用打包流程](../../Docs/packaging-classification.md#专用打包流程)。
 
 构建脚本通过公共入口下载并校验官方 AppImage，解包后将 XCB 运行库装入 PySide6 的私有目录。随后应用音频与 `AppRun` 补丁，补齐可重定位的托盘入口、图标和桌面文件，再用公共封装入口生成 AppImage。补丁与上游源码的对应关系见[模板差异](./docs/template-deviations.md)。
 
@@ -16,7 +18,7 @@ WinPodX 使用 Python 和 PySide6，并内置 FreeRDP 3。现有 `appimagetool-d
 
 ## 构建与运行
 
-[构建工作流](../.github/workflows/build.yml)直接调用[构建脚本](./build_winpodx.sh)。音频与 `AppRun` 补丁由[补丁脚本](./patches/patch_appdir.py)写入解包后的 AppDir。
+[归档前的构建任务](https://github.com/newyorkthink/linux-packaging/blob/21276e174302ec533f39ae09654b46e88c849392/.github/workflows/build.yml#L1597-L1640)直接调用[构建脚本](./build_winpodx.sh)。音频与 `AppRun` 补丁由[补丁脚本](./patches/patch_appdir.py)写入解包后的 AppDir。
 
 在 Linux 终端进入 AppImage 所在目录后执行。
 

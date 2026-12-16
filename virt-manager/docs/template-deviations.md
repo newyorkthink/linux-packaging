@@ -25,7 +25,7 @@
 
 quick-sharun 调用的 appimagetool 0.7.1 优先从[环境变量读取版本](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/config.rs#L202-L216)，无可用版本时[使用 UNKNOWN](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/appimage.rs#L35-L37)。它会[重写桌面入口中的版本字段](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/desktop.rs#L55-L91)，提前修改桌面文件无法保留该值。
 
-在[最终封装前](../build_virt-manager.sh#L129-L136)增加 `export VERSION`。继续使用[现有公共入口](../../Common/arch/get_package_version.sh)从实际安装的 Arch 软件包读取上游版本，供封装和版本登记共用。已完成静态核对，重建后的桌面字段待核对。
+在[最终封装前](../build_virt-manager.sh#L129-L136)增加 `export VERSION`。继续使用[现有公共入口](../../Common/arch/get_package_version.sh)从实际安装的 Arch 软件包读取上游版本，供封装和版本登记共用。重建后的桌面入口版本见[实机验证](../README.md#实机验证)。
 
 ## 网桥工具下载失败
 
@@ -37,7 +37,7 @@ curl: (22) The requested URL returned error: 404
 ==> ERROR: Failure while downloading https://mirrors.edge.kernel.org/pub/linux/utils/net/bridge-utils/bridge-utils-1.7.1.tar.xz
 ```
 
-[libvirt 的用户态网络说明](https://libvirt.org/formatdomain.html#userspace-connection-using-slirp)指出，使用 `user` 类型网卡时，QEMU 默认通过 SLIRP 提供网络，无需创建宿主网桥。日志也记录了 `libslirp` 的安装。[用户会话入口](../virt-manager-session.sh)没有调用 `brctl`。因此从[安装清单](../build_virt-manager.sh#L13)和[运行依赖清单](../build_virt-manager.sh#L39)移除 `bridge-utils`，从[程序筛选条件](../build_virt-manager.sh#L49)移除 `brctl`。保留原有用户会话和 QEMU 网络依赖，重建结果待验证。
+[libvirt 的用户态网络说明](https://libvirt.org/formatdomain.html#userspace-connection-using-slirp)指出，使用 `user` 类型网卡时，QEMU 默认通过 SLIRP 提供网络，无需创建宿主网桥。日志也记录了 `libslirp` 的安装。[用户会话入口](../virt-manager-session.sh)没有调用 `brctl`。因此从[安装清单](../build_virt-manager.sh#L13)和[运行依赖清单](../build_virt-manager.sh#L39)移除 `bridge-utils`，从[程序筛选条件](../build_virt-manager.sh#L49)移除 `brctl`。保留原有用户会话和 QEMU 网络依赖。
 
 ## 构建期启动优化
 
@@ -48,4 +48,4 @@ error: FUSE is not available: /dev/fuse is missing
   hint: OPTIMIZE_LAUNCH launches the AppImage to record a profile, which requires FUSE. Load the `fuse` kernel module, or run the container with `--device /dev/fuse --cap-add SYS_ADMIN`.
 ```
 
-[上游构建脚本](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh#L105) 在[映射了 FUSE 设备的容器](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/.github/workflows/blank.yml#L24-L26)中启用 `OPTIMIZE_LAUNCH=1`。[appimagetool 的可选优化](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/README.md)会启动 AppImage 并采集文件访问数据。本仓库标准容器没有该设备，因此移除应用脚本中的开关，保留默认封装流程和原有容器权限。修改后的构建结果待验证。
+[上游构建脚本](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh#L105) 在[映射了 FUSE 设备的容器](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/.github/workflows/blank.yml#L24-L26)中启用 `OPTIMIZE_LAUNCH=1`。[appimagetool 的可选优化](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/README.md)会启动 AppImage 并采集文件访问数据。本仓库标准容器没有该设备，因此移除应用脚本中的开关，保留默认封装流程和原有容器权限。

@@ -8,11 +8,11 @@ WinPodX 发布的 `winpodx-x86_64.AppImage` 使用 Thin AppImage 布局。本仓
 2. PySide6 的 `libqxcb.so` 需要额外的 XCB 运行库。构建将 8 个库放入 `PySide6/Qt/lib`，并清除公共库目录中的对应副本。见[上游 FreeRDP 库收集](https://github.com/kernalix7/winpodx/blob/a49a1b8ff339c7b3a17d670609a4592fa0687e31/packaging/appimage/bundle-system-bins.sh#L129-L130)。
 3. 构建补齐 `AppRun` 使用的资源目录和私有 Qt 路径，在 `usr/bin` 写入可重定位的托盘入口，并安装标准 hicolor 图标及桌面文件。见[上游 AppRun](https://github.com/kernalix7/winpodx/blob/a49a1b8ff339c7b3a17d670609a4592fa0687e31/.github/workflows/appimage-publish.yml#L108-L124)和[托盘入口查找](https://github.com/kernalix7/winpodx/blob/a49a1b8ff339c7b3a17d670609a4592fa0687e31/src/winpodx/desktop/tray_spawn.py#L156-L161)。
 
-[`appimagetool-direct.sh`](../../Templates/appimage/appimagetool-direct.sh) 面向已准备好的本地 AppDir。下载和解包上游 AppImage、隔离 Qt 库、应用音频与入口补丁均属于 WinPodX 的准备阶段，因此采用[专用打包流程](../../Docs/packaging-classification.md#专用打包流程)，工具准备和最终封装沿用模板的公共入口。
+[`appimagetool-direct.sh`](../../../Templates/appimage/appimagetool-direct.sh) 面向已准备好的本地 AppDir。下载和解包上游 AppImage、隔离 Qt 库、应用音频与入口补丁均属于 WinPodX 的准备阶段，因此采用[专用打包流程](../../../Docs/packaging-classification.md#专用打包流程)，工具准备和最终封装沿用模板的公共入口。
 
 ## 上游参考复核
 
-2026-11-29 在 `pkgforge-dev` 检索 `winpodx`，未找到对应的打包仓库。[上游打包参考索引](../../Docs/upstream-packaging-index.md)的仓库和构建代码两列留空。
+2026-11-29 在 `pkgforge-dev` 检索 `winpodx`，未找到对应的打包仓库。[归档前的上游打包参考索引](https://github.com/newyorkthink/linux-packaging/blob/21276e174302ec533f39ae09654b46e88c849392/Docs/upstream-packaging-index.md#L139)中，仓库和构建代码两列留空。
 
 ## 公共阶段对齐
 

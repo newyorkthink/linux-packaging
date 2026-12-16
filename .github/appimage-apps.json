@@ -468,15 +468,6 @@
       "run_from_root": "false"
     },
     {
-      "key": "winpodx",
-      "kind": "special",
-      "name": "WinPodX",
-      "script": "winpodx/build_winpodx.sh",
-      "dir": "winpodx",
-      "release_name": "winpodx.AppImage",
-      "software_key": "winpodx"
-    },
-    {
       "key": "alacritty",
       "kind": "special",
       "name": "Alacritty",

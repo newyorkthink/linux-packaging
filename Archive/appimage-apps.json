@@ -52,6 +52,11 @@
       "release_name": "trae-work.AppImage"
     },
     {
+      "dir": "winpodx",
+      "script": "winpodx/build_winpodx.sh",
+      "release_name": "winpodx.AppImage"
+    },
+    {
       "dir": "xmind",
       "script": "xmind/build_xmind.sh",
       "release_name": "xmind.AppImage"

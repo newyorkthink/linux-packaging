@@ -4,7 +4,7 @@
 
 将 [Virt Manager](https://virt-manager.org/)、libvirt、QEMU 和 SPICE 封装为一个 x86_64 的 `virt-manager.AppImage`。默认用普通用户打开包内的 `qemu:///session`，通过图形界面管理本地虚拟机。设计目标是宿主无需另装这四个组件。
 
-**当前状态**　已在 Virt Manager 5.1.0 的图形界面看到中文菜单、深色主题和中文输入候选框。该包的桌面入口显示 `X-AppImage-Version=UNKNOWN`。已修正版本传递，重建后的字段值待核对。
+**当前状态**　Virt Manager 5.1.0 已通过 [Linux 实机验证](#实机验证)。通过包内用户会话导入已有的 QCOW2 镜像后，Windows 10 正常进入桌面。
 
 ## 技术栈
 
@@ -62,6 +62,25 @@ chmod +x virt-manager.AppImage
 - 本包使用自己的 QEMU 和 libvirt 用户会话，不需要额外下载 QEMU AppImage。
 - 连接远程主机时，libvirt/QEMU 后端部署在远程虚拟化主机上，不要求本地安装同一套系统服务。
 
+## 实机验证
+
+### 2026-12-16：用户实机验证通过
+
+用户已确认 Virt Manager `5.1.0` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 版本信息 | 重建后的桌面入口显示 `X-AppImage-Version=5.1.0`，与关于窗口中的版本一致。 |
+| 中文界面和输入法 | 管理器使用深色主题，菜单和向导显示简体中文。操作系统搜索框可以显示输入法候选词并输入中文。 |
+| 用户会话与镜像导入 | 在 QEMU/KVM 用户会话中选择“导入现有磁盘映像”，通过“本地浏览”选取已有的 QCOW2 镜像，选择 Microsoft Windows 10 和用户模式联网。 |
+| 启动与控制台 | 虚拟机启动后进入 Windows 10 桌面。管理器显示“运行中”，并显示虚拟机和主机的 CPU 使用率曲线。 |
+| SPICE USB 设备列表 | 选择“虚拟机 → 重定向 USB 设备”后，窗口列出可选的 USB 设备。 |
+
+#### 运行观察
+
+- 终端曾显示 `Warning no automount-inhibiting implementation available`。随后再次打开控制台时，Windows 10 桌面正常显示。
+- 虚拟机关机时，libvirt `12.10.0` 输出 `virProcessGetStatInfo:1793 : cannot parse process status data` 警告。
+
 ## 变更记录
 
 ### 2026-12-16：修复桌面入口版本显示为 UNKNOWN
@@ -73,7 +92,7 @@ chmod +x virt-manager.AppImage
 
 - 提交 `62c6148` 的[构建日志](https://github.com/newyorkthink/linux-packaging/actions/runs/49718420391/job/153155865450)显示，`bridge-utils` 来自 AUR。配方下载源码时两次收到 HTTP 404，构建在依赖安装阶段退出。
 - 当前 `qemu:///session` 使用的用户态网络无需 `brctl`。`build_virt-manager.sh` 已从安装和运行依赖清单中移除 `bridge-utils`，同时从文件筛选条件中移除 `brctl`。保留 QEMU 和 libvirt 的运行依赖。
-- 已完成静态核对，本次构建结果待验证。详见[依赖安装故障记录](./docs/template-deviations.md#网桥工具下载失败)。
+- 依赖来源和报错原文见[依赖安装故障记录](./docs/template-deviations.md#网桥工具下载失败)。
 
 ### 2026-12-16：改用 Arch 官方包自行封装
 
@@ -90,7 +109,7 @@ chmod +x virt-manager.AppImage
 
 - 归档前的版本可打开界面，但请求宿主的系统套接字时失败。原打包方案基于 [f494702](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/f494702afdac4b018374fc86331f0b38293b388b/make-appimage.sh)。上游 2026-09-01 发布的 x86_64 AppImage 约 268 MiB。
 - 以本仓库 `87f3d37` 为基线，从归档恢复目录并保留许可证。新版复用上游成品，改为在包内建立独立的用户会话，不再默认请求系统套接字。
-- 已核对 [上游成功构建](https://github.com/pkgforge-dev/virt-manager-AppImage/actions/runs/46806511600)、[上游入口](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh#L77)和 libvirt 会话机制。旧版实机结果仅对应原入口，新版验收范围见本页顶部。
+- 已核对 [上游成功构建](https://github.com/pkgforge-dev/virt-manager-AppImage/actions/runs/46806511600)、[上游入口](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh#L77)和 libvirt 会话机制。旧版实机结果仅对应原入口。自行封装版本的运行结果见[实机验证](#实机验证)。
 
 ### 2026-10-29：暂停构建
 
@@ -102,11 +121,10 @@ chmod +x virt-manager.AppImage
 - 已确认结论：上游使用 RunImage 构建完整根文件系统，再由 quick-sharun 生成最终 AppImage；2026-09-01 定时构建成功，最近多数定时构建成功。
 - 修改文件：`virt-manager/build_virt-manager.sh`、`virt-manager/README.md`、`virt-manager/LICENSE`、`.github/workflows/build.yml`。
 - 适配：保留上游完整虚拟化用户态组件和构建容器要求，改为本仓库固定资产名与统一 Release 上传；固定远程精简脚本提交以便审计。
-- 已知结果：已完成源码和 workflow 静态核对；本仓库构建及实机结果待正式 Actions 和真实运行反馈确认。
+- 已完成源码和 workflow 静态核对。
 
 ### 2026-09-13：检查本地 libvirt 连接要求
 
 - 检查对象：当前 `build_virt-manager.sh`（Git blob `344ed5f0c2fb12a17712d3d7f8dde27deb4c4246`）、README、对应 workflow Job，以及 pkgforge-dev 原版启动配置。
 - 问题现象：Linux 实机已显示图形界面，但连接 `qemu:///system` 时提示找不到 `/var/run/libvirt/virtqemud-sock`；反馈确认宿主未安装 libvirt 系统服务，且 `/run/libvirt/` 不存在。
 - 证据与结论：依据真实运行反馈、两份构建脚本和 libvirt 官方文档，当前本地系统连接缺少可用的服务端；没有依据因此修改打包入口或依赖。保留现有打包方案，仅修改 `virt-manager/README.md`，说明宿主组件和适用场景。
-- 未确认事项：未验证安装服务后的连接、虚拟机创建与启动、用户会话模式或原版产物的实机行为；界面启动不等于全部虚拟化功能可用。本次未检查 Actions 构建结果。
