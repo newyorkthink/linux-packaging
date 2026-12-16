@@ -37,6 +37,8 @@ quick-sharun /usr/bin/virt-manager /usr/bin/bwrap /usr/lib/gtk-3.0/3.0.0/immodul
 
 # 本程序专属处理：remote-viewer 读取 virt-viewer 的消息目录，收集后补回简体中文翻译。
 install -Dm644 /usr/share/locale/zh_CN/LC_MESSAGES/virt-viewer.mo AppDir/share/locale/zh_CN/LC_MESSAGES/virt-viewer.mo
+# 本程序专属处理：独立启动 QEMU 时，GTK 菜单从外层翻译目录读取简体中文消息。
+install -Dm644 /usr/share/locale/zh_CN/LC_MESSAGES/qemu.mo AppDir/share/locale/zh_CN/LC_MESSAGES/qemu.mo
 
 # 本程序专属处理：按已安装包的依赖关系收集服务、驱动、Python 模块、固件和桌面资源。
 for package in virt-manager virt-install virt-viewer libvirt qemu-desktop qemu-tools edk2-ovmf swtpm virtiofsd dnsmasq osinfo-db ibus fcitx5-gtk adwaita-icon-theme wqy-microhei bubblewrap bash coreutils shared-mime-info; do

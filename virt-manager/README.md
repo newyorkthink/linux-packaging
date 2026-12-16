@@ -68,7 +68,7 @@ QEMU 工具和 `remote-viewer` 保留终端的当前目录，不启动管理界�
 
 ## 中文界面、输入法和主题
 
-- 包内生成 `zh_CN.UTF-8`，携带 [Virt Manager 简体中文翻译](https://github.com/virt-manager/virt-manager/blob/v5.1.0/po/zh_CN.po)、`remote-viewer` 使用的 `virt-viewer.mo`、GTK 翻译和文泉驿微米黑。界面优先使用简体中文。
+- 包内生成 `zh_CN.UTF-8`，携带 [Virt Manager 简体中文翻译](https://github.com/virt-manager/virt-manager/blob/v5.1.0/po/zh_CN.po)、QEMU 图形菜单使用的 `qemu.mo`、`remote-viewer` 使用的 `virt-viewer.mo`、GTK 翻译和文泉驿微米黑。界面优先使用简体中文。
 - GTK 3 输入框使用包内的 Fcitx5 或 IBus 模块连接桌面上已运行的输入法。保留桌面指定的 GTK 输入模块，未指定时读取 X11 输入法标识。程序不安装或启动宿主输入法服务。虚拟机内的中文输入由客户机系统配置。
 - 统一启用包内 GTK 3 自带的 `Adwaita:dark`，随包提供 Adwaita 图标。主题仅作用于管理界面，不改宿主桌面或客户机配色。
 
@@ -121,6 +121,11 @@ QEMU 工具和 `remote-viewer` 保留终端的当前目录，不启动管理界�
 - 虚拟机关机时，libvirt `12.10.0` 输出 `virProcessGetStatInfo:1793 : cannot parse process status data` 警告。
 
 ## 变更记录
+
+### 2026-12-16 补回独立启动 QEMU 时使用的简体中文翻译
+
+- 合并后的包只在 `runtime/usr/share/locale/` 下保留了 `qemu.mo`。独立启动 QEMU 时，程序不进入这套运行环境。
+- 构建时将同一份翻译[复制到外层目录](./build_virt-manager.sh#L40-L41)，供 QEMU 的 GTK 菜单使用。原有的用户会话和翻译文件保持不变。
 
 ### 2026-12-16 合并 QEMU 工具和远程查看器
 
