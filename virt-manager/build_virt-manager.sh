@@ -10,7 +10,7 @@ cd "$SCRIPT_DIR"
 # 打包工具。GTK、输入法不要塞进这一行。
 "$SCRIPT_DIR/../Common/arch/install_packages.sh" --base
 # 安装官方软件包及运行依赖。
-"$SCRIPT_DIR/../Common/arch/install_packages.sh" "virt-manager" virt-install libvirt libvirt-python qemu-desktop qemu-tools edk2-ovmf spice-gtk swtpm virtiofsd dnsmasq osinfo-db gtk3 ibus fcitx5-gtk adwaita-icon-theme wqy-microhei bubblewrap pacman-contrib
+"$SCRIPT_DIR/../Common/arch/install_packages.sh" "virt-manager" virt-install libvirt libvirt-python qemu-desktop qemu-tools qemu-ui-gtk virt-viewer edk2-ovmf spice-gtk swtpm virtiofsd dnsmasq osinfo-db gtk3 ibus fcitx5-gtk adwaita-icon-theme wqy-microhei bubblewrap pacman-contrib
 
 # 清掉上次的打包目录。
 "$SCRIPT_DIR/../Common/build/prepare_x86_64_workspace.sh" "$SCRIPT_DIR" --skip-create AppDir dist
@@ -33,10 +33,13 @@ export STRACE_MODE=0
 VERSION="$("$SCRIPT_DIR/../Common/build/read_app_version.sh" pacman "virt-manager")"
 
 # 收集程序及其运行依赖。
-quick-sharun /usr/bin/virt-manager /usr/bin/bwrap /usr/lib/gtk-3.0/3.0.0/immodules/im-ibus.so /usr/lib/gtk-3.0/3.0.0/immodules/im-fcitx5.so
+quick-sharun /usr/bin/virt-manager /usr/bin/bwrap /usr/lib/gtk-3.0/3.0.0/immodules/im-ibus.so /usr/lib/gtk-3.0/3.0.0/immodules/im-fcitx5.so /usr/bin/qemu-* /usr/lib/qemu/*.so /usr/bin/remote-viewer /usr/share/qemu
+
+# 本程序专属处理：remote-viewer 读取 virt-viewer 的消息目录，收集后补回简体中文翻译。
+install -Dm644 /usr/share/locale/zh_CN/LC_MESSAGES/virt-viewer.mo AppDir/share/locale/zh_CN/LC_MESSAGES/virt-viewer.mo
 
 # 本程序专属处理：按已安装包的依赖关系收集服务、驱动、Python 模块、固件和桌面资源。
-for package in virt-manager libvirt qemu-desktop qemu-tools edk2-ovmf swtpm virtiofsd dnsmasq osinfo-db ibus fcitx5-gtk adwaita-icon-theme wqy-microhei bubblewrap bash coreutils shared-mime-info; do
+for package in virt-manager virt-install virt-viewer libvirt qemu-desktop qemu-tools edk2-ovmf swtpm virtiofsd dnsmasq osinfo-db ibus fcitx5-gtk adwaita-icon-theme wqy-microhei bubblewrap bash coreutils shared-mime-info; do
   # 本程序专属处理：只解析本次安装的运行依赖。
   pactree -u "$package"
 done > dist/runtime-packages.txt
@@ -96,6 +99,42 @@ install -Dm644 /dev/null AppDir/runtime/etc/subgid
 
 # 本程序专属处理：通过标准入口的 hook 启动包内用户会话，保留图形、音频和输入法连接。
 cat > AppDir/bin/90-virt-manager-runtime.hook <<'HOOK'
+# 本程序专属处理：优先按软链接名分派，直接运行 AppImage 时从首个参数识别工具。
+case "${ARG0##*/}" in
+  virsh|virt-install|virt-clone|virt-xml|qemu|qemu-*|remote-viewer)
+    set -- "${ARG0##*/}" "$@"
+    ;;
+esac
+# 本程序专属处理：保留 qemu 的默认模拟器和按首个参数选择 QEMU 工具的用法。
+if [ "${1-}" = qemu ]; then
+  shift
+  case "${1-}" in
+    qemu-*|remote-viewer) ;;
+    *) set -- qemu-system-x86_64 "$@" ;;
+  esac
+fi
+# 本程序专属处理：独立工具沿用调用者的工作目录，管理界面仍从主目录启动。
+workdir=$HOME
+case "${1-}" in
+  qemu-system-x86_64|qemu-system-i386|qemu-img|qemu-io|qemu-nbd|qemu-edid|qemu-keymap|qemu-storage-daemon|remote-viewer)
+    tool=$1
+    shift
+    exec "$APPDIR/bin/$tool" "$@"
+    ;;
+  qemu-*)
+    printf '不支持的 QEMU 命令：%s。\n' "$1" >&2
+    exit 127
+    ;;
+  virsh|virt-install|virt-clone|virt-xml)
+    # 本程序专属处理：管理命令只在已映射的目录内沿用当前路径，不额外挂载宿主目录。
+    case "$PWD" in
+      "$HOME"|"$HOME"/*|"$XDG_RUNTIME_DIR"|"$XDG_RUNTIME_DIR"/*) workdir=$PWD ;;
+      *) workdir=/ ;;
+    esac
+    ;;
+  virt-manager) ;;
+  *) set -- virt-manager "$@" ;;
+esac
 # 本程序专属处理：保留用户参数，避免宿主库路径、Python 路径和语言设置覆盖包内环境。
 set -- -- /usr/bin/virt-manager-session "$@"
 # 本程序专属处理：只向包内传递当前用户和桌面会话需要的环境变量。
@@ -124,7 +163,7 @@ exec "$APPDIR/runtime/usr/lib/ld-linux-x86-64.so.2" --inhibit-cache --library-pa
   --dev-bind-try /dev/kvm /dev/kvm --dev-bind-try /dev/dri /dev/dri \
   --ro-bind-try /run/udev /run/udev --symlink /run /var/run \
   --tmpfs /tmp --ro-bind-try /tmp/.X11-unix /tmp/.X11-unix --dir /var/tmp \
-  --bind "${HOME:?缺少用户主目录}" "$HOME" --chdir "$HOME" \
+  --bind "${HOME:?缺少用户主目录}" "$HOME" --chdir "$workdir" \
   --bind "${XDG_RUNTIME_DIR:?缺少用户运行目录}" "$XDG_RUNTIME_DIR" \
   --ro-bind "$APPDIR/lib/locale" /app-locale \
   --clearenv --setenv PATH /usr/bin --setenv PYTHONNOUSERSITE 1 \

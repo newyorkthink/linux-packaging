@@ -7,17 +7,17 @@
 
 ## Arch 原生模板
 
-以 [arch-native.sh](../../Templates/quick-sharun/arch-native.sh) 为底稿。基础工具、[应用安装](../build_virt-manager.sh#L10-L13)、构建目录、桌面资源、[版本读取与入口收集](../build_virt-manager.sh#L19-L36)、[最终封装和版本登记](../build_virt-manager.sh#L139-L143)沿用模板。工作流继续使用标准 Arch matrix。
+以 [arch-native.sh](../../Templates/quick-sharun/arch-native.sh) 为底稿。基础工具、[应用安装](../build_virt-manager.sh#L10-L13)、构建目录、桌面资源、[版本读取与入口收集](../build_virt-manager.sh#L19-L36)、[最终封装和版本登记](../build_virt-manager.sh#L178-L182)沿用模板。工作流继续使用标准 Arch matrix。
 
 ## 专属处理
 
-1. [收集入口](../build_virt-manager.sh#L29-L36)。与 [QEMU](../../qemu/build_qemu.sh) 一样设置 `STRACE_MODE=0`，避免收集阶段启动图形管理器。除真实主程序外，同时收集包内挂载工具及两种 GTK 3 输入模块。
-2. [组装运行目录](../build_virt-manager.sh#L38-L67)。Python 入口的动态依赖不包含 libvirt 按需调用的全部服务、驱动和 QEMU 固件。用 [pactree](https://man.archlinux.org/man/pactree.8) 解析已安装的依赖，再按 pacman 的文件清单保留所需路径。放入图形入口、[用户会话脚本](../virt-manager-session.sh)、简体中文翻译，生成 GSettings、输入模块和 MIME 索引。
-3. [保留组件检查](../build_virt-manager.sh#L69-L80)。检查入口、服务、后端、SPICE 客户端库和 QEMU SPICE 显示模块，路径改用本仓库组装的 `AppDir/runtime`。这些文件存在只说明已收集到相应组件。
-4. [中文环境与启动 hook](../build_virt-manager.sh#L82-L134)。按照[仓库标准](../../anylinux_projects.md)生成中文 locale。用 [Arch glibc 的加载器](https://archlinux.org/packages/core/x86_64/glibc/files/)直接执行 quick-sharun 收集到的 `shared/bin/bwrap`，避免 [sharun 的包装入口](https://github.com/pkgforge-dev/Anylinux-sharun/blob/3.12.0/src/bwrap_wrapper.rs#L63-L96) 额外挂载宿主 `/tmp` 并覆盖 `PATH`。Bubblewrap 将包内运行目录映射到 `/usr`，使程序可以使用原绝对路径。只传递用户和桌面会话需要的环境变量，重新设置包内 locale 路径，避免继承宿主库路径和语言覆盖项。保留主目录、运行目录、显示套接字以及可用的 KVM 和图形设备。
-5. [管理用户会话](../virt-manager-session.sh#L11-L104)。旧界面曾因缺少宿主系统套接字而无法连接。保留独立的 XDG 目录、服务就绪检查、`qemu:///session` 和退出逻辑。在隔离目录前保留输入法地址，启用包内 GTK 3 的 Adwaita 深色主题。
-6. [保留宿主机快捷键](../virt-manager-session.sh#L95-L99)。启动 hook 通过 `--clearenv` 清空继承的环境，传入包内的变量不含 `SPICE_NOGRAB`。因此在 libvirt 用户会话就绪后、启动管理界面前导出 `SPICE_NOGRAB=1`。[spice-gtk](https://github.com/daynix/spice-gtk/blob/master/src/spice-widget.c) 检测到该变量后，跳过键盘和鼠标的独占操作。
-7. [为 VirtioFS 生成用户映射](../build_virt-manager.sh#L92-L95)。标准模板没有配置 libvirt 用户会话所需的附属 ID 文件。构建时在包内创建两个空文件，再由[启动 hook 只读挂载](../build_virt-manager.sh#L119-L120)。这样，未指定 `<idmap>` 的共享目录默认使用当前用户和主组，无需导入宿主机的附属 ID 范围。具体限制和报错见[固定配置](./hardcoded.md#virtiofs-用户映射)。
+1. [收集入口](../build_virt-manager.sh#L29-L39)。设置 `STRACE_MODE=0`，避免收集阶段启动图形管理器。保留主程序、挂载工具和两种 GTK 3 输入模块，在同一次扫描中加入[原 QEMU 构建脚本](../../Archive/qemu/build_qemu.sh#L35-L39)的程序、模块、数据目录和 `remote-viewer`，并补回查看器的简体中文翻译。
+2. [组装运行目录](../build_virt-manager.sh#L41-L70)。Python 入口的动态依赖不包含 libvirt 按需调用的全部服务、驱动和 QEMU 固件。用 [pactree](https://man.archlinux.org/man/pactree.8) 解析已安装的依赖，再按 pacman 的文件清单保留所需路径。为 `virt-install` 的图形控制台保留 `virt-viewer`。放入图形入口、[用户会话脚本](../virt-manager-session.sh)、简体中文翻译，生成 GSettings、输入模块和 MIME 索引。
+3. [保留组件检查](../build_virt-manager.sh#L72-L83)。检查入口、服务、后端、SPICE 客户端库和 QEMU SPICE 显示模块，路径改用本仓库组装的 `AppDir/runtime`。这些文件存在只说明已收集到相应组件。
+4. [中文环境与启动 hook](../build_virt-manager.sh#L85-L173)。按照[仓库标准](../../anylinux_projects.md)生成中文 locale。标准模板没有区分独立工具和包内管理命令。[启动 hook](../build_virt-manager.sh#L102-L137) 在进入 Bubblewrap 前将 QEMU 工具和 `remote-viewer` 交给 sharun。图形界面和管理命令用 [Arch glibc 的加载器](https://archlinux.org/packages/core/x86_64/glibc/files/)直接执行 quick-sharun 收集到的 `shared/bin/bwrap`，避免 [sharun 的包装入口](https://github.com/pkgforge-dev/Anylinux-sharun/blob/3.12.0/src/bwrap_wrapper.rs#L63-L96) 额外挂载宿主 `/tmp` 并覆盖 `PATH`。Bubblewrap 将包内运行目录映射到 `/usr`，使程序可以使用原绝对路径。只传递用户和桌面会话需要的环境变量，重新设置包内 locale 路径，避免继承宿主库路径和语言覆盖项。保留主目录、运行目录、显示套接字以及可用的 KVM 和图形设备。
+5. [管理用户会话](../virt-manager-session.sh#L11-L131)。旧界面曾因缺少宿主系统套接字而无法连接。保留独立的 XDG 目录和服务就绪检查，默认连接 `qemu:///session`。在隔离目录前保留输入法地址，启用包内 GTK 3 的 Adwaita 深色主题。管理命令复用现有会话，首次连接时用 [`virtqemud --daemon --timeout 30`](https://libvirt.org/manpages/virtqemud.html) 启动服务，避免后台服务占用命令的输入输出。会话就绪后直接执行目标命令，保留其退出状态。
+6. [保留宿主机快捷键](../virt-manager-session.sh#L122-L126)。启动 hook 通过 `--clearenv` 清空继承的环境，传入包内的变量不含 `SPICE_NOGRAB`。因此在 libvirt 用户会话就绪后、启动管理界面前导出 `SPICE_NOGRAB=1`。[spice-gtk](https://github.com/daynix/spice-gtk/blob/master/src/spice-widget.c) 检测到该变量后，跳过键盘和鼠标的独占操作。
+7. [为 VirtioFS 生成用户映射](../build_virt-manager.sh#L95-L98)。标准模板没有配置 libvirt 用户会话所需的附属 ID 文件。构建时在包内创建两个空文件，再由[启动 hook 只读挂载](../build_virt-manager.sh#L158-L159)。这样，未指定 `<idmap>` 的共享目录默认使用当前用户和主组，无需导入宿主机的附属 ID 范围。具体限制和报错见[固定配置](./hardcoded.md#virtiofs-用户映射)。
 
 [pkgforge-dev 的打包实现](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh)用于核对虚拟化组件。未启用其 RunImage、外部精简、特权容器和启动优化，未复用成品或专属命令。逐项取舍见[上游差异](./pkgforge-differences.md)，当前状态见[应用说明](../README.md)。
 
@@ -27,7 +27,7 @@
 
 quick-sharun 调用的 appimagetool 0.7.1 优先从[环境变量读取版本](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/config.rs#L202-L216)，无可用版本时[使用 UNKNOWN](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/appimage.rs#L35-L37)。它会[重写桌面入口中的版本字段](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/desktop.rs#L55-L91)，提前修改桌面文件无法保留该值。
 
-在[最终封装前](../build_virt-manager.sh#L136-L143)增加 `export VERSION`。继续使用[现有公共入口](../../Common/arch/get_package_version.sh)从实际安装的 Arch 软件包读取上游版本，供封装和版本登记共用。重建后的桌面入口版本见[实机验证](../README.md#实机验证)。
+在[最终封装前](../build_virt-manager.sh#L175-L182)增加 `export VERSION`。继续使用[现有公共入口](../../Common/arch/get_package_version.sh)从实际安装的 Arch 软件包读取上游版本，供封装和版本登记共用。重建后的桌面入口版本见[实机验证](../README.md#实机验证)。
 
 ## 网桥工具下载失败
 
@@ -39,7 +39,7 @@ curl: (22) The requested URL returned error: 404
 ==> ERROR: Failure while downloading https://mirrors.edge.kernel.org/pub/linux/utils/net/bridge-utils/bridge-utils-1.7.1.tar.xz
 ```
 
-[libvirt 的用户态网络说明](https://libvirt.org/formatdomain.html#userspace-connection-using-slirp)指出，使用 `user` 类型网卡时，QEMU 默认通过 SLIRP 提供网络，无需创建宿主网桥。日志也记录了 `libslirp` 的安装。[用户会话入口](../virt-manager-session.sh)没有调用 `brctl`。因此从[安装清单](../build_virt-manager.sh#L13)和[运行依赖清单](../build_virt-manager.sh#L39)移除 `bridge-utils`，从[程序筛选条件](../build_virt-manager.sh#L49)移除 `brctl`。保留原有用户会话和 QEMU 网络依赖。
+[libvirt 的用户态网络说明](https://libvirt.org/formatdomain.html#userspace-connection-using-slirp)指出，使用 `user` 类型网卡时，QEMU 默认通过 SLIRP 提供网络，无需创建宿主网桥。日志也记录了 `libslirp` 的安装。[用户会话入口](../virt-manager-session.sh)没有调用 `brctl`。因此从[安装清单](../build_virt-manager.sh#L13)和[运行依赖清单](../build_virt-manager.sh#L42)移除 `bridge-utils`，从[程序筛选条件](../build_virt-manager.sh#L52)移除 `brctl`。保留原有用户会话和 QEMU 网络依赖。
 
 ## 构建期启动优化
 

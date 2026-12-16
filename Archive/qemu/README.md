@@ -1,5 +1,7 @@
 # QEMU AppImage
 
+**已归档（2026-12-16）**　QEMU 工具和 `remote-viewer` 改由 [virt-manager.AppImage](../../virt-manager/README.md) 提供，停止单独构建和发布 `qemu.AppImage`。以下保留原独立包的使用说明、修复记录和实测结果。如需恢复独立打包，按[重新启用步骤](../README.md#重新启用)处理。
+
 ## 用途与产物
 
 本目录构建用于 x86_64 桌面虚拟机的 QEMU AppImage，固定发布资产为 `qemu.AppImage`。程序来自 Arch Linux 官方仓库中的当前稳定版 `qemu-desktop`、`qemu-tools`、`qemu-ui-gtk` 和 `virt-viewer`，不再跟随 QEMU 上游 `master` 现场编译。
@@ -14,7 +16,7 @@
 
 ## 打包方式
 
-`build_qemu.sh` 已对齐 [arch-native 标准模板](../Templates/quick-sharun/arch-native.sh)，专属处理与上游对照见 [模板差异说明](./docs/template-deviations.md) 与 [上游差异说明](./docs/pkgforge-differences.md)：
+`build_qemu.sh` 已对齐 [arch-native 标准模板](../../Templates/quick-sharun/arch-native.sh)，专属处理与上游对照见 [模板差异说明](./docs/template-deviations.md) 与 [上游差异说明](./docs/pkgforge-differences.md)：
 
 1. 通过 `Common/arch/install_packages.sh --base` 安装统一基础工具（覆盖原脚本中的 `curl`、`jq`、`patchelf` 等 23 项工具依赖），随后安装 Arch 官方 `qemu-desktop`、`qemu-tools`、`qemu-ui-gtk` 与 `virt-viewer`。
 2. 通过 `Common/build/prepare_x86_64_workspace.sh` 清理工作区，传入仓库内 `qemu.svg` 与 `qemu.desktop`，保留 `STRACE_MODE=0`，并由 `Common/build/read_app_version.sh pacman qemu-desktop` 读取实际安装版本。
@@ -176,5 +178,5 @@ ln -sf ./qemu.AppImage remote-viewer
 ### 2026-11-28：按标准模板整理并接入公共版本入口
 
 - **核实来源**：对照 `pkgforge-dev/QEMU-AppImage`（commit `9be8c9d4817443aae3301dfb22ba8de735013e2b`）与 Arch 官方 `extra` `qemu-desktop`、`qemu-tools`、`qemu-ui-gtk`、`virt-viewer`。
-- **代码调整**：按 [arch-native.sh](../Templates/quick-sharun/arch-native.sh) 重写 `qemu/build_qemu.sh`，用公共 `--base` 覆盖原 23 项工具依赖，用 `prepare_x86_64_workspace.sh`、`read_app_version.sh` 与 `save_appimage_version.sh` 替换手工 `yay` 与版本解析；继续使用仓库 `qemu.svg` / `qemu.desktop`，保留 `STRACE_MODE=0`、原有 4 项单行收集输入、`virt-viewer.mo` 补回与 `LANGUAGE=zh_CN`。同步新增 [模板差异说明](./docs/template-deviations.md) 与 [上游差异说明](./docs/pkgforge-differences.md)。
+- **代码调整**：按 [arch-native.sh](../../Templates/quick-sharun/arch-native.sh) 重写 `qemu/build_qemu.sh`，用公共 `--base` 覆盖原 23 项工具依赖，用 `prepare_x86_64_workspace.sh`、`read_app_version.sh` 与 `save_appimage_version.sh` 替换手工 `yay` 与版本解析；继续使用仓库 `qemu.svg` / `qemu.desktop`，保留 `STRACE_MODE=0`、原有 4 项单行收集输入、`virt-viewer.mo` 补回与 `LANGUAGE=zh_CN`。同步新增 [模板差异说明](./docs/template-deviations.md) 与 [上游差异说明](./docs/pkgforge-differences.md)。
 - **检查范围**：已完成模板逐行对照、依赖覆盖、静态差异与 Git 文件模式核对；标准化后的正式构建以 GitHub Actions `Build QEMU` 运行结果为准。

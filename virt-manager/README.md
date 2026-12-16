@@ -2,7 +2,7 @@
 
 ## 用途与产物
 
-将 [Virt Manager](https://virt-manager.org/)、libvirt、QEMU 和 SPICE 封装为一个 x86_64 的 `virt-manager.AppImage`。默认用普通用户打开包内的 `qemu:///session`，通过图形界面管理本地虚拟机。设计目标是宿主无需另装这四个组件。
+将 [Virt Manager](https://virt-manager.org/)、libvirt、QEMU 和 SPICE 封装为一个 x86_64 的 `virt-manager.AppImage`。默认用普通用户打开包内的 `qemu:///session`，通过图形界面或命令行管理本地虚拟机。也可以单独启动 QEMU、处理磁盘镜像或连接远程桌面。设计目标是宿主无需另装这四个组件。
 
 **当前状态**　Virt Manager 5.1.0 已通过 [Linux 实机验证](#实机验证)。通过包内用户会话导入已有的 QCOW2 镜像后，Windows 10 正常进入桌面。
 
@@ -16,9 +16,9 @@
 
 ## 打包方式
 
-[构建脚本](./build_virt-manager.sh)采用 [quick-sharun 的 Arch 原生模板](../Templates/quick-sharun/arch-native.sh)。在 GitHub Actions 的 Arch 容器中通过公共入口安装 [virt-manager](https://archlinux.org/packages/extra/any/virt-manager/) 和配套软件包，直接收集 `/usr/bin/virt-manager`、Bubblewrap 和 GTK 3 输入模块。桌面入口、图标和版本均取自这次安装。
+[构建脚本](./build_virt-manager.sh)采用 [quick-sharun 的 Arch 原生模板](../Templates/quick-sharun/arch-native.sh)。在 GitHub Actions 的 Arch 容器中通过公共入口安装 [virt-manager](https://archlinux.org/packages/extra/any/virt-manager/) 和配套软件包，直接收集 `/usr/bin/virt-manager`、Bubblewrap、GTK 3 输入模块、`remote-viewer` 以及 QEMU 的程序、模块和数据目录。桌面入口、图标和版本均取自这次安装。
 
-Python 界面会通过 libvirt 调用独立的服务和 QEMU 后端。脚本按已安装软件包的依赖和文件清单组装运行目录，保留驱动、固件及桌面资源的安装路径。quick-sharun 生成的 AppRun 通过启动 hook 将这套目录映射到包内的 `/usr`，再运行[用户会话脚本](./virt-manager-session.sh)。
+Python 界面会通过 libvirt 调用独立的服务和 QEMU 后端。脚本按已安装软件包的依赖和文件清单组装运行目录，保留驱动、固件及桌面资源的安装路径。启动 hook 先识别命令。独立工具直接通过 sharun 运行。启动图形界面或 libvirt 管理命令时，Bubblewrap 将这套目录映射到包内的 `/usr`，再运行[用户会话脚本](./virt-manager-session.sh)。
 
 [pkgforge-dev 的打包脚本](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh)仅用于核对组件。上游希望在一个文件里提供虚拟化依赖，选择具体命令的原因官方未说明。本仓库自行组装 AppDir，不下载其应用成品，也不沿用 RunImage、特权容器或构建期启动优化。详见[上游差异](./docs/pkgforge-differences.md)、[模板差异](./docs/template-deviations.md)和[固定配置](./docs/hardcoded.md)。
 
@@ -38,15 +38,43 @@ chmod +x virt-manager.AppImage
 ./virt-manager.AppImage
 ```
 
+### 命令行入口
+
+在 Linux 终端进入 AppImage 所在目录，将命令名放在文件名后面。也可以用同名软链接直接调用各命令。
+
+```bash
+# 列出包内用户会话中的所有虚拟机。
+./virt-manager.AppImage virsh list --all
+
+# 查看磁盘镜像工具的版本。
+./virt-manager.AppImage qemu-img --version
+
+# 查看默认模拟器的版本。
+./virt-manager.AppImage qemu --version
+
+# 查看远程查看器的版本。
+./virt-manager.AppImage remote-viewer --version
+```
+
+| 入口 | 用途 |
+| --- | --- |
+| `virt-manager` | 打开图形界面。直接运行 AppImage 时默认使用这个入口。 |
+| `virsh`、`virt-install`、`virt-clone`、`virt-xml` | 管理、创建、克隆虚拟机或编辑配置。默认与图形界面共用包内的 `qemu:///session`。 |
+| `qemu`、`qemu-system-x86_64` | 直接启动 x86_64 模拟器。`qemu` 后也可以接工具名，例如 `qemu qemu-img --version`。 |
+| `qemu-img`、`qemu-io` | 处理磁盘镜像或执行磁盘 I/O 操作。 |
+| `remote-viewer` | 连接已有的 SPICE 或 VNC 桌面。 |
+
+QEMU 工具和 `remote-viewer` 保留终端的当前目录，不启动管理界面或 libvirt 服务。四个管理命令在主目录或用户运行目录下保留当前路径，从其他位置调用时以包内的 `/` 为工作目录。建议把镜像放在主目录下，并用绝对路径指定文件。
+
 ## 中文界面、输入法和主题
 
-- 包内生成 `zh_CN.UTF-8`，携带 [Virt Manager 简体中文翻译](https://github.com/virt-manager/virt-manager/blob/v5.1.0/po/zh_CN.po)、GTK 翻译和文泉驿微米黑。界面优先使用简体中文。
+- 包内生成 `zh_CN.UTF-8`，携带 [Virt Manager 简体中文翻译](https://github.com/virt-manager/virt-manager/blob/v5.1.0/po/zh_CN.po)、`remote-viewer` 使用的 `virt-viewer.mo`、GTK 翻译和文泉驿微米黑。界面优先使用简体中文。
 - GTK 3 输入框使用包内的 Fcitx5 或 IBus 模块连接桌面上已运行的输入法。保留桌面指定的 GTK 输入模块，未指定时读取 X11 输入法标识。程序不安装或启动宿主输入法服务。虚拟机内的中文输入由客户机系统配置。
 - 统一启用包内 GTK 3 自带的 `Adwaita:dark`，随包提供 Adwaita 图标。主题仅作用于管理界面，不改宿主桌面或客户机配色。
 
 ## 运行与兼容说明
 
-- 入口先检查包内用户会话。没有可用连接时启动 `virtqemud`，用包内 `virsh` 确认可以连通，再打开图形界面。无需手动启动宿主服务。关闭管理窗口后，脚本等待自己启动的服务退出，不主动关闭虚拟机。
+- 图形入口先检查包内用户会话。没有可用连接时启动 `virtqemud`，用包内 `virsh` 确认可以连通，再打开图形界面。无需手动启动宿主服务。关闭管理窗口后，脚本等待自己启动的服务退出，不主动关闭虚拟机。
 - SPICE 控制台默认不独占键盘和鼠标。在虚拟机里操作时，可以直接用宿主机的快捷键切换窗口或工作区。宿主机已占用的组合键不会传给虚拟机。
 - 会话套接字位于 `$XDG_RUNTIME_DIR/virt-manager-appimage/libvirt/`。用户配置、缓存和数据分别保存在对应 XDG 目录下的 `virt-manager-appimage/` 子目录。宿主已有的虚拟机定义不会自动出现在这个连接里。
 - 导入现有 QCOW2 前，确保原虚拟机已完全关机，核对原来的 BIOS 或 UEFI、磁盘总线和控制器。不要同时让两个实例写入同一个磁盘。打开管理器不会自动扫描、转换或压缩现有镜像。
@@ -66,10 +94,11 @@ chmod +x virt-manager.AppImage
 
 本包默认使用 `qemu:///session`。启动入口没有映射宿主的 `/run/libvirt`，不能直接用它访问宿主的 `qemu:///system`。系统连接需要宿主的 libvirt 系统服务、QEMU 驱动、后端及相应权限。两种服务模式见 [libvirt 官方文档](https://libvirt.org/daemons.html)。
 
-### 与 QEMU AppImage 的区别
+### 从独立的 QEMU AppImage 迁移
 
-- [QEMU AppImage](../qemu/README.md) 直接运行 QEMU，不依赖 libvirt 服务；适合已有 QEMU 启动命令、直接运行虚拟机的用法。KVM 加速仍依赖宿主内核和设备权限。
-- 本包使用自己的 QEMU 和 libvirt 用户会话，不需要额外下载 QEMU AppImage。
+- [原独立包](../Archive/qemu/README.md)已归档。原来通过 `./qemu.AppImage qemu-img` 调用的工具，现在用 `./virt-manager.AppImage qemu-img` 调用，后续参数保持不变。
+- 使用软链接时，将原有的 QEMU 命令和 `remote-viewer` 指向新版 `virt-manager.AppImage`。同一个命令只保留一个来源，避免旧包与新包争用 `qemu` 入口。
+- 直接启动的 QEMU 实例不会自动登记到 Virt Manager 的用户会话中。KVM 加速仍依赖宿主内核和设备权限。
 - 连接远程主机时，libvirt/QEMU 后端部署在远程虚拟化主机上，不要求本地安装同一套系统服务。
 
 ## 实机验证
@@ -93,15 +122,20 @@ chmod +x virt-manager.AppImage
 
 ## 变更记录
 
+### 2026-12-16 合并 QEMU 工具和远程查看器
+
+- 标准模板没有为同一应用区分独立工具和 libvirt 用户会话。沿用现有启动 hook，按软链接名或首个参数选择[命令行入口](#命令行入口)。管理命令直接返回执行结果，无需等待服务空闲退出。
+- 独立包的 QEMU 显示模块、数据目录和 `remote-viewer` 简体中文翻译随本包一起收集。统一发布 `virt-manager.AppImage`，版本仍取自 `virt-manager`。
+
 ### 2026-12-16 支持为 VirtioFS 共享文件夹自动生成用户映射
 
 - 添加共享文件夹后，虚拟机曾因包内缺少 `/etc/subuid` 而无法启动。启动 hook 现将两个空文件只读挂载到包内，宿主机的同名文件保持不变。详见[路径依据和原始报错](./docs/hardcoded.md#virtiofs-用户映射)。
-- 手动设置映射后，Windows 10 已能访问共享盘并写入文件。自动映射尚未用重建后的 AppImage 实机验证。
+- 手动设置映射后，Windows 10 已能访问共享盘并写入文件。删除共享设备后，通过图形界面重新添加共享目录，无需手动编辑 XML，Windows 10 即可识别 `Downloads (Z:)`。
 
 ### 2026-12-16 关闭 SPICE 控制台对键盘和鼠标的自动独占
 
 - 虚拟机窗口获得焦点后，SPICE 会捕获键盘，导致宿主机的部分快捷键失效。实机反馈显示，调整后可在虚拟机窗口内调出宿主机的窗口切换器。
-- [用户会话脚本](./virt-manager-session.sh#L95-L99)现在会在启动管理界面前设置 `SPICE_NOGRAB=1`。从终端或应用菜单启动时都无需手动添加该变量。详见[启动顺序和设置依据](./docs/template-deviations.md#专属处理)。
+- [用户会话脚本](./virt-manager-session.sh#L122-L126)现在会在启动管理界面前设置 `SPICE_NOGRAB=1`。从终端或应用菜单启动时都无需手动添加该变量。详见[启动顺序和设置依据](./docs/template-deviations.md#专属处理)。
 
 ### 2026-12-16：修复桌面入口版本显示为 UNKNOWN
 

@@ -37,6 +37,11 @@
       "release_name": "postman.AppImage"
     },
     {
+      "dir": "qemu",
+      "script": "qemu/build_qemu.sh",
+      "release_name": "qemu.AppImage"
+    },
+    {
       "dir": "remotedesktopmanager",
       "script": "remotedesktopmanager/build_remotedesktopmanager.sh",
       "release_name": "remotedesktopmanager.AppImage"

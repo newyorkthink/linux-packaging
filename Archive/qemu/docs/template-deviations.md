@@ -2,14 +2,14 @@
 
 ## 标准底稿与来源核实
 
-- **标准模板**：[arch-native.sh](../../Templates/quick-sharun/arch-native.sh)
+- **标准模板**：[arch-native.sh](../../../Templates/quick-sharun/arch-native.sh)
 - **构建脚本**：[build_qemu.sh](../build_qemu.sh)
 - **上游参考**：[pkgforge-dev/QEMU-AppImage](https://github.com/pkgforge-dev/QEMU-AppImage/tree/9be8c9d4817443aae3301dfb22ba8de735013e2b)（完整取舍见 [pkgforge-differences.md](./pkgforge-differences.md)）。
 - **程序来源**：Arch Linux 官方 `extra` 仓库提供预编译包 `qemu-desktop`、`qemu-tools`、`qemu-ui-gtk` 与 `virt-viewer`，适用 Arch 官方仓库原生程序系统入口路线。
 
 ## 依赖覆盖核对
 
-对照 [install_packages.sh](../../Common/arch/install_packages.sh#L427-L440) 的 `--base` 清单与原有构建脚本：
+对照 [install_packages.sh](../../../Common/arch/install_packages.sh#L492-L505) 的 `--base` 清单与原有构建脚本：
 
 - **`--base` 已覆盖（23 项）**：旧脚本中的 `base-devel`、`git`、`wget`、`curl`、`jq`、`binutils`、`patchelf`、`file`、`coreutils`、`findutils`、`grep`、`sed`、`gawk`、`tar`、`gzip`、`xz`、`unzip`、`rsync`、`util-linux`、`appstream-glib`、`desktop-file-utils`、`zsync`、`ca-certificates` 均已包含在 `--base` 中。
 - **在 [build_qemu.sh](../build_qemu.sh#L13) 显式保留（4 项）**：`"qemu-desktop"`、`qemu-tools`、`qemu-ui-gtk`、`virt-viewer`（完整保留原运行与显示依赖）。

@@ -67,18 +67,40 @@ export GSETTINGS_BACKEND=keyfile
 # 本程序专属处理：统一使用包内 GTK 3 自带的 Adwaita 深色主题。
 export GTK_THEME=Adwaita:dark
 
+# 本程序专属处理：管理命令和图形界面共用包内会话。只查看帮助或版本时无需启动服务。
+entry=$1
+shift
+case "$entry" in
+  virsh|virt-install|virt-clone|virt-xml)
+    export LIBVIRT_DEFAULT_URI=qemu:///session
+    case "${1-}" in
+      -h|--help|--version) exec "/usr/bin/$entry" "$@" ;;
+    esac
+    ;;
+  virt-manager) ;;
+  *)
+    echo "不支持的管理命令。" >&2
+    exit 1
+    ;;
+esac
+
 # 只核对包内已有的 QEMU 会话，禁止探测命令另行启动服务。
 session_ready() {
   [[ -S "$XDG_RUNTIME_DIR/libvirt/virtqemud-sock" ]] &&
     LIBVIRT_AUTOSTART=0 /usr/bin/virsh --connect qemu:///session uri >/dev/null 2>&1
 }
 
-# 再次打开界面时复用同一会话，首次启动时让服务保持在前台。
+# 本程序专属处理：已有会话可用时直接复用，只有图形入口需要等待自己启动的服务退出。
 daemon_pid=
 if ! session_ready; then
-  # 会话空闲且没有活动虚拟机时，由 libvirt 自行退出。
-  /usr/bin/virtqemud --timeout 30 &
-  daemon_pid=$!
+  if [[ "$entry" == virt-manager ]]; then
+    # 会话空闲且没有活动虚拟机时，由 libvirt 自行退出。
+    /usr/bin/virtqemud --timeout 30 &
+    daemon_pid=$!
+  else
+    # 本程序专属处理：让服务脱离命令行的输入输出，避免管道等待服务退出。
+    /usr/bin/virtqemud --daemon --timeout 30
+  fi
   # 等待服务接受实际连接，不能只根据套接字文件是否存在判断。
   for ((attempt = 0; attempt < 100; attempt++)); do
     if session_ready; then
@@ -90,6 +112,11 @@ if ! session_ready; then
     echo "包内 libvirt 用户会话未就绪，请查看 virtqemud 的报错。" >&2
     exit 1
   fi
+fi
+
+# 本程序专属处理：直接执行管理命令，把参数、输出和退出状态交给调用者。
+if [[ "$entry" != virt-manager ]]; then
+  exec "/usr/bin/$entry" "$@"
 fi
 
 # 本程序专属处理：关闭 SPICE 对键盘和鼠标的自动独占，保留宿主机快捷键。

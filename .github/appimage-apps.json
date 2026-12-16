@@ -937,17 +937,6 @@
       "run_from_root": "false"
     },
     {
-      "key": "qemu",
-      "kind": "standard",
-      "name": "QEMU",
-      "script": "qemu/build_qemu.sh",
-      "dir": "qemu",
-      "artifact_dir": "qemu/dist",
-      "release_name": "qemu.AppImage",
-      "software_key": "qemu",
-      "run_from_root": "false"
-    },
-    {
       "key": "qq",
       "kind": "standard",
       "name": "QQ",
