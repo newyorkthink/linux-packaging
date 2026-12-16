@@ -4,7 +4,7 @@
 
 将 [Virt Manager](https://virt-manager.org/)、libvirt、QEMU 和 SPICE 封装为一个 x86_64 的 `virt-manager.AppImage`。默认用普通用户打开包内的 `qemu:///session`，通过图形界面管理本地虚拟机。设计目标是宿主无需另装这四个组件。
 
-**当前状态**：已恢复构建入口并接入包内用户会话。新版构建、发布、无宿主 libvirt 环境下的连接、虚拟机启动和 SPICE 控制台仍待验证。
+**当前状态**：首次恢复构建时，最终封装因启动优化需要 FUSE 而失败。已移除这项可选优化，重新构建、发布及无宿主 libvirt 环境下的用户会话、虚拟机启动和 SPICE 控制台仍待验证。
 
 ## 技术栈
 
@@ -60,10 +60,15 @@ chmod +x virt-manager.AppImage
 
 ## 变更记录
 
+### 2026-12-16：移除依赖 FUSE 的构建期启动优化
+
+- [构建日志](https://github.com/newyorkthink/linux-packaging/actions/runs/49714496774/job/153142892665)显示，`bd9ee78` 已完成上游包下载、校验、解包和组件检查，在最终封装时报告 `error: FUSE is not available: /dev/fuse is missing`。
+- `build_virt-manager.sh` 沿用了上游的 `OPTIMIZE_LAUNCH=1`。已移除该设置，继续使用标准 Arch 容器，不增加容器权限。详见[封装故障记录](./docs/template-deviations.md#构建期启动优化)。
+
 ### 2026-12-16：恢复构建并改用包内 libvirt 用户会话
 
 - 归档前的版本可打开界面，但请求宿主的系统套接字时失败。原打包方案基于 [f494702](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/f494702afdac4b018374fc86331f0b38293b388b/make-appimage.sh)。上游 2026-09-01 发布的 x86_64 AppImage 约 268 MiB。
-- 以本仓库 `87f3d37` 为基线，从归档恢复目录并保留原脚本及许可证。旧脚本不参与构建。新版复用上游成品，改为在包内建立独立的用户会话，不再默认请求系统套接字。
+- 以本仓库 `87f3d37` 为基线，从归档恢复目录并保留许可证。新版复用上游成品，改为在包内建立独立的用户会话，不再默认请求系统套接字。
 - 已核对 [上游成功构建](https://github.com/pkgforge-dev/virt-manager-AppImage/actions/runs/46806511600)、[上游入口](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh#L77)和 libvirt 会话机制。旧版实机结果仅对应原入口，新版验收范围见本页顶部。
 
 ### 2026-10-29：暂停构建

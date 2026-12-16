@@ -62,10 +62,8 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | `DESKTOP` | desktop 文件路径。quick-sharun 用它做菜单入口。 | 67 个脚本，例如 keyviz、adspower-global、aionui |
 | `ICON` | 图标文件路径。quick-sharun 用它做 AppImage 图标。 | 例如 keyviz、adspower-global、aionui；gemini 使用包内官方 PNG |
 | `STARTUPWMCLASS` | desktop 里的 StartupWMClass，让窗口能对上图标。 | 例如 keyviz、adspower-global、aionui、todesk |
-| `UPINFO` | AppImage 的 zsync 更新信息，指向本仓库 latest Release。 | android-tools；virt-manager 仅旧版使用 |
-| `OPTIMIZE_LAUNCH` | quick-sharun 打开启动优化。 | virt-manager |
+| `UPINFO` | AppImage 的 zsync 更新信息，指向本仓库 latest Release。 | android-tools |
 | `URUNTIME_PRELOAD` | 使用 uruntime 的 preload。 | 2 个脚本，例如 adspower-global、chromium |
-| `RIM_ALLOW_ROOT` | 允许 RunImage 在 root 下运行。 | virt-manager 仅旧版构建时使用 |
 | `RIM_AUTORUN` | 在 RunImage 根文件系统中启动用户会话入口。 | virt-manager |
 | `RIM_SHARE_ICONS`、`RIM_SHARE_THEMES` | 禁止宿主图标和主题目录覆盖包内资源。 | virt-manager |
 | `RIM_WAIT_RPIDS_EXIT` | 等待包内进程退出后再释放运行环境。 | virt-manager |
