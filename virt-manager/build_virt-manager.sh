@@ -89,6 +89,11 @@ LC_MESSAGES=zh_CN.UTF-8
 LOCPATH=${SHARUN_DIR}/lib/locale
 EOF
 
+# 本程序专属处理：留空附属 UID 列表，让 libvirt 只映射当前用户。
+install -Dm644 /dev/null AppDir/runtime/etc/subuid
+# 本程序专属处理：留空附属 GID 列表，让 libvirt 只映射当前用户的主组。
+install -Dm644 /dev/null AppDir/runtime/etc/subgid
+
 # 本程序专属处理：通过标准入口的 hook 启动包内用户会话，保留图形、音频和输入法连接。
 cat > AppDir/bin/90-virt-manager-runtime.hook <<'HOOK'
 # 本程序专属处理：保留用户参数，避免宿主库路径、Python 路径和语言设置覆盖包内环境。
@@ -111,6 +116,8 @@ exec "$APPDIR/runtime/usr/lib/ld-linux-x86-64.so.2" --inhibit-cache --library-pa
   --ro-bind-try "$APPDIR/runtime/etc/swtpm_setup.conf" /etc/swtpm_setup.conf \
   --ro-bind-try "$APPDIR/runtime/etc/swtpm-localca.conf" /etc/swtpm-localca.conf \
   --ro-bind-try /etc/passwd /etc/passwd --ro-bind-try /etc/group /etc/group \
+  --ro-bind "$APPDIR/runtime/etc/subuid" /etc/subuid \
+  --ro-bind "$APPDIR/runtime/etc/subgid" /etc/subgid \
   --ro-bind-try /etc/machine-id /etc/machine-id --ro-bind-try /etc/localtime /etc/localtime \
   --ro-bind-try /etc/hosts /etc/hosts --ro-bind-try /etc/resolv.conf /etc/resolv.conf \
   --proc /proc --ro-bind /sys /sys --dev /dev \

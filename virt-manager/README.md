@@ -53,6 +53,15 @@ chmod +x virt-manager.AppImage
 - 宿主须允许普通用户使用 [Bubblewrap](https://man.archlinux.org/man/bwrap.1.en) 所需的用户命名空间。KVM 硬件加速还依赖内核支持和当前用户对 `/dev/kvm` 的访问权限。程序不加载内核模块、不修改用户组或宿主系统服务。
 - 管理器可以读写当前用户的主目录和运行目录。独立挂载用于保持程序路径，不提供对主目录的安全隔离。主目录以外的镜像路径没有默认映射。用户会话的网络、设备直通和系统级管理权限有限，详见 [libvirt QEMU 驱动](https://libvirt.org/drvqemu.html)。
 
+### 添加 VirtioFS 共享文件夹
+
+1. 在虚拟机关机时打开硬件详情，选择“内存”，勾选“启用共享内存”并应用。每台虚拟机只需设置一次。
+2. 选择“添加硬件 → 文件系统”，将驱动程序设为 `virtiofs`。
+3. “源路径”选择宿主机主目录下要共享的文件夹，“目标路径”填写供客户机识别的共享名称。
+4. 需要从虚拟机写回文件时，保持“以只读挂载方式导出文件系统”未勾选。只允许读取时勾选该项，然后点击“完成”。
+
+包内的 libvirt 默认按当前用户和主组生成[单用户映射](./docs/hardcoded.md#virtiofs-用户映射)，无需手动编辑 XML。已有的 `<idmap>` 继续生效。Windows 客户机仍需安装 WinFsp 和 VirtIO-FS 驱动，并启动 VirtIO-FS Service。
+
 ### 本地连接范围
 
 本包默认使用 `qemu:///session`。启动入口没有映射宿主的 `/run/libvirt`，不能直接用它访问宿主的 `qemu:///system`。系统连接需要宿主的 libvirt 系统服务、QEMU 驱动、后端及相应权限。两种服务模式见 [libvirt 官方文档](https://libvirt.org/daemons.html)。
@@ -83,6 +92,11 @@ chmod +x virt-manager.AppImage
 - 虚拟机关机时，libvirt `12.10.0` 输出 `virProcessGetStatInfo:1793 : cannot parse process status data` 警告。
 
 ## 变更记录
+
+### 2026-12-16 支持为 VirtioFS 共享文件夹自动生成用户映射
+
+- 添加共享文件夹后，虚拟机曾因包内缺少 `/etc/subuid` 而无法启动。启动 hook 现将两个空文件只读挂载到包内，宿主机的同名文件保持不变。详见[路径依据和原始报错](./docs/hardcoded.md#virtiofs-用户映射)。
+- 手动设置映射后，Windows 10 已能访问共享盘并写入文件。自动映射尚未用重建后的 AppImage 实机验证。
 
 ### 2026-12-16 关闭 SPICE 控制台对键盘和鼠标的自动独占
 
