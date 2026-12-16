@@ -4,12 +4,12 @@
 
 将 [Virt Manager](https://virt-manager.org/)、libvirt、QEMU 和 SPICE 封装为一个 x86_64 的 `virt-manager.AppImage`。默认用普通用户打开包内的 `qemu:///session`，通过图形界面管理本地虚拟机。设计目标是宿主无需另装这四个组件。
 
-**当前状态**　已按 Arch 官方包重新编写打包流程。新产物的构建、发布、图形界面、中文输入、虚拟机启动和 SPICE 控制台尚未验证。
+**当前状态**　首次按 Arch 官方包自行封装时，额外指定的 AUR 依赖下载失败。已移除该依赖，重新构建、发布及图形界面、中文输入、虚拟机启动和 SPICE 控制台仍待验证。
 
 ## 技术栈
 
 - Virt Manager 使用 Python、GTK 3 和 libvirt。
-- 虚拟化组件包括 QEMU/KVM、SPICE、UEFI 固件、virtiofsd、swtpm、dnsmasq 和 bridge-utils。Bubblewrap 为包内程序提供独立的挂载命名空间。
+- 虚拟化组件包括 QEMU/KVM、SPICE、UEFI 固件、virtiofsd、swtpm 和 dnsmasq。Bubblewrap 为包内程序提供独立的挂载命名空间。
 - 构建架构：x86_64。
 - 打包环境：统一的 Arch Linux 容器，使用现有的标准 matrix，无需为本项目增加特权容器和 FUSE 设备映射。
 - 许可证：保留原有 [LICENSE](./LICENSE)，包内组件各自适用其上游许可证。
@@ -61,6 +61,12 @@ chmod +x virt-manager.AppImage
 - 连接远程主机时，libvirt/QEMU 后端部署在远程虚拟化主机上，不要求本地安装同一套系统服务。
 
 ## 变更记录
+
+### 2026-12-16：移除导致构建失败的网桥工具依赖
+
+- 提交 `62c6148` 的[构建日志](https://github.com/newyorkthink/linux-packaging/actions/runs/49718420391/job/153155865450)显示，`bridge-utils` 来自 AUR。配方下载源码时两次收到 HTTP 404，构建在依赖安装阶段退出。
+- 当前 `qemu:///session` 使用的用户态网络无需 `brctl`。`build_virt-manager.sh` 已从安装和运行依赖清单中移除 `bridge-utils`，同时从文件筛选条件中移除 `brctl`。保留 QEMU 和 libvirt 的运行依赖。
+- 已完成静态核对，本次构建结果待验证。详见[依赖安装故障记录](./docs/template-deviations.md#网桥工具下载失败)。
 
 ### 2026-12-16：改用 Arch 官方包自行封装
 

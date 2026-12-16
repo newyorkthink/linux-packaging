@@ -19,6 +19,18 @@
 
 [pkgforge-dev 的打包实现](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh)用于核对虚拟化组件。未启用其 RunImage、外部精简、特权容器和启动优化，未复用成品或专属命令。逐项取舍见[上游差异](./pkgforge-differences.md)，当前状态见[应用说明](../README.md)。
 
+## 网桥工具下载失败
+
+2026-12-16，提交 `62c6148` 的 [Build Virt Manager](https://github.com/newyorkthink/linux-packaging/actions/runs/49718420391/job/153155865450) 将应用依赖中的 `bridge-utils` 解析为唯一的 AUR 包。配方两次请求同一份源码均返回 HTTP 404，安装失败，尚未执行 quick-sharun。
+
+```text
+AUR Explicit (1): bridge-utils-1.7.1-5
+curl: (22) The requested URL returned error: 404
+==> ERROR: Failure while downloading https://mirrors.edge.kernel.org/pub/linux/utils/net/bridge-utils/bridge-utils-1.7.1.tar.xz
+```
+
+[libvirt 的用户态网络说明](https://libvirt.org/formatdomain.html#userspace-connection-using-slirp)指出，使用 `user` 类型网卡时，QEMU 默认通过 SLIRP 提供网络，无需创建宿主网桥。日志也记录了 `libslirp` 的安装。[用户会话入口](../virt-manager-session.sh)没有调用 `brctl`。因此从[安装清单](../build_virt-manager.sh#L13)和[运行依赖清单](../build_virt-manager.sh#L39)移除 `bridge-utils`，从[程序筛选条件](../build_virt-manager.sh#L49)移除 `brctl`。保留原有用户会话和 QEMU 网络依赖，重建结果待验证。
+
 ## 构建期启动优化
 
 2026-12-16，提交 `bd9ee78` 的 [Build Virt Manager](https://github.com/newyorkthink/linux-packaging/actions/runs/49714496774/job/153142892665) 在 `quick-sharun --make-appimage` 调用 appimagetool 0.7.1 时失败，日志原文如下。

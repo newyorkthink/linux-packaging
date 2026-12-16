@@ -10,7 +10,7 @@ cd "$SCRIPT_DIR"
 # 打包工具。GTK、输入法不要塞进这一行。
 "$SCRIPT_DIR/../Common/arch/install_packages.sh" --base
 # 安装官方软件包及运行依赖。
-"$SCRIPT_DIR/../Common/arch/install_packages.sh" "virt-manager" virt-install libvirt libvirt-python qemu-desktop qemu-tools edk2-ovmf spice-gtk swtpm virtiofsd dnsmasq bridge-utils osinfo-db gtk3 ibus fcitx5-gtk adwaita-icon-theme wqy-microhei bubblewrap pacman-contrib
+"$SCRIPT_DIR/../Common/arch/install_packages.sh" "virt-manager" virt-install libvirt libvirt-python qemu-desktop qemu-tools edk2-ovmf spice-gtk swtpm virtiofsd dnsmasq osinfo-db gtk3 ibus fcitx5-gtk adwaita-icon-theme wqy-microhei bubblewrap pacman-contrib
 
 # 清掉上次的打包目录。
 "$SCRIPT_DIR/../Common/build/prepare_x86_64_workspace.sh" "$SCRIPT_DIR" --skip-create AppDir dist
@@ -36,7 +36,7 @@ VERSION="$("$SCRIPT_DIR/../Common/build/read_app_version.sh" pacman "virt-manage
 quick-sharun /usr/bin/virt-manager /usr/bin/bwrap /usr/lib/gtk-3.0/3.0.0/immodules/im-ibus.so /usr/lib/gtk-3.0/3.0.0/immodules/im-fcitx5.so
 
 # 本程序专属处理：按已安装包的依赖关系收集服务、驱动、Python 模块、固件和桌面资源。
-for package in virt-manager libvirt qemu-desktop qemu-tools edk2-ovmf swtpm virtiofsd dnsmasq bridge-utils osinfo-db ibus fcitx5-gtk adwaita-icon-theme wqy-microhei bubblewrap bash coreutils shared-mime-info; do
+for package in virt-manager libvirt qemu-desktop qemu-tools edk2-ovmf swtpm virtiofsd dnsmasq osinfo-db ibus fcitx5-gtk adwaita-icon-theme wqy-microhei bubblewrap bash coreutils shared-mime-info; do
   # 本程序专属处理：只解析本次安装的运行依赖。
   pactree -u "$package"
 done > dist/runtime-packages.txt
@@ -46,7 +46,7 @@ mapfile -t packages < <(awk '{print $1}' dist/runtime-packages.txt | sort -u)
 pacman -Qql "${packages[@]}" | awk '
   /\/$/ || /\/__pycache__\// || /\.(a|pyc)$/ { next }
   /^\/usr\/bin\/virt-manager$/ || /\/LC_MESSAGES\/virt-manager\.mo$/ { next }
-  /^\/usr\/bin\/(bash|sh|env|coreutils|mkdir|sleep|stat|python[0-9.]*|virsh|virt[^/]*|qemu[^/]*|swtpm[^/]*|dnsmasq|brctl|ibus|bwrap)$/ { print; next }
+  /^\/usr\/bin\/(bash|sh|env|coreutils|mkdir|sleep|stat|python[0-9.]*|virsh|virt[^/]*|qemu[^/]*|swtpm[^/]*|dnsmasq|ibus|bwrap)$/ { print; next }
   /^\/usr\/lib\/(debug|modules|pkgconfig)\// { next }
   /^\/usr\/lib\// || /^\/etc\/(libvirt|fonts)\// || /^\/etc\/swtpm[^/]*\.conf$/ { print; next }
   /^\/usr\/share\/(doc|man|info|gtk-doc|i18n|bash-completion|zsh|fish)\// { next }
