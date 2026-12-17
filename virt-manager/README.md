@@ -132,7 +132,7 @@ QEMU 工具和 `remote-viewer` 保留终端的当前目录，不启动管理界�
 ### 2026-12-17 补齐虚拟 TPM 初始化所需的证书工具
 
 - 使用 `virt-install` 创建带 TPM 2.0 的虚拟机时，`swtpm_localca` 找不到 `certtool`，导致虚拟机在进入系统安装界面前启动失败。详见[原始报错和路径依据](./docs/hardcoded.md#虚拟-tpm-证书)。
-- 构建脚本现将 `certtool` 收入包内的 `/usr/bin`，并在封装前检查它和虚拟 TPM 工具的执行权限。新包首次生成证书和启动安装程序的结果待实机验证。
+- 构建脚本现将 `certtool` 收入包内的 `/usr/bin`，并在封装前检查它和虚拟 TPM 工具的执行权限。在 Linux 实机上，已使用 `virt-install` 创建启用 UEFI 和 TPM 2.0 的虚拟机，并成功安装 Windows 11。
 
 ### 2026-12-17 预编译 Python 模块
 
