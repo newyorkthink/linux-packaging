@@ -135,5 +135,8 @@ export ARCH=x86_64; linuxdeploy --appdir AppDir \
 
 ############### 整理产物 ###############
 
+# 本程序专属处理：预编译 Python 标准库、GI 依赖和 Gufw 模块，供启动检查和界面进程复用。
+"$PY_BIN" -I -m compileall -q -f --invalidation-mode checked-hash -s "$APPDIR" -p / -e "$APPDIR" "$APPDIR/usr/lib/python${PY_SERIES}" "$APPDIR/usr/lib/python3/dist-packages" "$APPDIR/usr/share/gufw/gufw/gufw"
+
 # 封装最终 AppImage，成功后输出 SHA-256 校验值并保存版本号。
 "$SCRIPT_DIR/../Common/linuxdeploy/package_appimage.sh" "$APPIMAGETOOL" "$APPDIR" "$OUTFILE" "$RUNTIME_FILE" "$VERSION"

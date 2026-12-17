@@ -24,3 +24,59 @@
 用户已实测正式产物的图形授权与主窗口启动；本次中文菜单、深色主题、窗口图标及输入模块配置通过隔离 GTK 测试。用户后续实测已确认图形授权后的深色界面、中文菜单与 X11 中文输入正常。
 
 用户实机验证通过，结果见 [README 实机验证](../README.md#实机验证)。
+
+## Python 预编译
+
+### 目录和参数
+
+本次测试的 Gufw AppImage 随附 Python 3.12.3，解包后未发现 `.pyc`。[启动脚本](../AppRun)设置了 `PYTHONDONTWRITEBYTECODE=1`，普通用户每次启动都会创建新的临时副本。GTK 加载检查和界面程序各启动一次 Python，两个进程都可以读取随包提供的字节码。
+
+[构建脚本](../build_gufw.sh#L138-L139)在第二次 linuxdeploy 完成后、最终封装前执行以下命令。
+
+```bash
+# 本程序专属处理：预编译 Python 标准库、GI 依赖和 Gufw 模块，供启动检查和界面进程复用。
+"$PY_BIN" -I -m compileall -q -f --invalidation-mode checked-hash -s "$APPDIR" -p / -e "$APPDIR" "$APPDIR/usr/lib/python${PY_SERIES}" "$APPDIR/usr/lib/python3/dist-packages" "$APPDIR/usr/share/gufw/gufw/gufw"
+```
+
+- `PY_BIN` 和 `PY_SERIES` 沿用构建脚本识别的解释器和版本系列。标准库来自相应的 `pythonX.Y` 目录，PyGObject 等依赖位于 `python3/dist-packages`。
+- 入口 `usr/share/gufw/gufw/gufw.py` 直接由 Python 执行。[直接执行的脚本不会读取同名缓存](https://docs.python.org/3/tutorial/modules.html#compiled-python-files)，因此只预编译它导入的同级 `gufw/` 包。
+- [`compileall`](https://docs.python.org/3/library/compileall.html) 将缓存写入源码旁的 `__pycache__`，复制到随机目录后仍可使用。`-s` 和 `-p` 将字节码中的构建目录前缀替换为 `/`。`-e` 跳过指向 AppDir 外部的软链接，避免引入构建机的 `/etc/pythonX.Y/sitecustomize.py`。
+- [`checked-hash`](https://docs.python.org/3/library/py_compile.html#py_compile.PycInvalidationMode.CHECKED_HASH) 让解释器加载缓存时核对源码哈希。保留源码和原有的运行时禁写设置。
+
+### 隔离计时
+
+在断网的 Bubblewrap 环境中使用解包目录内的解释器和依赖，三个方案各预热一次，再按全部六种排列交替测量，每组共六次。每轮在内存文件系统内复制到新目录，执行与启动脚本相同的权限调整，分别用两个独立进程检查 GTK 和导入 Gufw 模块。计时进程跳过 `Gdk.init([])`，未创建窗口、请求授权或调用宿主防火墙。
+
+| 预编译范围 | 复制和权限设置 | GTK 检查 | Gufw 模块导入 | 三阶段合计 |
+| --- | ---: | ---: | ---: | ---: |
+| 无 | 72.75 ms | 164.31 ms | 223.90 ms | 460.11 ms |
+| 仅 Gufw | 75.00 ms | 167.00 ms | 214.50 ms | 452.44 ms |
+| 标准库、GI 依赖和 Gufw | 83.18 ms | 57.33 ms | 66.85 ms | 209.76 ms |
+
+各列均独立取中位数。合计按每轮的总耗时计算，未计入退出时的清理、AppImage 挂载和解压、用户授权或主窗口绘制。第三组新增的 610 个字节码文件合计约 10.95 MiB，实际发布包的压缩体积增量未测量。
+
+复制后，加载器实际读取了标准库、GI 依赖和 Gufw 的字节码。另对 609 个常规源码文件逐一核对了缓存头、源码哈希和记录的路径。标准库还有一个指向包内文件的源码软链接。
+
+<details>
+<summary>隔离计时与字节码检查输出</summary>
+
+```text
+Python 3.12.3 /source/usr/bin/python3 unprivileged True
+plain pyc 0 extra_bytes 0
+app pyc 14 extra_bytes 193143
+full pyc 610 extra_bytes 11477353
+observed bytecode loading after copy: stdlib 41 gi 21 app 14
+ms: copy+chmod, GTK check, Gufw imports, combined, cleanup
+plain median [72.75, 164.31, 223.9, 460.11, 17.36] combined trials [444.23, 538.91, 454.59, 476.09, 453.41, 465.62]
+app median [75.0, 167.0, 214.5, 452.44, 18.26] combined trials [445.22, 447.11, 470.84, 457.76, 489.89, 430.09]
+full median [83.18, 57.33, 66.85, 209.76, 19.74] combined trials [224.29, 199.64, 215.07, 210.69, 197.86, 208.83]
+/usr/bin/bash: warning: setlocale: LC_ALL: cannot change locale (C.UTF-8): No such file or directory
+usr/lib/python3.12 568
+usr/lib/python3/dist-packages 27
+usr/share/gufw/gufw/gufw 14
+checked source hashes and filenames 609 external sitecustomize skipped
+```
+
+最后一次路径核对时，隔离环境中的 Bash 提示缺少 `C.UTF-8`。该次核对正常结束，计时使用包内的中文 locale。
+
+</details>

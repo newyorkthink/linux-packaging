@@ -10,6 +10,8 @@ Gufw 26.04 是 GTK3、Python 3 和 PyGObject 程序，并且必须以 root 运�
 
 公共 APT 入口只安装构建环境的依赖，再按名称解包解释器、标准库、PyGObject、GI typelib 和 GTK3。Gufw 的 DEB 由公共签名 APT 下载入口取得：使用官方归档公钥验证 `InRelease`，从 `amd64` 索引精确选择包架构 `all`，核对索引和 DEB 的 SHA-256、大小及包身份，再通过公共归档入口解包。公共解包入口不会递归解依赖，缺少的包由构建脚本显式列出。解释器动态链接共享 `libpython` 时，再追加该库所属的软件包；静态链接时不追加，也不因此中止构建。linuxdeploy 使用 GTK 插件；解释器、`_gi.so` 和 `libgtk-3.so.0` 用 `--deploy-deps-only` 收集已经在 AppDir 里的文件的依赖，不使用 `--executable`。第二次部署显式指定 `usr/share/applications/gufw.desktop`，由该入口选择 Gufw 图标。
 
+在最终封装前，用与包内版本匹配的 Python 预编译标准库、GI 依赖和 Gufw 模块。普通用户启动时，源码和字节码一起复制到临时目录，GTK 加载检查和界面进程复用同一份缓存。原有的授权方式和宿主防火墙调用流程保持不变。
+
 完整启动脚本在第二次 linuxdeploy 之前写入根 `AppRun`。官方插件若实际生成 hook，由 linuxdeploy 自行保留 `AppRun` → `AppRun.wrapped`。脚本不创建、不删除、也不要求 hook 存在。
 
 直接运行 AppImage，启动脚本优先使用 pkexec 图形授权，取消认证时退出。图形授权不可用且有终端时回退 sudo。Gufw 以 root 运行。普通用户启动时，脚本先将 AppDir 复制到 `/tmp` 的普通目录，再启动副本中的 Python，程序退出后删除副本。整个 AppImage 已由 root 挂载时直接使用该挂载。
@@ -163,6 +165,10 @@ Gufw 以 root 运行，对话框通过 `PKEXEC_UID` 或 `SUDO_UID` 查询启动�
 针对本次中文 locale、主题与图标修复，已在临时副本、独立 Xvfb 和 D-Bus 中验证 GTK 界面的中文菜单、深色背景、普通文本主题前景色和三个窗口的包内图标；四种会话的授权环境传递均通过。独立 IBus 测试引擎经 XIM 提交“你好”，包内 GTK 文本框实际收到中文插入事件；这项隔离测试仅验证输入通道，后续用户已实测图形授权后的 X11 中文输入成功。资源准备脚本重复执行保持幂等。
 
 隔离测试只加载 GTK 界面和文本框，不执行真实 ufw 后端，也不改变宿主规则。用户后续实测已确认图形授权后的深色主窗口、中文菜单与 X11 中文输入正常。上游中文翻译仍有缺项，例如 `Rules`、`Report`、`Routed`，本次保留上游翻译原文。
+
+### Python 预编译与启动开销
+
+在隔离环境中，每种方案测量 6 次。复制文件、设置权限、检查 GTK 和导入 Gufw 模块的合计耗时中位数，原版为 460.11 ms，只预编译 Gufw 为 452.44 ms，同时预编译标准库、GI 依赖和 Gufw 为 209.76 ms。新增字节码压缩前约占 10.95 MiB。计时未包含实际授权和主窗口显示，详见[测试条件与原始结果](./docs/hardcoded.md#隔离计时)。
 
 ## 修复记录
 
