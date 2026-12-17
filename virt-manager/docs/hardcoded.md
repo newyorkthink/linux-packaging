@@ -20,6 +20,23 @@
 | [Python 字节码](../build_virt-manager.sh#L177-L178) | `AppDir/runtime/usr/lib/python3.*/`、`AppDir/runtime/usr/share/virt-manager` | 前者按安装版本匹配标准库和 `site-packages`，后者包含 `virtManager` 和 `virtinst`。`-s AppDir/runtime -p /` 让 [compileall](https://docs.python.org/3/library/compileall.html#cmdoption-compileall-s) 在字节码中记录[只读挂载](../build_virt-manager.sh#L152)后的 `/usr` 路径。 |
 | [最终产物](../build_virt-manager.sh#L180-L187) | `virt-manager.AppImage`、`X-AppImage-Version`、`dist/version.txt` | 附件名与[活动清单](../../.github/appimage-apps.json)保持一致。桌面入口与版本文件共用[本次读取的软件版本](../build_virt-manager.sh#L33)，不固定版本号。 |
 
+## 虚拟 TPM 证书
+
+首次创建虚拟 TPM 时，`swtpm_setup` 调用 `swtpm_localca` 生成本地证书。2026-12-17，使用 `virt-install` 创建带 TPM 2.0 的虚拟机时，初始化失败。解包核对发现运行目录中有 `libgnutls.so` 和 `swtpm_localca`，缺少后者调用的 `certtool`。日志中的报错原文如下。
+
+```text
+Creating root CA and a local CA's signing key and issuer cert.
+Could not find certtool in PATH.
+Error creating local CA's signing key and cert.
+swtpm_localca exit with status 1:
+An error occurred. Authoring the TPM state failed.
+Error getting next filename: No child processes
+```
+
+[启动入口](../build_virt-manager.sh#L151-L174)将 `AppDir/runtime/usr` 只读挂载到 `/usr`，并将 `PATH` 设为 `/usr/bin`。即使宿主机已安装 `certtool`，包内进程也无法通过这个路径调用宿主机上的程序。
+
+[swtpm 依赖 GnuTLS](https://archlinux.org/packages/extra/x86_64/swtpm/)，后者提供 [`/usr/bin/certtool`](https://archlinux.org/packages/core/x86_64/gnutls/files/)。[构建脚本](../build_virt-manager.sh#L54)将该文件保留在 `AppDir/runtime/usr/bin/certtool`。封装前[检查](../build_virt-manager.sh#L74-L80)它和 [swtpm 工具](https://archlinux.org/packages/extra/x86_64/swtpm/files/) `swtpm`、`swtpm_setup`、`swtpm_localca`、`swtpm_cert` 的执行权限。
+
 ## VirtioFS 用户映射
 
 在 `qemu:///session` 中添加 VirtioFS 共享目录后，如果没有手动配置 `<idmap>`，[libvirt 会读取两个固定路径](https://gitlab.com/libvirt/libvirt/-/blob/v12.10.0/src/qemu/qemu_virtiofs.c#L380-445)。包内缺少 `/etc/subuid` 时，虚拟机在启动阶段报错。手动指定单用户映射后，虚拟机可以启动，Windows 也能访问共享目录。

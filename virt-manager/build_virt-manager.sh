@@ -51,7 +51,7 @@ mapfile -t packages < <(awk '{print $1}' dist/runtime-packages.txt | sort -u)
 pacman -Qql "${packages[@]}" | awk '
   /\/$/ || /\/__pycache__\// || /\.(a|pyc)$/ { next }
   /^\/usr\/bin\/virt-manager$/ || /\/LC_MESSAGES\/virt-manager\.mo$/ { next }
-  /^\/usr\/bin\/(bash|sh|env|coreutils|mkdir|sleep|stat|python[0-9.]*|virsh|virt[^/]*|qemu[^/]*|swtpm[^/]*|dnsmasq|ibus|bwrap)$/ { print; next }
+  /^\/usr\/bin\/(bash|sh|env|coreutils|mkdir|sleep|stat|python[0-9.]*|virsh|virt[^/]*|qemu[^/]*|swtpm[^/]*|certtool|dnsmasq|ibus|bwrap)$/ { print; next }
   /^\/usr\/lib\/(debug|modules|pkgconfig)\// { next }
   /^\/usr\/lib\// || /^\/etc\/(libvirt|fonts)\// || /^\/etc\/swtpm[^/]*\.conf$/ { print; next }
   /^\/usr\/share\/(doc|man|info|gtk-doc|i18n|bash-completion|zsh|fish)\// { next }
@@ -72,7 +72,7 @@ gtk-query-immodules-3.0 /usr/lib/gtk-3.0/3.0.0/immodules/im-ibus.so /usr/lib/gtk
 update-mime-database AppDir/runtime/usr/share/mime
 
 # 本程序专属处理：缺少图形界面、会话服务或虚拟化后端时，不能发布残缺的包。
-for program in virt-manager virtqemud virtlogd virtstoraged virsh qemu-system-x86_64 qemu-img; do
+for program in virt-manager virtqemud virtlogd virtstoraged virsh qemu-system-x86_64 qemu-img swtpm swtpm_setup swtpm_localca swtpm_cert certtool; do
   [[ -x "AppDir/runtime/usr/bin/$program" ]] || {
     printf '错误：包内缺少 %s。\n' "$program" >&2
     exit 1
