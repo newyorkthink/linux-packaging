@@ -91,6 +91,21 @@ QEMU 工具和 `remote-viewer` 保留终端的当前目录，不启动管理界�
 
 包内的 libvirt 默认按当前用户和主组生成[单用户映射](./docs/hardcoded.md#virtiofs-用户映射)，无需手动编辑 XML。已有的 `<idmap>` 继续生效。Windows 客户机仍需安装 WinFsp 和 VirtIO-FS 驱动，并启动 VirtIO-FS Service。
 
+#### 允许 Linux 普通用户写入共享目录
+
+共享目录以 `rw` 挂载后，如果属主和属组显示为 `root:root`，权限为 `755`，普通用户仍无法在其中新建文件。若宿主用户有权写入源目录，且两端用户的 UID 相同、主组 GID 也相同，可为该共享启用[普通用户映射](./docs/hardcoded.md#linux-普通用户映射)。
+
+1. 在虚拟机关机时打开硬件详情，选中要修改的文件系统，切换到“XML”。
+2. 将 `<binary>` 的 `path` 改为 `/usr/lib/virtiofsd-user`，保留其他属性和子元素。如果没有 `<binary>`，在 `<filesystem>` 内的 `<driver>` 后添加以下一行。
+
+   ```xml
+   <binary path='/usr/lib/virtiofsd-user'/>
+   ```
+
+3. 点击“应用”。启动虚拟机后，按原方式挂载共享目录。
+
+启用后，对应的客户机用户可以按宿主用户的权限修改或删除共享目录中的文件。只读共享仍然只允许读取。Windows 共享保留默认设置。
+
 ### 本地连接范围
 
 本包默认使用 `qemu:///session`。启动入口没有映射宿主的 `/run/libvirt`，不能直接用它访问宿主的 `qemu:///system`。系统连接需要宿主的 libvirt 系统服务、QEMU 驱动、后端及相应权限。两种服务模式见 [libvirt 官方文档](https://libvirt.org/daemons.html)。
@@ -129,6 +144,11 @@ QEMU 工具和 `remote-viewer` 保留终端的当前目录，不启动管理界�
 
 ## 变更记录
 
+### 2026-12-18 为 Linux 客户机增加可选的 VirtioFS 普通用户映射
+
+- 默认情况下，只有客户机的 `0:0` 映射到宿主用户和主组。宿主用户拥有的目录在 Linux 客户机中显示为 `root` 所有，权限为 `755` 时普通用户无法写入。
+- [构建脚本](./build_virt-manager.sh#L177-L178)新增独立入口 [virtiofsd-user.sh](./virtiofsd-user.sh)，仅对选用该入口的共享转换 UID 和 GID。默认入口和挂载方式保持不变。本次仅做静态检查，未在虚拟机中测试读写。
+
 ### 2026-12-17 补齐虚拟 TPM 初始化所需的证书工具
 
 - 使用 `virt-install` 创建带 TPM 2.0 的虚拟机时，`swtpm_localca` 找不到 `certtool`，导致虚拟机在进入系统安装界面前启动失败。详见[原始报错和路径依据](./docs/hardcoded.md#虚拟-tpm-证书)。
@@ -136,7 +156,7 @@ QEMU 工具和 `remote-viewer` 保留终端的当前目录，不启动管理界�
 
 ### 2026-12-17 预编译 Python 模块
 
-- 包内的 `/usr` 以只读方式挂载，Python 无法把首次导入时生成的字节码写回模块目录。构建时[预编译标准库、第三方依赖和 Virt Manager 模块](./build_virt-manager.sh#L177-L178)，将 `.pyc` 与源码一起打包，减少启动时重复编译的开销。
+- 包内的 `/usr` 以只读方式挂载，Python 无法把首次导入时生成的字节码写回模块目录。构建时[预编译标准库、第三方依赖和 Virt Manager 模块](./build_virt-manager.sh#L180-L181)，将 `.pyc` 与源码一起打包，减少启动时重复编译的开销。
 - 在隔离环境中验证了[字节码加载和源码路径](./docs/template-deviations.md#python-字节码)。[用户实机验证](#实机验证)确认，主窗口启动速度明显改善。
 
 ### 2026-12-16 补回独立启动 QEMU 时使用的简体中文翻译

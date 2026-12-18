@@ -174,6 +174,9 @@ exec "$APPDIR/runtime/usr/lib/ld-linux-x86-64.so.2" --inhibit-cache --library-pa
   "$@"
 HOOK
 
+# 本程序专属处理：为 Linux 共享目录安装可选的普通用户映射入口，保留默认的 virtiofsd。
+install -Dm755 "$SCRIPT_DIR/virtiofsd-user.sh" AppDir/runtime/usr/lib/virtiofsd-user
+
 # 本程序专属处理：预编译只读运行目录中的 Python 模块，按包内的 /usr 路径记录源码位置。
 /usr/bin/python3 -I -m compileall -q --invalidation-mode unchecked-hash -s AppDir/runtime -p / AppDir/runtime/usr/lib/python3.*/ AppDir/runtime/usr/share/virt-manager
 
