@@ -7,7 +7,7 @@
 
 ## Arch 原生模板
 
-以 [arch-native.sh](../../Templates/quick-sharun/arch-native.sh) 为底稿。基础工具、[应用安装](../build_virt-manager.sh#L10-L13)、构建目录、桌面资源、[版本读取与入口收集](../build_virt-manager.sh#L19-L36)、[最终封装和版本登记](../build_virt-manager.sh#L186-L190)沿用模板。工作流继续使用标准 Arch matrix。
+以 [arch-native.sh](../../Templates/quick-sharun/arch-native.sh) 为底稿。基础工具、[应用安装](../build_virt-manager.sh#L10-L13)、构建目录、桌面资源、[版本读取与入口收集](../build_virt-manager.sh#L19-L36)、[最终封装和版本登记](../build_virt-manager.sh#L189-L193)沿用模板。工作流继续使用标准 Arch matrix。
 
 ## 专属处理
 
@@ -20,6 +20,7 @@
 6. [保留宿主机快捷键](../virt-manager-session.sh#L122-L126)。启动 hook 通过 `--clearenv` 清空继承的环境，传入包内的变量不含 `SPICE_NOGRAB`。因此在 libvirt 用户会话就绪后、启动管理界面前导出 `SPICE_NOGRAB=1`。[spice-gtk](https://github.com/daynix/spice-gtk/blob/master/src/spice-widget.c) 检测到该变量后，跳过键盘和鼠标的独占操作。
 7. [为 VirtioFS 生成用户映射](../build_virt-manager.sh#L97-L100)。标准模板没有配置 libvirt 用户会话所需的附属 ID 文件。构建时在包内创建两个空文件，再由[启动 hook 只读挂载](../build_virt-manager.sh#L160-L161)。这样，未指定 `<idmap>` 的共享目录默认使用当前用户和主组，无需导入宿主机的附属 ID 范围。具体限制和报错见[固定配置](./hardcoded.md#virtiofs-用户映射)。
 8. [安装可选的 Linux 普通用户映射入口](../build_virt-manager.sh#L177-L178)。标准模板不处理客户机的文件属主。为保留 Windows 共享使用的默认映射，构建时将 [virtiofsd-user.sh](../virtiofsd-user.sh) 单独安装到包内的 `/usr/lib/virtiofsd-user`，仅在指定的共享上启用[编号转换](./hardcoded.md#linux-普通用户映射)。
+9. [在预编译前应用界面补丁](../build_virt-manager.sh#L180-L181)。[原版添加硬件界面](https://github.com/virt-manager/virt-manager/blob/v5.1.0/virtManager/device/fsdetails.py#L230-L239)创建文件系统时未指定服务程序。[补丁](../patches/virtiofs-linux-user.patch)只修改包内 `vmmFSDetails.build_device()`，让符合[选择条件](./hardcoded.md#linux-普通用户映射)的新共享自动使用普通用户映射，保留编辑已有设备的逻辑。若上游改动导致补丁无法匹配，构建会在预编译前停止。
 
 [pkgforge-dev 的打包实现](https://github.com/pkgforge-dev/virt-manager-AppImage/blob/9440bc1d16a7ab35e6afce33e555e6986951e8a3/make-appimage.sh)用于核对虚拟化组件。未启用其 RunImage、外部精简、特权容器和启动优化，未复用成品或专属命令。逐项取舍见[上游差异](./pkgforge-differences.md)，当前状态见[应用说明](../README.md)。
 
@@ -27,7 +28,7 @@
 
 标准模板没有单独组装 Python 运行目录。Virt Manager 在[收集文件时](../build_virt-manager.sh#L50-L60)跳过软件包自带的 `.pyc`，启动时又将 `/usr` 只读挂载，导致每次启动都要重新编译导入的源码模块。
 
-在[封装前](../build_virt-manager.sh#L180-L181)，用构建环境中与包内同版的 Python 运行 `compileall`。`-I` 隔离用户环境，避免外部缓存路径影响输出。每次构建都从本次收集的源码生成字节码，因此采用 [`unchecked-hash`](https://docs.python.org/3/library/py_compile.html#py_compile.PycInvalidationMode.UNCHECKED_HASH)，导入时无需重新读取源码计算哈希。源码和字节码随包一起更新。
+在[封装前](../build_virt-manager.sh#L183-L184)，用构建环境中与包内同版的 Python 运行 `compileall`。`-I` 隔离用户环境，避免外部缓存路径影响输出。每次构建都从本次收集的源码生成字节码，因此采用 [`unchecked-hash`](https://docs.python.org/3/library/py_compile.html#py_compile.PycInvalidationMode.UNCHECKED_HASH)，导入时无需重新读取源码计算哈希。源码和字节码随包一起更新。
 
 在隔离的临时目录中，用解包后的 Python 预编译了 948 个源码文件。将目录设为只读并禁止加载器读取源码后，全部字节码均可加载，记录的源码路径均以 `/usr/` 开头。另行导入 `fractions`、`idna` 和 `virtManager` 时均未重新编译对应源码。此次验证未启动图形界面或连接 libvirt。
 
@@ -37,7 +38,7 @@
 
 quick-sharun 调用的 appimagetool 0.7.1 优先从[环境变量读取版本](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/config.rs#L202-L216)，无可用版本时[使用 UNKNOWN](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/appimage.rs#L35-L37)。它会[重写桌面入口中的版本字段](https://github.com/pkgforge-dev/appimagetool/blob/0.7.1/src/desktop.rs#L55-L91)，提前修改桌面文件无法保留该值。
 
-在[最终封装前](../build_virt-manager.sh#L183-L190)增加 `export VERSION`。继续使用[现有公共入口](../../Common/arch/get_package_version.sh)从实际安装的 Arch 软件包读取上游版本，供封装和版本登记共用。重建后的桌面入口版本见[实机验证](../README.md#实机验证)。
+在[最终封装前](../build_virt-manager.sh#L186-L193)增加 `export VERSION`。继续使用[现有公共入口](../../Common/arch/get_package_version.sh)从实际安装的 Arch 软件包读取上游版本，供封装和版本登记共用。重建后的桌面入口版本见[实机验证](../README.md#实机验证)。
 
 ## 网桥工具下载失败
 

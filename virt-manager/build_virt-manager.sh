@@ -177,6 +177,9 @@ HOOK
 # 本程序专属处理：为 Linux 共享目录安装可选的普通用户映射入口，保留默认的 virtiofsd。
 install -Dm755 "$SCRIPT_DIR/virtiofsd-user.sh" AppDir/runtime/usr/lib/virtiofsd-user
 
+# 本程序专属处理：让添加硬件界面为本地 Linux 虚拟机新建的可写 VirtioFS 共享自动选择普通用户映射。
+patch --batch --forward --fuzz=0 --no-backup-if-mismatch -p1 -d AppDir/runtime/usr/share/virt-manager < "$SCRIPT_DIR/patches/virtiofs-linux-user.patch"
+
 # 本程序专属处理：预编译只读运行目录中的 Python 模块，按包内的 /usr 路径记录源码位置。
 /usr/bin/python3 -I -m compileall -q --invalidation-mode unchecked-hash -s AppDir/runtime -p / AppDir/runtime/usr/lib/python3.*/ AppDir/runtime/usr/share/virt-manager
 

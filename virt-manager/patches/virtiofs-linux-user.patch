@@ -1,0 +1,21 @@
+--- a/virtManager/device/fsdetails.py
++++ b/virtManager/device/fsdetails.py
+@@ -233,7 +233,17 @@ class vmmFSDetails(vmmGObjectUI):
+         conn = self.conn.get_backend()
+         dev = DeviceFilesystem(conn)
+         self._set_values(dev)
+-
++        # 仅为本地用户会话中新建的 Linux 可写共享选择包内入口，保留已有设置。
++        if (
++            dev.driver_type == "virtiofs"
++            and not dev.readonly
++            and not dev.binary_path
++            and conn.getURI() == "qemu:///session"
++        ):
++            osinfo = self.vm.get_xmlobj().osinfo
++            if osinfo is not None and osinfo.get_handle().get_family() == "linux":
++                dev.binary_path = "/usr/lib/virtiofsd-user"
++
+         dev.validate_target(dev.target)
+         dev.validate()
+         return dev
