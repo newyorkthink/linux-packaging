@@ -32,7 +32,7 @@ export ARCH="$(uname -m)"
 # 成品里的应用名。
 export APPNAME=Antigravity
 # 包里的真实程序名。
-export MAIN_BIN=antigravity
+export MAIN_BIN=antigravity-app
 # 让窗口对上 desktop 里的 StartupWMClass。
 export STARTUPWMCLASS=Antigravity
 # 使用系统里装好的图标。

@@ -9,6 +9,7 @@
 | 安装 | 先通过公共入口安装基础包，再安装 `antigravity fcitx5-gtk libnss_nis bubblewrap gvfs librsvg libvdpau libxkbcommon-x11 gcc-libs`。系统安装用于依赖、图标和 desktop；最终程序另行下载。 |
 | 下载 | 用公共 HTML 链接下载入口从官网下载页选择唯一的 Linux x64 tar，并将同一下载 URL 中的版本保存到 `antigravity.version`。下载命令按标准模板保持三行，链接与版本匹配规则作为参数传入。 |
 | 解包和复制 | 公共解包入口后，将 `antigravity-unpacked/Antigravity-*/` 完整复制到 `AppDir/bin/`；保留程序与资源布局。 |
+| 主程序入口 | 官网 Linux x64 tar 中的程序名为 `antigravity-app`，与 AUR 桌面文件中的系统命令 `antigravity` 不同。显式设置 `MAIN_BIN=antigravity-app`，保留原桌面文件和图标，详见[主程序入口](hardcoded.md#主程序入口)。 |
 | 图形部署 | 在 `DEPLOY_GTK=1` 后原样保留 `DEPLOY_OPENGL=1`、`DEPLOY_VULKAN=1`，维持原构建的图形依赖部署范围。 |
 | 版本 | 第一次 quick-sharun 前使用 `read_app_version.sh text antigravity.version`；AppImage 成功生成后用公共保存入口写 `dist/version.txt`。 |
 | 动态依赖 | 采用下面的官方原始收集命令，保留动态 NSS 模块及 bwrap，没有改写参数或路径。 |

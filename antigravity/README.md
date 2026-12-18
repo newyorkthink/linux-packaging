@@ -10,3 +10,11 @@
 - [官方处理的采用与不采用记录](docs/pkgforge-differences.md)
 
 本次完成静态检查；没有安装软件、构建 AppImage 或进行应用实机、沙箱和协议回调测试。打包脚本供仓库现有 Arch 构建流程使用，不在 Kali 宿主机直接执行。
+
+## 修复记录
+
+### 2026-12-18 修正官网包的主程序名
+
+[构建日志](https://github.com/newyorkthink/linux-packaging/actions/runs/50216910496/job/154889216852)显示，官网 `2.42.0` 的主程序名为 `antigravity-app`，`quick-sharun` 按原配置查找 `antigravity` 时退出。[构建脚本](build_antigravity.sh) 已将 `MAIN_BIN` 改为 `antigravity-app`，输出仍为 `antigravity.AppImage`。
+
+现有 Electron 模板使用 DEB 或已安装的程序目录，无法直接覆盖官网 tar 下载和从链接提取版本的流程，因此保留原有打包方式。已静态核对入口与日志，重新构建和启动尚未验证。详见[原始报错与入口依据](docs/hardcoded.md#主程序入口)。
