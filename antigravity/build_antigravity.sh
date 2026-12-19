@@ -38,7 +38,7 @@ export STARTUPWMCLASS=Antigravity
 # 使用系统里装好的图标。
 export ICON=/usr/share/pixmaps/antigravity.png
 # 使用系统里装好的桌面入口文件。
-export DESKTOP=/usr/share/applications/antigravity.desktop
+export DESKTOP=/usr/share/applications/antigravity-app.desktop
 # 把 AppImage 写到脚本目录下的 dist。
 export OUTPATH="$SCRIPT_DIR/dist"
 # 固定最终 AppImage 的文件名。

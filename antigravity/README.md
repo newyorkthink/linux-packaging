@@ -18,3 +18,7 @@
 [构建日志](https://github.com/newyorkthink/linux-packaging/actions/runs/50216910496/job/154889216852)显示，官网 `2.42.0` 的主程序名为 `antigravity-app`，`quick-sharun` 按原配置查找 `antigravity` 时退出。[构建脚本](build_antigravity.sh) 已将 `MAIN_BIN` 改为 `antigravity-app`，输出仍为 `antigravity.AppImage`。
 
 现有 Electron 模板使用 DEB 或已安装的程序目录，无法直接覆盖官网 tar 下载和从链接提取版本的流程，因此保留原有打包方式。已静态核对入口与日志，重新构建和启动尚未验证。详见[原始报错与入口依据](docs/hardcoded.md#主程序入口)。
+
+### 2026-12-19 修正 AUR 桌面文件路径
+
+AUR `2.42.0-1` 更改了桌面文件的安装名称，导致 [quick-sharun 读取旧路径失败](https://github.com/newyorkthink/linux-packaging/actions/runs/50445616967/job/155664597782)。[构建脚本](build_antigravity.sh) 已将 `DESKTOP` 改为 `/usr/share/applications/antigravity-app.desktop`，保留 `MAIN_BIN=antigravity-app` 和原图标。已对照 AUR 安装命令静态核对路径，尚未验证重新打包和启动结果。详见[报错及安装依据](docs/hardcoded.md#桌面文件路径)。

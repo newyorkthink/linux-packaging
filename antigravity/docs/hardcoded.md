@@ -11,7 +11,7 @@
 | 归档根目录 | `Antigravity-*` | [AUR 解包与安装代码](https://github.com/archlinux/aur/blob/antigravity/PKGBUILD)；完整保留程序目录。 |
 | 应用名、程序名、窗口类 | `Antigravity`、`antigravity-app`、`Antigravity` | 应用名和窗口类沿用[系统主 desktop](https://github.com/archlinux/aur/blob/antigravity/antigravity.desktop)。`MAIN_BIN` 取自官网归档中的实际文件名，见[构建日志与入口说明](#主程序入口)。 |
 | 图标 | `/usr/share/pixmaps/antigravity.png` | AUR PKGBUILD 的图标安装路径，直接读取已安装文件。 |
-| 主 desktop | `/usr/share/applications/antigravity.desktop` | AUR PKGBUILD 的 desktop 安装路径，直接交给 quick-sharun。 |
+| 主 desktop | `/usr/share/applications/antigravity-app.desktop` | `DESKTOP` 采用 AUR 安装后的文件名，详见[桌面文件路径](#桌面文件路径)。 |
 | 输出 | `dist/antigravity.AppImage`、`dist/version.txt` | 当前应用的固定产物名；封装成功后保存本次下载版本。 |
 | 部署开关 | `DEPLOY_GTK=1`、`DEPLOY_OPENGL=1`、`DEPLOY_VULKAN=1` | GTK 使用标准模板；GL/Vulkan 原样保留官方与原构建已有的部署范围。 |
 | 动态依赖 | `libnss_nis.so*`、`libnsl.so*`、`libnss_mdns*_minimal.so*`、`/usr/bin/bwrap` | [官方收集命令](https://github.com/pkgforge-dev/Antigravity-AppImage/blob/0aebfce24807ec0b6c2388305e604da5102ea4f8/make-appimage.sh)；处理不能仅依靠静态链接关系收集的模块与沙箱辅助程序。 |
@@ -43,3 +43,20 @@ head: error reading '/__w/linux-packaging/linux-packaging/antigravity/AppDir/bin
  entry in '/__w/linux-packaging/linux-packaging/antigravity/AppDir', make sure to add the correct desktop entry
 ##[error]Process completed with exit code 1.
 ```
+
+## 桌面文件路径
+
+2026-12-19 的 [Build Antigravity 日志](https://github.com/newyorkthink/linux-packaging/actions/runs/50445616967/job/155664597782)显示，AUR `antigravity 2.42.0-1` 安装成功，官网归档也已下载完成。[quick-sharun 读取桌面文件](https://github.com/pkgforge-dev/Anylinux-AppImages/blob/e32263b9be87f3d888f7d25ebe43f0563f9f1bad/useful-tools/quick-sharun.sh#L3933-L3942)时找不到旧路径，随即退出。
+
+```text
+ /usr/share/applications/antigravity.desktop is NOT a valid path!
+##[error]Process completed with exit code 1.
+```
+
+[AUR 的安装命令](https://github.com/archlinux/aur/blob/e4a49cddea3d19a8124498acad797c285e469ba4/PKGBUILD#L48-L56)保留了源文件名 `antigravity.desktop`，将它安装为 `antigravity-app.desktop`。
+
+```bash
+install -Dm644 $pkgname.desktop "$pkgdir/usr/share/applications/antigravity-app.desktop"
+```
+
+构建脚本将 `DESKTOP` 设为 `/usr/share/applications/antigravity-app.desktop`，供 quick-sharun 复制到 AppDir。图标仍为 `/usr/share/pixmaps/antigravity.png`。
