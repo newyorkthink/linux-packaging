@@ -173,6 +173,17 @@
       "run_from_root": "false"
     },
     {
+      "key": "linux_wifi_hotspot",
+      "kind": "special",
+      "name": "Linux WiFi Hotspot",
+      "script": "linux-wifi-hotspot/build_linux-wifi-hotspot.sh",
+      "dir": "linux-wifi-hotspot",
+      "artifact_dir": "linux-wifi-hotspot/dist",
+      "release_name": "linux-wifi-hotspot.AppImage",
+      "software_key": "linux-wifi-hotspot",
+      "run_from_root": "false"
+    },
+    {
       "key": "mpv",
       "kind": "standard",
       "name": "mpv",

@@ -70,6 +70,7 @@ on:
           - keepassxc/build_keepassxc.sh
           - keyviz/build_keyviz.sh
           - kitty/build_kitty.sh
+          - linux-wifi-hotspot/build_linux-wifi-hotspot.sh
           - macchanger/build_macchanger.sh
           - mailmaster/build_mailmaster.sh
           - mediacenter/build_mediacenter.sh
@@ -1025,6 +1026,56 @@ jobs:
           version_file: 'joplin/dist/version.txt'
           asset_name: 'joplin.AppImage'
           artifact_dir: 'joplin/dist'
+          github_token: ${{ github.token }}
+
+
+  build_linux_wifi_hotspot:
+    name: Build Linux WiFi Hotspot
+    needs: plan
+    if: fromJSON(needs.plan.outputs.builds).linux_wifi_hotspot == 'true'
+    runs-on: ubuntu-26.04
+    concurrency:
+      group: build-appimage-linux-wifi-hotspot.AppImage
+      queue: max
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build Linux WiFi Hotspot AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: linux-wifi-hotspot
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./build_linux-wifi-hotspot.sh
+
+      - name: Upload software version metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: software-version-linux-wifi-hotspot
+          path: linux-wifi-hotspot/dist/version.txt
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Publish to Latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" linux-wifi-hotspot/dist/linux-wifi-hotspot.AppImage
+
+      - name: Publish software version immediately
+        uses: ./.github/actions/publish-software-versions
+        with:
+          software_key: 'linux-wifi-hotspot'
+          version_file: 'linux-wifi-hotspot/dist/version.txt'
+          asset_name: 'linux-wifi-hotspot.AppImage'
+          artifact_dir: 'linux-wifi-hotspot/dist'
           github_token: ${{ github.token }}
 
 

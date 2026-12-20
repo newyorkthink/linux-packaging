@@ -197,6 +197,7 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 | --- | --- | --- |
 | `GTK_IM_MODULE` | GTK 文本框用哪个输入法模块，常见是 ibus 或 fcitx。 | 例如 aionui、dconf-editor、dingtalk；`gufw/AppRun` 在已有 X11 Fcitx／IBus XIM 会话中为 root 界面选择 `xim`；virt-manager 沿用用户会话中的输入法，必要时按 XIM 标识选择模块 |
 | `GTK_IM_MODULE_FILE` | GTK 输入法模块缓存文件的路径。 | 例如 dconf-editor、rainlendar2、remmina、virt-manager |
+| `WIHOTSPOT_SESSION` | 指向当前窗口的私有临时目录，用于输入法缓存和热点启动参数。 | linux-wifi-hotspot 的图形入口及授权脚本 |
 | `GTK_THEME` | 强制使用的 GTK 主题名。 | joplin、rainlendar2、ripdrag、rvncconnect、gitkraken；`gufw/AppRun` 按已选择的深色界面使用 `Adwaita:dark`；virt-manager 使用包内 GTK 3 自带的 `Adwaita:dark` |
 | `GTK_PATH` | GTK 模块搜索路径。 | keepass |
 | `GTK_DIR` | GTK 模块所在的目录名，例如 gtk-4.0。 | mission-center |

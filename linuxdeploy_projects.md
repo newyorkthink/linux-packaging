@@ -222,6 +222,7 @@ hook 只能由当前官方插件实际生成。存在 hook 时由 linuxdeploy �
 | PeaZip | `peazip/build_peazip.sh` | linuxdeploy + Qt 插件 |
 | ipcheck | `ipcheck/build_ipcheck.sh` | Ubuntu 24.04 Python 3 运行时与 PyPI `ai-ipcheck` 完整打包，CLI 无框架插件。 [专属差异](./ipcheck/docs/template-deviations.md) |
 | Joplin | `joplin/build_joplin.sh` | linuxdeploy + GTK 插件 |
+| Linux WiFi Hotspot | `linux-wifi-hotspot/build_linux-wifi-hotspot.sh` | Ubuntu 26.04 原生 Runner，官方 GitHub 正式版 amd64 DEB、GTK3 插件和官方 Type 2 封装，按需授权热点后端。见[专属差异](./linux-wifi-hotspot/docs/template-deviations.md)。 |
 | Binance | `binance/build_binance.sh` | linuxdeploy + GTK 插件 |
 | XnView MP | `xnviewmp/build_xnviewmp.sh` | linuxdeploy + Qt 插件 |
 | Poppler Utils | `poppler-utils/build_poppler-utils.sh` | linuxdeploy |
