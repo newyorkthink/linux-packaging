@@ -159,7 +159,7 @@ chmod +x ./linux-wifi-hotspot.AppImage
 
 ## 打包
 
-[构建工作流](../.github/workflows/build.yml) 的 `build_linux_wifi_hotspot` 使用 Ubuntu 26.04 原生运行器。手动构建时选择 `linux-wifi-hotspot/build_linux-wifi-hotspot.sh`。
+[构建工作流](../.github/workflows/build.yml) 的 `build_linux_wifi_hotspot` 使用 Ubuntu 24.04 原生运行器。工作流先在该运行器上安装满足官方 DEB 版本要求的 [libpng 运行库和开发包](./docs/hardcoded.md)，用户无需为此升级宿主机的 glibc。手动构建时选择 `linux-wifi-hotspot/build_linux-wifi-hotspot.sh`。
 
 [构建脚本](./build_linux-wifi-hotspot.sh) 通过公共入口下载并校验 [GitHub 最新正式版](https://github.com/lakinduakash/linux-wifi-hotspot/releases/latest) 的 amd64 DEB，在构建环境安装并按原始目录解包。版本取自同一份 DEB 的 `Version`。保留原图标，修正桌面启动路径，在依赖扫描前加入发行版的 `hostapd`、`dnsmasq`、`iw` 和 GTK 3 输入模块。
 
@@ -170,6 +170,8 @@ chmod +x ./linux-wifi-hotspot.AppImage
 2026-12-20 对照上游 v5.0.0 的 DEB、界面调用方式和热点脚本核对了打包路径。未在宿主机运行程序。成品的入口包装、图形授权、中文输入及无线热点启停尚无实机结果。
 
 2026-12-20 在 `2708d61` 基础上调整运行路径。原版仅暂存窗口参数，界面仍使用固定配置和二维码路径，后端直接编辑 NetworkManager 主配置。本次通过 [窗口入口](./patches/wihotspot.sh)、[授权适配](./patches/authorize.sh)、[界面路径库](./patches/gui-paths.c)、[应用准备](./patches/prepare_appimage.sh) 和 [临时设备规则](./patches/networkmanager.sh) 分开处理个人配置和运行文件。已核对源码和脚本语法，未在宿主机启动或实测热点。
+
+2026-12-20 旧版 AppImage 实机启动时提示 ``version `GLIBC_2.43' not found``，界面未打开。Ubuntu 26.04 构建带入的 `libglib-2.0.so.0` 和 `liblcms2.so.2` 触发报错，静态检查还发现 `libgnutls.so.30` 有相同要求。官方 GUI 所需的最高 GLIBC 符号版本为 2.38。改用 Ubuntu 24.04 收集依赖，保留官方 GUI 和原有热点行为。新版启动及热点启停待实机验证。
 
 - [模板差异与后端授权](./docs/template-deviations.md)
 - [固定配置依据](./docs/hardcoded.md)

@@ -4,6 +4,7 @@
 
 | 阶段 | 处理及依据 |
 | --- | --- |
+| [工作流准备构建环境](../../.github/workflows/build.yml) | Ubuntu 26.04 的部分运行库依赖 `GLIBC_2.43`。热点任务改用 Ubuntu 24.04，在调用标准构建脚本前通过[签名仓库下载入口](../../Common/download/download_apt_repository_deb.sh)和[安装入口](../../Common/apt/install_packages.sh)一次准备同版 libpng 运行库和开发包。保留官方 DEB 的安装及原布局解包流程，详见[版本依据](./hardcoded.md)。 |
 | [应用准备](../patches/prepare_appimage.sh) | 上游桌面文件和启动脚本使用宿主绝对路径。在原位置将桌面入口调整为 `Exec=wihotspot`，由同名脚本定位同目录的 `wihotspot-gui`。保留官方 ELF、图标和原始目录。 |
 | 依赖收集 | [热点脚本](https://github.com/lakinduakash/linux-wifi-hotspot/blob/v5.0.0/src/scripts/create_ap) 通过命令名调用外部工具，ELF 扫描无法自动发现。将三个热点工具和 GTK 输入模块放入 AppDir 后再部署。用构建环境的 GTK 工具索引模块，运行时填入实际挂载路径。 |
 | [窗口入口](../patches/wihotspot.sh) | 普通用户运行 GTK 界面。上游会向标准输出打印包含口令的命令，窗口入口丢弃该输出。缺少个人配置时用随包模板初始化，白名单单独创建。每个窗口独立保存临时参数、输入法缓存和二维码，正常退出时清理。 |

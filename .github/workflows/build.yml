@@ -1033,7 +1033,7 @@ jobs:
     name: Build Linux WiFi Hotspot
     needs: plan
     if: fromJSON(needs.plan.outputs.builds).linux_wifi_hotspot == 'true'
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     concurrency:
       group: build-appimage-linux-wifi-hotspot.AppImage
       queue: max
@@ -1043,6 +1043,15 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+
+      - name: Prepare libpng for the Linux WiFi Hotspot DEB
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 本程序专属处理：从 Ubuntu 签名索引取得满足官方 DEB 要求的同版 libpng 运行库和开发包。
+          Common/download/download_apt_repository_deb.sh --batch https://archive.ubuntu.com/ubuntu resolute-updates main https://archive.ubuntu.com/ubuntu/project/ubuntu-archive-keyring.gpg "$RUNNER_TEMP/wihotspot-libpng" libpng16-16t64:amd64 libpng-dev:amd64
+          # 仅在当前运行器安装这两个包，其余依赖由 Ubuntu 24.04 提供。
+          Common/apt/install_packages.sh "$RUNNER_TEMP/wihotspot-libpng/libpng16-16t64_amd64.deb" "$RUNNER_TEMP/wihotspot-libpng/libpng-dev_amd64.deb"
 
       - name: Build Linux WiFi Hotspot AppImage
         env:
