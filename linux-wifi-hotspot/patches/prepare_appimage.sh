@@ -50,6 +50,60 @@ case "$phase" in
     install -m 0755 "$patches/backend.sh" "$runtime/backend"
     install -m 0644 "$source_dir/immodules.cache" "$runtime/immodules.cache"
 
+    # 本程序专属处理：只构建普通用户窗口的路径适配库，保留官方 DEB 的 GUI。
+    gcc -shared -fPIC -O2 -Wall -Wextra -Werror "$patches/gui-paths.c" -o "$runtime/gui-paths.so" -ldl
+    # 本程序专属处理：声明包内相对依赖，加载失败时阻止界面退回上游绝对路径。
+    patchelf --add-needed "\$ORIGIN/../lib/wihotspot/gui-paths.so" "$appdir/usr/bin/wihotspot-gui"
+    install -m 0755 "$patches/networkmanager.sh" "$runtime/networkmanager.sh"
+
+    # 本程序专属处理：替换上游直接编辑 NetworkManager 主配置的函数。
+    # 在退出清理中统一回收临时规则，避免依赖虚拟接口创建成功后才有的接口名。
+    backend="$appdir/usr/bin/create_ap"
+    awk '
+      /^NETWORKMANAGER_CONF=/ { next }
+      /^ADDED_UNMANAGED=$/ {
+        replacing = 1
+        print "source \"${BASH_SOURCE[0]%/*}/../lib/wihotspot/networkmanager.sh\" || exit 1"
+        next
+      }
+      replacing {
+        if (/^networkmanager_wait_until_unmanaged\(\) \{/) replacing = 2
+        if (replacing == 2 && /^}$/) {
+          replacing = 0
+          replaced++
+        }
+        next
+      }
+      /^[[:space:]]+networkmanager_rm_unmanaged_if_needed / { next }
+      /^[[:space:]]+networkmanager_fix_unmanaged$/ {
+        print "    die \"System configuration changes are disabled in this AppImage.\""
+        next
+      }
+      /^trap "cleanup" EXIT$/ {
+        print "trap \"cleanup; wihotspot_nm_cleanup\" EXIT"
+        print "trap \"clean_exit\" SIGTERM SIGHUP"
+        cleanup++
+        next
+      }
+      /^MAC_FILTER_ACCEPT=\/etc\/hostapd\/hostapd.accept$/ {
+        print "MAC_FILTER_ACCEPT="
+        next
+      }
+      /^write_config\(\) \{$/ || /^read_config\(\) \{$/ {
+        print
+        print "    die \"Use the AppImage window to load or save hotspot settings.\""
+        next
+      }
+      { print }
+      END {
+        if (replacing || replaced != 1 || cleanup != 1) {
+          print "无法定位上游 NetworkManager 函数或清理入口。" > "/dev/stderr"
+          exit 1
+        }
+      }
+    ' "$backend" > "$source_dir/create_ap"
+    install -m 0755 "$source_dir/create_ap" "$backend"
+
     # 本程序专属处理：不允许热点脚本将宿主 dnsmasq 的 AppArmor 策略切换为投诉模式。
     sed -i '/^[[:space:]]*if COMPLAIN_CMD=$(command -v complain || command -v aa-complain); then$/,/^[[:space:]]*fi$/d' "$appdir/usr/bin/create_ap"
     ;;

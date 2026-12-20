@@ -17,8 +17,134 @@ chmod +x ./linux-wifi-hotspot.AppImage
 - 宿主需要支持 AP 模式的无线网卡和驱动、可运行 Type 2 AppImage 的环境、Bash、`ip`、`iptables`、常用系统工具、`/usr/bin/pkexec` 和桌面会话的 Polkit 授权代理。单卡并发受驱动、信道和监管域限制。
 - 界面沿用上游语言，使用 GTK 3 官方 `Adwaita:dark`。中文输入需要宿主已运行 Fcitx5 或 IBus。包内没有应用自身的简体中文翻译。
 - 启动时查询热点状态、创建或停止热点、查看客户端都可能请求授权。授权窗口中的程序是原始 AppImage。确认来源与路径可信后再授权。授权后由独立挂载的 AppImage 进入后端，图形界面始终以普通用户运行。
-- 当前窗口的热点参数暂存在用户私有目录，正常退出时清除，不覆盖系统的 `/etc/create_ap.conf`。下次打开需要重新填写。上游界面在组装保存请求时仍会短暂通过进程参数传递口令。
+- 首次启动从包内模板初始化个人配置。点击创建热点后，界面会先保存参数，再请求系统授权。取消授权或启动失败不会撤销已保存的参数。上游界面在组装保存请求时仍会短暂通过进程参数传递口令。
 - 开启热点会影响无线接口、NetworkManager、IPv4 转发、DHCP、DNS 和防火墙。停止时请使用界面的停止按钮，等热点退出后再关闭窗口或移动文件。程序不安装系统服务或免密规则，不自动配置透明代理、IPv6 隔离或断网保护。
+
+## 运行文件和系统影响
+
+**个人配置保存在 `~/.config/linux-wifi-hotspot/`。** 移动或替换 AppImage 不影响这个目录。程序运行时不需要手动解包，也不直接向宿主机的 `/usr/`、`/etc/` 写文件。系统服务仍按宿主策略维护自己的状态。
+
+### 写入目录统计
+
+按直接存放文件或套接字的目录去重，原方案涉及 **8 类**，本次调整后涉及 **9 类**，其中只有 **1 类**用于永久保存个人配置。按接口、进程或窗口生成的随机目录分别按用途计一次。下面的编号对应后文 56 项清单。
+
+| 目录用途 | 本版完整路径 | 创建与清理 |
+| --- | --- | --- |
+| 个人配置（09） | `~/.config/linux-wifi-hotspot/` | 新增，缺少时创建，退出保留 |
+| NetworkManager（12） | `/run/NetworkManager/conf.d/` | 替代 `/etc/NetworkManager/`，缺少时创建，只清理本实例的文件 |
+| 窗口会话（15） | `/run/user/<UID>/wihotspot.XXXXXXXX/` | 每个窗口创建，正常退出清理 |
+| 临时白名单和系统锁（20、42） | `/run/` | 使用已有目录 |
+| 热点锁文件（40、41） | `/tmp/` | 使用已有目录，二维码已移到窗口会话目录 |
+| 热点实例（22） | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/` | 创建热点时生成，正常停止清理 |
+| 热点控制套接字（28） | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/hostapd_ctrl/` | hostapd 创建，随热点目录清理 |
+| 共享状态（33） | `/tmp/create_ap.common.conf/` | 按需创建，最后一个实例正常退出时清理 |
+| 接口占用记录（34） | `/tmp/create_ap.common.conf/ifaces/` | 按需创建，随共享状态目录清理 |
+
+以上 9 类中，7 类可由程序或随包工具创建，另 2 类使用已有的 `/run/` 和 `/tmp/`。按需生成的项目未必同时存在。只读挂载点、内核接口、系统服务自行维护的文件和仓库文档单独列示，不计入此数。
+
+`$APPDIR` 指本次 AppImage 的挂载根目录。`<UID>`、`<PID>`、网卡名和接口名随运行环境变化，`XXXXXXXX` 表示随机字符。下表按常见的 `XDG_RUNTIME_DIR=/run/user/<UID>` 展开，未设置时窗口会话改用 `/tmp/wihotspot.XXXXXXXX/`，其中文件一并跟随。
+
+### 01–08　程序、内置模板和宿主机配置
+
+| 文件或目录 | 原路径或程序位置 | 本版处理方式 |
+| --- | --- | --- |
+| 01　AppImage | `<存放目录>/linux-wifi-hotspot.AppImage` | 保留文件名和官方 DEB 打包方式，支持移动位置 |
+| 02　默认配置 | `$APPDIR/etc/create_ap.conf` | 保留只读模板，仅在缺少个人配置时初始化该文件，保存时从模板取默认网关 |
+| 03　宿主热点配置 | `/etc/create_ap.conf` | 仅识别上游请求中的路径标识，不读写宿主文件，改用 `~/.config/linux-wifi-hotspot/create_ap.conf` |
+| 04　宿主 hostapd 目录 | `/etc/hostapd/` | 不创建、不修改 |
+| 05　宿主 MAC 白名单 | `/etc/hostapd/hostapd.accept` | 不读写宿主文件，改用 `~/.config/linux-wifi-hotspot/hostapd.accept` |
+| 06　宿主 NetworkManager 目录 | `/etc/NetworkManager/` | 不创建、不修改，只核对是否存在同名管理员配置 |
+| 07　NetworkManager 主配置 | `/etc/NetworkManager/NetworkManager.conf` | 取消直接编辑，改用 `/run/NetworkManager/conf.d/90-wihotspot-<热点接口名>.conf` |
+| 08　系统 DNS 配置 | `/etc/resolv.conf` | 程序不直接写入，由宿主系统管理 |
+
+### 09–11　个人永久配置
+
+| 文件或目录 | 原保存位置 | 本版处理方式 |
+| --- | --- | --- |
+| 09　个人配置目录 | 原版没有应用专用永久目录 | 新增 `~/.config/linux-wifi-hotspot/`，普通用户所有，权限 `700` |
+| 10　热点配置 | `/run/user/<UID>/wihotspot.XXXXXXXX/request` 仅用于传参 | 新增 `~/.config/linux-wifi-hotspot/create_ap.conf`，权限 `600`，保存名称、口令、网卡、频段等参数，保留原传参文件 |
+| 11　MAC 白名单 | `/run/user/<UID>/wihotspot.XXXXXXXX/macs` 仅用于传参 | 新增 `~/.config/linux-wifi-hotspot/hostapd.accept`，权限 `600`，启用过滤并提交时保存名单，保留原传参文件 |
+
+启动时保留已有个人配置。保存时使用同目录下的 `.create_ap.conf.XXXXXXXX` 或 `.hostapd.accept.XXXXXXXX` 写完再替换。配置文件包含明文口令，请勿公开。首次使用请检查模板带入的热点名称、口令和网卡。
+
+### 12–13　NetworkManager 临时配置
+
+| 文件或目录 | 原写入位置 | 本版处理方式 |
+| --- | --- | --- |
+| 12　临时配置目录 | `/etc/NetworkManager/` | 改用 `/run/NetworkManager/conf.d/`，仅在需要管理热点接口时使用 |
+| 13　接口规则 | `/etc/NetworkManager/NetworkManager.conf` | 新增 `/run/NetworkManager/conf.d/90-wihotspot-<热点接口名>.conf`，由 root 以 `600` 权限创建，停止或创建失败时撤销 |
+
+接口规则从同目录的 `.wihotspot.XXXXXXXX` 发布，按实际接口名匹配。已有同名文件时停止操作，不覆盖其他配置。重载后核对接口是否处于 `unmanaged` 状态，退出时按设备号和 inode 识别本实例的规则，删除后重新加载配置。强制杀死进程或系统异常可能跳过清理。
+
+### 14–21　挂载点与窗口临时文件
+
+| 文件或目录 | 原完整路径 | 本版处理方式 |
+| --- | --- | --- |
+| 14　临时挂载点 | `/tmp/.mount_<随机名称>/` | 保留，由 AppImage 运行时挂载和卸载，实际位置随临时目录变化 |
+| 15　窗口会话目录 | `/run/user/<UID>/wihotspot.XXXXXXXX/` | 保留，每个窗口独立创建，权限 `700`，正常退出时移除 |
+| 16　输入法缓存 | `/run/user/<UID>/wihotspot.XXXXXXXX/immodules.cache` | 保留，窗口退出清理 |
+| 17　待写入参数 | `/run/user/<UID>/wihotspot.XXXXXXXX/request.new` | 保留，写完改名为 `request`，窗口退出清理残余文件 |
+| 18　热点传参文件 | `/run/user/<UID>/wihotspot.XXXXXXXX/request` | 保留，向授权后端传参，窗口退出清理 |
+| 19　白名单传参文件 | `/run/user/<UID>/wihotspot.XXXXXXXX/macs` | 保留，窗口退出清理 |
+| 20　授权后端白名单 | `/run/wihotspot.XXXXXXXX` | 保留，启用过滤时由 root 创建，权限 `600`，后端正常退出时删除 |
+| 21　Wi-Fi 二维码 | `/tmp/wihotspot_qr.png` | 改到 `/run/user/<UID>/wihotspot.XXXXXXXX/wihotspot_qr.png`，打开二维码时生成，窗口退出时删除 |
+
+窗口内的新文件按 `umask 077` 创建。二维码可能包含口令。退出时只处理本次窗口创建的文件，不主动清理旧版遗留的公共文件。
+
+### 22–32　热点运行文件
+
+| 文件或目录 | 完整路径 | 本版处理方式 |
+| --- | --- | --- |
+| 22　热点运行目录 | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/` | 保留，目录权限 `755`，正常停止时清理本实例目录 |
+| 23　主进程编号 | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/pid` | 保留，权限 `444`，供状态查询 |
+| 24　热点接口名 | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/wifi_iface` | 保留，权限 `444`，供状态查询 |
+| 25　上网接口名 | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/nat_internet_iface` | 保留，NAT 模式使用 |
+| 26　热点运行配置 | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/hostapd.conf` | 保留，可能包含口令，按 root 私有权限写入 |
+| 27　hostapd 进程编号 | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/hostapd.pid` | 保留，供停止热点时使用 |
+| 28　hostapd 控制目录 | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/hostapd_ctrl/` | 保留，随实例目录清理 |
+| 29　控制套接字 | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/hostapd_ctrl/<热点接口名>` | 保留，供热点运行时控制 |
+| 30　DHCP 和 DNS 配置 | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/dnsmasq.conf` | 保留，按需生成 |
+| 31　dnsmasq 进程编号 | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/dnsmasq.pid` | 保留，供停止热点时使用 |
+| 32　客户端 IP 租约 | `/tmp/create_ap.<网卡名>.conf.XXXXXXXX/dnsmasq.leases` | 保留，供客户端查询，随实例目录清理 |
+
+### 33–42　共享状态和锁文件
+
+| 文件或目录 | 完整路径 | 本版处理方式 |
+| --- | --- | --- |
+| 33　共享目录 | `/tmp/create_ap.common.conf/` | 保留，最后一个实例正常退出时清理 |
+| 34　接口记录目录 | `/tmp/create_ap.common.conf/ifaces/` | 保留，按需创建 |
+| 35　接口占用记录 | `/tmp/create_ap.common.conf/ifaces/<热点接口名>` | 保留，释放接口时移除 |
+| 36　全局转发原值 | `/tmp/create_ap.common.conf/ip_forward` | 保留，供退出时恢复 |
+| 37　网卡转发原值 | `/tmp/create_ap.common.conf/<上网网卡名>_forwarding` | 保留，按上网接口管理 |
+| 38　网桥参数原值 | `/tmp/create_ap.common.conf/bridge-nf-call-iptables` | 保留，内核提供对应参数时保存 |
+| 39　haveged 进程编号 | `/tmp/create_ap.common.conf/haveged.pid` | 保留，按需创建 |
+| 40　进程锁 | `/tmp/create_ap.<PID>.lock` | 保留，查询状态也可能创建，进程正常退出时删除 |
+| 41　共享锁 | `/tmp/create_ap.all.lock` | 保留，允许跨实例留存 |
+| 42　iptables 系统锁 | `/run/xtables.lock` | 保留，由宿主工具管理 |
+
+### 43–54　系统网络功能和权限
+
+| 功能 | 完整路径或机制 | 本版处理方式 |
+| --- | --- | --- |
+| 43　全局 IPv4 转发 | `/proc/sys/net/ipv4/ip_forward` | 保留，停止时按原机制恢复 |
+| 44　网卡 IPv4 转发 | `/proc/sys/net/ipv4/conf/<上网网卡名>/forwarding` | 保留，停止时按原机制恢复 |
+| 45　网桥防火墙参数 | `/proc/sys/net/bridge/bridge-nf-call-iptables` | 保留，按原机制处理 |
+| 46　防火墙规则 | `iptables` | 保留，停止时撤销本程序添加的规则 |
+| 47　虚拟无线接口 | `/sys/class/net/<热点接口名>/` | 保留，停止时移除本次创建的虚拟接口 |
+| 48　无线网卡控制 | `$APPDIR/usr/bin/iw` | 保留 |
+| 49　热点服务 | `$APPDIR/usr/bin/hostapd` | 保留 |
+| 50　DHCP 和 DNS 服务 | `$APPDIR/usr/bin/dnsmasq` | 保留 |
+| 51　系统授权 | `/usr/bin/pkexec` | 保留，授权后进入独立后端 |
+| 52　图形界面 | `$APPDIR/usr/bin/wihotspot-gui` | 保留官方 GUI，以普通用户运行 |
+| 53　中文输入 | Fcitx5、IBus | 保留会话输入法支持 |
+| 54　深色主题 | `Adwaita:dark` | 保留官方主题 |
+
+### 55–56　仓库说明文档
+
+| 文档 | 仓库相对路径 | 本版处理方式 |
+| --- | --- | --- |
+| 55　应用说明 | `linux-wifi-hotspot/README.md` | 记录 56 项路径、修改去向、目录数量、权限和清理条件 |
+| 56　[模板差异](./docs/template-deviations.md) | `linux-wifi-hotspot/docs/template-deviations.md` | 记录个人配置、路径适配、二维码和 NetworkManager 的处理依据 |
 
 ## 打包
 
@@ -31,6 +157,8 @@ chmod +x ./linux-wifi-hotspot.AppImage
 ## 核对记录
 
 2026-12-20 对照上游 v5.0.0 的 DEB、界面调用方式和热点脚本核对了打包路径。未在宿主机运行程序。成品的入口包装、图形授权、中文输入及无线热点启停尚无实机结果。
+
+2026-12-20 在 `2708d61` 基础上调整运行路径。原版仅暂存窗口参数，界面仍使用固定配置和二维码路径，后端直接编辑 NetworkManager 主配置。本次通过 [窗口入口](./patches/wihotspot.sh)、[授权适配](./patches/authorize.sh)、[界面路径库](./patches/gui-paths.c)、[应用准备](./patches/prepare_appimage.sh) 和 [临时设备规则](./patches/networkmanager.sh) 分开处理个人配置和运行文件。已核对源码和脚本语法，未在宿主机启动或实测热点。
 
 - [模板差异与后端授权](./docs/template-deviations.md)
 - [固定配置依据](./docs/hardcoded.md)

@@ -14,14 +14,57 @@ if (( EUID == 0 )); then
   exit 1
 fi
 
-# 仅为这次窗口会话保留输入法缓存和待启动的热点参数。
+# 本程序专属处理：只有普通用户可以初始化个人配置，已有文件不覆盖。
 umask 077
+[[ ${HOME:-} == /* && -r "$runtime/gui-paths.so" ]] || exit 1
+config_dir="$HOME/.config/linux-wifi-hotspot"
+[[ ! -L "$config_dir" ]] || exit 1
+mkdir -p -- "$config_dir"
+[[ -O "$config_dir" ]] || exit 1
+chmod 700 -- "$config_dir"
+
+init_file() (
+  local target="$config_dir/$1" tmp
+  if [[ ! -e "$target" && ! -L "$target" ]]; then
+    tmp="$(mktemp "$config_dir/.${1}.XXXXXXXX")"
+    trap 'rm -f -- "$tmp"' EXIT
+    if [[ $1 == create_ap.conf ]]; then
+      # 白名单使用固定的文件名作为 GUI 请求标识，用户路径由普通用户入口解析。
+      sed 's|^MAC_FILTER_ACCEPT=.*|MAC_FILTER_ACCEPT=hostapd.accept|' "$root/etc/create_ap.conf" > "$tmp"
+    fi
+    # 多个窗口同时首次启动时，只保留最先发布的完整文件。
+    ln -T -- "$tmp" "$target" || [[ -f "$target" ]]
+    rm -f -- "$tmp"
+    trap - EXIT
+  fi
+  [[ -f "$target" && ! -L "$target" && -O "$target" ]] || exit 1
+  chmod 600 -- "$target"
+)
+init_file create_ap.conf
+init_file hostapd.accept
+
+# 上游配置读取器最多接收 64 个值，每个值占用 100 字节（含终止符）。
+# 拒绝把外部文件路径交给 GUI 的白名单读写入口。
+if ! LC_ALL=C awk '
+  /^#/ || /^$/ { next }
+  !/^[A-Z0-9_]+=/ || ++count > 64 || length($0) - index($0, "=") >= 100 { exit 1 }
+  /^MAC_FILTER_ACCEPT=/ {
+    if ($0 != "MAC_FILTER_ACCEPT=hostapd.accept") exit 1
+    found++
+  }
+  END { if (found != 1) exit 1 }
+' "$config_dir/create_ap.conf"; then
+  echo '热点配置格式无效，请检查个人配置文件。' >&2
+  exit 1
+fi
+
+# 仅为这次窗口会话保留输入法缓存、二维码和待启动的热点参数。
 WIHOTSPOT_SESSION="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/wihotspot.XXXXXXXX")"
 export WIHOTSPOT_SESSION
 
 # 退出时只移除本次会话生成的文件。
 cleanup() {
-  rm -f -- "$WIHOTSPOT_SESSION"/{immodules.cache,request,request.new,macs}
+  rm -f -- "$WIHOTSPOT_SESSION"/{immodules.cache,request,request.new,macs,wihotspot_qr.png}
   rmdir -- "$WIHOTSPOT_SESSION"
 }
 trap cleanup EXIT
