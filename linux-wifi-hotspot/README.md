@@ -24,6 +24,17 @@ chmod +x ./linux-wifi-hotspot.AppImage
 
 **个人配置保存在 `~/.config/linux-wifi-hotspot/`。** 移动或替换 AppImage 不影响这个目录。程序运行时不需要手动解包，也不直接向宿主机的 `/usr/`、`/etc/` 写文件。系统服务仍按宿主策略维护自己的状态。
 
+### 四项上游行为与重启后的状态
+
+本版保留上游 v5.0.0 的操作流程。下表以默认的 NAT 共享模式为例，说明[图形界面](https://github.com/lakinduakash/linux-wifi-hotspot/blob/v5.0.0/src/ui/h_prop.c)、[热点脚本](https://github.com/lakinduakash/linux-wifi-hotspot/blob/v5.0.0/src/scripts/create_ap)和本版[授权适配](./patches/authorize.sh)的处理方式。
+
+| 项目 | 创建和运行热点时 | 正常停止热点后 | 重启电脑后 |
+| --- | --- | --- | --- |
+| Wi-Fi 密码传递 | 在界面输入热点密码。保存时，有权查看子进程参数的用户可短暂看到明文密码。系统 `/usr/bin/pkexec` 的命令行不含该密码 | 已保存的密码留在 `~/.config/linux-wifi-hotspot/create_ap.conf`，文件权限为 `600` | 个人配置和密码仍保留 |
+| 无线网卡节能 | 脚本使用 `iw` 时会尝试关闭物理无线网卡的节能模式 | 脚本不主动恢复原来的节能状态 | 网卡驱动和 NetworkManager 按启动配置设置节能状态 |
+| 防火墙放行范围 | 脚本添加临时 `iptables` 规则。放行 DNS（TCP/UDP 5353）和 DHCP（UDP 67）的入站规则也可匹配其他网卡的流量 | 脚本撤销本次添加的规则，不将规则写入持久配置 | 系统按开机配置加载防火墙规则 |
+| IPv4 转发 | 脚本记录全局和上网网卡的转发原值，再开启转发，不修改 `/etc/sysctl.conf` | 共用同一上网网卡的最后一个热点停止时恢复该网卡的原值，最后一个 `create_ap` 实例退出时恢复全局原值 | 系统按 `sysctl` 配置和网络服务的设置重新应用转发参数 |
+
 ### 写入目录统计
 
 按直接存放文件或套接字的目录去重，原方案涉及 **8 类**，本次调整后涉及 **9 类**，其中只有 **1 类**用于永久保存个人配置。按接口、进程或窗口生成的随机目录分别按用途计一次。下面的编号对应后文 56 项清单。
