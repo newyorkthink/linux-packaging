@@ -404,17 +404,6 @@
       "run_from_root": "false"
     },
     {
-      "key": "cursor",
-      "kind": "standard",
-      "name": "Cursor",
-      "script": "cursor/build_cursor.sh",
-      "dir": "cursor",
-      "artifact_dir": "cursor/dist",
-      "release_name": "cursor.AppImage",
-      "software_key": "cursor",
-      "run_from_root": "false"
-    },
-    {
       "key": "trae",
       "kind": "standard",
       "name": "Trae",

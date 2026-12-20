@@ -443,7 +443,7 @@ Electron 的程序和旁边的资源在同一个目录里。当前新建或修�
 
 ### 直接下载安装包的标准模板
 
-**直接下载官方 DEB、从包内 `package.json` 读取版本的 Electron 应用，按标准重写时采用 [electron-deb.sh](./Templates/quick-sharun/electron-deb.sh)。** [Cursor](./cursor/build_cursor.sh) 和 [WorkBuddy](./workbuddy/build_workbuddy.sh) 用于查阅既有实现。其他归档格式或版本来源按固定模板清单核对，现有模板不适用时说明具体冲突。分类入口见 [打包分类](./Docs/packaging-classification.md)。
+**直接下载官方 DEB、从包内 `package.json` 读取版本的 Electron 应用，按标准重写时采用 [electron-deb.sh](./Templates/quick-sharun/electron-deb.sh)。** [Cursor](./Archive/cursor/build_cursor.sh) 和 [WorkBuddy](./workbuddy/build_workbuddy.sh) 用于查阅既有实现。其他归档格式或版本来源按固定模板清单核对，现有模板不适用时说明具体冲突。分类入口见 [打包分类](./Docs/packaging-classification.md)。
 
 带标签前缀的 GitHub 正式 Release DEB 使用 [electron-github-deb.sh](./Templates/quick-sharun/electron-github-deb.sh)。公共入口按调用方指定的前缀筛选正式版本、校验 GitHub SHA-256 及 DEB 包名和架构，版本读取同次下载保存的文本；完整程序目录仍原样复制，不为读取版本解开或修改 ASAR。该模板用 `__SCAN_ARGS__` 接收完整扫描列表，由应用按实际程序目录、辅助命令及所需资源填写，不固定 `AppDir/bin/*` 再拼接额外扫描参数。
 

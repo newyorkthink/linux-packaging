@@ -7,6 +7,11 @@
       "release_name": "baidunetdisk.AppImage"
     },
     {
+      "dir": "cursor",
+      "script": "cursor/build_cursor.sh",
+      "release_name": "cursor.AppImage"
+    },
+    {
       "dir": "deepseek-harness",
       "script": "deepseek-harness/build_deepseek-harness.sh",
       "release_name": "deepseek-harness.AppImage"

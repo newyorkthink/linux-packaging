@@ -1,12 +1,14 @@
 # Cursor AppImage
 
+**已归档（2026-12-20）**　官方已于 2026-11-30 将 Cursor 更名为 Grok Build，停止以 `cursor` 单独构建和发布 `cursor.AppImage`。以下保留原构建说明和配置依据；如需恢复或改为按 Grok Build 重新核对来源与打包，按[重新启用步骤](../README.md#重新启用)处理。
+
 ## 用途与产物
 
 本目录动态下载 Cursor 官方 Linux x64 DEB，保留官方 Electron 程序和资源，通过 quick-sharun 生成 `dist/cursor.AppImage`。目标架构为 Linux x86_64。
 
 ## 技术栈与打包方式
 
-本项目采用 [Electron 直接下载安装包标准模板](../anylinux_projects.md#直接下载安装包的标准模板)，打包分类见 [打包分类](../Docs/packaging-classification.md)。模板允许软件名称、路径、依赖、下载接口和版本来源参数不同；通用代码、注释、执行阶段及空行逐行对齐。
+本项目采用 [Electron 直接下载安装包标准模板](../../anylinux_projects.md#直接下载安装包的标准模板)，打包分类见 [打包分类](../../Docs/packaging-classification.md)。模板允许软件名称、路径、依赖、下载接口和版本来源参数不同；通用代码、注释、执行阶段及空行逐行对齐。
 
 | 配置 | 当前值 |
 | --- | --- |
@@ -57,7 +59,7 @@ VERSION="$("$SCRIPT_DIR/../Common/build/read_app_version.sh" package-json AppDir
 
 ## 配置说明文档
 
-以下文件只记录本应用的实际配置，通用用途和维护方法见 [应用配置说明文件](../Docs/README.md#应用配置说明文件)。
+以下文件只记录本应用的实际配置，通用用途和维护方法见 [应用配置说明文件](../../Docs/README.md#应用配置说明文件)。
 
 - [固定配置依据：docs/hardcoded.md](docs/hardcoded.md)：说明固定路径、文件名和参数为什么这样取值、有什么作用，以及相关的原始报错。
 - [模板差异说明：docs/template-deviations.md](docs/template-deviations.md)：说明本应用与标准模板不同的地方、原因和影响，避免套用模板时误删必需的专属处理。

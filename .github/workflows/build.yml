@@ -41,7 +41,6 @@ on:
           - chromium/build_chromium.sh
           - claude-desktop/build_claude-desktop.sh
           - copyq/build_copyq.sh
-          - cursor/build_cursor.sh
           - dconf-editor/build_dconf-editor.sh
           - deepseek-harness-desktop/build_deepseek-harness-desktop.sh
           - deskflow/build_deskflow.sh
