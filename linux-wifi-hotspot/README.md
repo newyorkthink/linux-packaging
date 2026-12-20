@@ -167,11 +167,32 @@ chmod +x ./linux-wifi-hotspot.AppImage
 
 ## 核对记录
 
-2026-12-20 对照上游 v5.0.0 的 DEB、界面调用方式和热点脚本核对了打包路径。未在宿主机运行程序。成品的入口包装、图形授权、中文输入及无线热点启停尚无实机结果。
+2026-12-20 对照上游 v5.0.0 的 DEB、界面调用方式和热点脚本核对了打包路径。
 
-2026-12-20 在 `2708d61` 基础上调整运行路径。原版仅暂存窗口参数，界面仍使用固定配置和二维码路径，后端直接编辑 NetworkManager 主配置。本次通过 [窗口入口](./patches/wihotspot.sh)、[授权适配](./patches/authorize.sh)、[界面路径库](./patches/gui-paths.c)、[应用准备](./patches/prepare_appimage.sh) 和 [临时设备规则](./patches/networkmanager.sh) 分开处理个人配置和运行文件。已核对源码和脚本语法，未在宿主机启动或实测热点。
+2026-12-20 在 `2708d61` 基础上调整运行路径。原版仅暂存窗口参数，界面仍使用固定配置和二维码路径，后端直接编辑 NetworkManager 主配置。本次通过 [窗口入口](./patches/wihotspot.sh)、[授权适配](./patches/authorize.sh)、[界面路径库](./patches/gui-paths.c)、[应用准备](./patches/prepare_appimage.sh) 和 [临时设备规则](./patches/networkmanager.sh) 分开处理个人配置和运行文件。已核对源码和脚本语法。
 
-2026-12-20 旧版 AppImage 实机启动时提示 ``version `GLIBC_2.43' not found``，界面未打开。Ubuntu 26.04 构建带入的 `libglib-2.0.so.0` 和 `liblcms2.so.2` 触发报错，静态检查还发现 `libgnutls.so.30` 有相同要求。官方 GUI 所需的最高 GLIBC 符号版本为 2.38。改用 Ubuntu 24.04 收集依赖，保留官方 GUI 和原有热点行为。新版启动及热点启停待实机验证。
+2026-12-20 旧版 AppImage 实机启动时提示 ``version `GLIBC_2.43' not found``，界面未打开。Ubuntu 26.04 构建带入的 `libglib-2.0.so.0` 和 `liblcms2.so.2` 触发报错，静态检查还发现 `libgnutls.so.30` 有相同要求。官方 GUI 所需的最高 GLIBC 符号版本为 2.38。改用 Ubuntu 24.04 收集依赖，保留官方 GUI 和原有热点行为。
 
 - [模板差异与后端授权](./docs/template-deviations.md)
 - [固定配置依据](./docs/hardcoded.md)
+
+## 实机验证
+
+### 2026-12-20：用户实机验证通过
+
+用户已确认 Linux WiFi Hotspot `v5.0.0` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| AppImage 启动 | 调整构建环境后，图形界面正常打开，旧包的 `GLIBC_2.43` 报错已消失。 |
+| 界面和中文输入 | 深色主题显示正常，SSID 输入框可以输入中文。 |
+| 图形授权 | 通过系统 `pkexec` 授权完成热点状态查询、创建和停止。 |
+| 单网卡共享 | 两个接口均选择同一无线网卡，频段保持 `Auto`。热点与上网连接共用 2.4 GHz 信道，通过 NAT 共享网络。 |
+| 二维码和手机连接 | `Open QR` 正常显示二维码。手机连接热点并完成 WPA 握手后，可以访问视频网站。 |
+| 停止热点 | 点击 `Stop` 后热点停止，日志显示 `Doing cleanup.. done`。 |
+
+#### 运行观察
+
+- 本次在 5 GHz 信道 36 上创建热点时提示 `Your adapter can not transmit to channel 36, frequency band 5GHz.`。将电脑的上网连接切换到 2.4 GHz 后，保留 `Auto` 设置即可启动热点。
+- 启动时出现 `WARN: Low entropy detected`，随后日志显示 `AP-ENABLED`，手机成功连接。
+- 本次点击 `Stop` 后共出现三次授权请求。停止命令完成和热点进程退出各触发一次状态查询，连同停止操作共调用三次 `pkexec`。

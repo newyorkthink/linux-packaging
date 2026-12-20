@@ -11,4 +11,4 @@
 | [界面路径](../patches/gui-paths.c) | `/etc/create_ap.conf`、`/etc/hostapd/hostapd.accept`、`/tmp/wihotspot_qr.png` | 对照[配置读取](https://github.com/lakinduakash/linux-wifi-hotspot/blob/v5.0.0/src/ui/read_config.cpp)、[白名单和二维码](https://github.com/lakinduakash/linux-wifi-hotspot/blob/v5.0.0/src/ui/h_prop.c)及[图片显示](https://github.com/lakinduakash/linux-wifi-hotspot/blob/v5.0.0/src/ui/qr_ui.c)中的文件访问，只在普通用户界面中转换路径。 |
 | [接口临时配置](../patches/networkmanager.sh) | `/run/NetworkManager/conf.d/90-wihotspot-<热点接口名>.conf` | 使用 [NetworkManager 运行时配置目录和设备匹配规则](https://networkmanager.dev/docs/api/latest/NetworkManager.conf.html)，用实际接口名区分实例，通过 [nmcli 的 conf 重载](https://networkmanager.dev/docs/api/latest/nmcli.html)应用和撤销配置。 |
 
-以上路径来自上游文件接口、系统规范和应用的存储约定。初次记录时仅做了静态核对。后续实机启动报错和构建环境调整见 [README 核对记录](../README.md#核对记录)。
+以上路径来自上游文件接口、系统规范和应用的存储约定。旧包的启动报错和构建环境调整见 [README 核对记录](../README.md#核对记录)，修复后的运行结果见[实机验证](../README.md#实机验证)。
