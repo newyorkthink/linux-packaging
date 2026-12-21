@@ -150,9 +150,11 @@ QEMU 工具和 `remote-viewer` 保留终端的当前目录，不启动管理界�
 
 ### 2026-12-21 排查托盘电池图标偶尔消失
 
-- 虚拟机关机后，点击 Virt Manager 的托盘图标时，旁边的电池图标曾突然消失。系统日志和崩溃记录显示，宿主机的电源管理器 `xfce4-power-manager` 在 `libgdk-3.so` 中发生段错误（`SIGSEGV`）并退出。
-- 手动重启电源管理器后，再次退出 Virt Manager 时，电池图标仍在。电源管理器的进程号没有变化，系统日志中也没有新的崩溃记录。
-- 检查了提交 `db9eda2` 中的[用户会话脚本](./virt-manager-session.sh)和包内 Virt Manager 的托盘及退出逻辑，未发现主动关闭宿主机电源管理器的操作。现有证据不足以判断点击托盘图标是否触发了这次崩溃，暂不修改打包脚本。
+- 虚拟机关机后，点击 Virt Manager 的托盘图标时，旁边的电池图标曾突然消失。系统日志和崩溃记录显示，宿主机的电源管理器 `xfce4-power-manager` 在 12 月 16 日和 21 日各因段错误（`SIGSEGV`）退出一次。两次调用栈的前 10 帧一致，崩溃位置均为 `libgdk-3.so.0 + 0x8f47e`。
+- 从宿主机的 GDK 库和 [GTK 3.24.52 源码](https://github.com/GNOME/gtk/blob/3.24.52/gdk/x11/gdkdevicemanager-xi2.c#L1620-L1689)看，崩溃发生在处理 X11 指针移动事件（`XI_Motion`）时。推测 GDK 没有找到发出事件的输入设备，随后在读取 `source_device->last_tool` 时解引用了空指针。
+- 12 月 21 日手动重启电源管理器后，再次退出 Virt Manager 时，电池图标仍在。电源管理器的进程号没有变化，系统日志中也没有新的崩溃记录。
+- 检查了提交 `db9eda2` 中的[用户会话脚本](./virt-manager-session.sh)和包内 Virt Manager 的托盘及退出逻辑，未发现主动关闭宿主机电源管理器的操作。现有证据不足以判断点击托盘图标是否触发了崩溃，暂不修改打包脚本。
+- 排查时使用的 `xfce4-power-manager` 版本为 4.20.0。[4.20.1 发布说明](https://mail.xfce.org/pipermail/xfce-announce/2026-July/001681.html)未列出与这两次崩溃相符的修复。
 
 ### 2026-12-18 新建 Linux 可写共享时自动选择普通用户映射
 
