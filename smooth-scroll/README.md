@@ -23,6 +23,15 @@ sudo ./smooth-scroll.AppImage --log-level debug
 rm -f /dev/shm/smooth_scroll_shm
 ```
 
+若系统中同时运行了会创建虚拟输入设备的改键工具（如 `kanata`、`keyd` 等），或接入了将键盘与指针合并在同一输入节点的复合设备，Smooth Scroll 在默认的空排除列表下会独占抓取第一个发出鼠标移动或滚轮事件的节点；一旦误抓改键虚拟节点或复合键鼠节点，可能截断键盘输出甚至与改键工具互相抢占，导致鼠标和键盘同时失去响应。建议在 `~/.config/smooth-scroll/smooth-scroll.toml` 中保留 `device_filter_mode = 0`，并在 `device_filter_rules` 中排除对应的设备名称（将 `<虚拟输入设备名>` 按实际环境替换）；后续如果新增其他容易冲突的虚拟输入或复合设备，可在该列表中按同样格式自行继续补上：
+
+```toml
+# 排除指定的虚拟输入或复合设备，避免误抓键盘通道（按实际设备名替换，后续可继续追加）。
+device_filter_rules = [
+  { name = "<虚拟输入设备名>" },
+]
+```
+
 ## 配置文件
 
 无参数启动，或仅传入合法 `--log-level <debug|info|warn|error|critical|off>` 启动时，普通用户直接运行和通过 `sudo` 运行共用该用户的 `~/.config/smooth-scroll/smooth-scroll.toml`。仅当目标路径既不存在也不是符号链接时，AppRun 才使用包内的 `etc/smooth-scroll/smooth-scroll.toml` 创建默认配置，已有文件与符号链接均不覆盖。
