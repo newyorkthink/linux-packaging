@@ -227,6 +227,7 @@ hook 只能由当前官方插件实际生成。存在 hook 时由 linuxdeploy �
 | XnView MP | `xnviewmp/build_xnviewmp.sh` | linuxdeploy + Qt 插件 |
 | Poppler Utils | `poppler-utils/build_poppler-utils.sh` | linuxdeploy |
 | Remmina | `remmina/build_remmina.sh` | linuxdeploy + GTK / GStreamer 插件 |
+| Smooth Scroll | `smooth-scroll/build_smooth-scroll.sh` | Ubuntu 24.04 官方 amd64 DEB，CLI 无框架插件，保留默认配置和上游图标。见[专属差异](./smooth-scroll/docs/template-deviations.md)。 |
 | dconf Editor | `dconf-editor/build_dconf-editor.sh` | linuxdeploy |
 | FileZilla | `filezilla/build_filezilla.sh` | Ubuntu 24.04 仓库的 `filezilla` 与 `filezilla-common`；GTK3 插件，附带 `fzsftp` 与 `fzputtygen` 依赖收集，见 [专属差异](./filezilla/docs/template-deviations.md) |
 | Rainlendar2 | `rainlendar2/build_rainlendar2.sh` | Ubuntu 24.04 原生 Runner，使用官方 Pro amd64 DEB、GTK3 插件和官方 Type 2 封装。见[专属差异](./rainlendar2/docs/template-deviations.md)。 |

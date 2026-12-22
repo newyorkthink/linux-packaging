@@ -1,0 +1,12 @@
+# Smooth Scroll LinuxDeploy 专属差异
+
+[构建脚本](../build_smooth-scroll.sh)以 [linuxdeploy-cli-apt.sh](../../Templates/appimage/linuxdeploy-cli-apt.sh) 为底稿。CLI 生成器的归档 DEB 模式要求指定标签并安装软件包，无法直接处理本项目随版本变化的文件名和只解包要求。按本次授权直接使用标准模板，保留原有工具准备、AppDir 初始化、依赖部署和最终封装步骤。
+
+| 位置 | 处理 | 依据 |
+| --- | --- | --- |
+| 准备构建环境 | 安装 `libevdev2`、`libfmt9`、`libudev1` 和 `librsvg2-bin`。 | 前三项对应 Ubuntu 24.04 DEB 的动态依赖，最后一项供公共图标准备入口转换 SVG。 |
+| 下载并准备应用 | 通过公共入口匹配 `smooth-scroll-{version}-ubuntu24.04_amd64.deb`，校验后仅解包，保留 `usr/bin/smooth-scroll`、服务文件和默认 TOML 的原始路径。 | [上游正式版](https://github.com/Wayne6530/smooth-scroll-linux/releases/tag/v1.11.0) 的 DEB 安装脚本会调用 systemctl 启用并启动服务，封装无需运行该脚本。 |
+| 桌面资源 | 从与 DEB 对应的版本标签取得[官方 SVG](https://github.com/Wayne6530/smooth-scroll-linux/blob/714575f4ad5ee33b052689fc4d89f964f609c37e/web/favicon.svg)和 [MIT 许可证](https://github.com/Wayne6530/smooth-scroll-linux/blob/714575f4ad5ee33b052689fc4d89f964f609c37e/LICENSE.txt)，生成 `Terminal=true` 的 `smooth-scroll.desktop`。 | 原 DEB 没有图标或桌面入口，核心程序在前台运行。 |
+| AppRun | 无参数启动且配置文件缺失时，复制[包内默认值](https://github.com/Wayne6530/smooth-scroll-linux/blob/714575f4ad5ee33b052689fc4d89f964f609c37e/config/smooth-scroll.toml)，通过 `-c` 加载运行账户的 `~/.config/smooth-scroll/smooth-scroll.toml`。有参数时原样转发。 | [上游入口](https://github.com/Wayne6530/smooth-scroll-linux/blob/714575f4ad5ee33b052689fc4d89f964f609c37e/src/smooth_scroll.cpp) 默认从当前目录读取配置，包内默认文件只读。 |
+
+未查到 pkgforge-dev 对应的打包仓库。直接采用软件开发者的正式 DEB，未引入第三方打包成品或专属代码。

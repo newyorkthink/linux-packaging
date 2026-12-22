@@ -217,6 +217,17 @@
       "run_from_root": "false"
     },
     {
+      "key": "smooth_scroll",
+      "kind": "special",
+      "name": "Smooth Scroll",
+      "script": "smooth-scroll/build_smooth-scroll.sh",
+      "dir": "smooth-scroll",
+      "artifact_dir": "smooth-scroll/dist",
+      "release_name": "smooth-scroll.AppImage",
+      "software_key": "smooth-scroll",
+      "run_from_root": "false"
+    },
+    {
       "key": "smplayer",
       "kind": "standard",
       "name": "SMPlayer",

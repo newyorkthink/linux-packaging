@@ -95,6 +95,7 @@ on:
           - rustdesk/build_rustdesk.sh
           - rvncconnect/build_rvncconnect.sh
           - simplescreenrecorder/build_simplescreenrecorder.sh
+          - smooth-scroll/build_smooth-scroll.sh
           - smplayer/build_smplayer.sh
           - st/build_st.sh
           - stacer/build_stacer.sh
@@ -1602,6 +1603,56 @@ jobs:
           version_file: 'remmina/dist/version.txt'
           asset_name: 'remmina.AppImage'
           artifact_dir: 'remmina/dist'
+          github_token: ${{ github.token }}
+
+
+  build_smooth_scroll:
+    name: Build Smooth Scroll
+    needs: plan
+    if: fromJSON(needs.plan.outputs.builds).smooth_scroll == 'true'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: build-appimage-smooth-scroll.AppImage
+      queue: max
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build Smooth Scroll AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: smooth-scroll
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ./build_smooth-scroll.sh
+
+      - name: Upload software version metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: software-version-smooth-scroll
+          path: smooth-scroll/dist/version.txt
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Publish to Latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" smooth-scroll/dist/smooth-scroll.AppImage
+
+      - name: Publish software version immediately
+        uses: ./.github/actions/publish-software-versions
+        with:
+          software_key: 'smooth-scroll'
+          version_file: 'smooth-scroll/dist/version.txt'
+          asset_name: 'smooth-scroll.AppImage'
+          artifact_dir: 'smooth-scroll/dist'
           github_token: ${{ github.token }}
 
 
