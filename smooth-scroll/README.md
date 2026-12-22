@@ -9,29 +9,36 @@
 ```bash
 # 以 root 身份在前台运行平滑滚动程序。
 sudo ./smooth-scroll.AppImage
+
+# 开启调试日志并以默认用户配置运行。
+sudo ./smooth-scroll.AppImage --log-level debug
 ```
 
 程序运行期间需要读取对应的 `/dev/input/event*`、独占目标鼠标并写入 `/dev/uinput`。其他程序已独占同一鼠标时，Smooth Scroll 可能无法接管该设备。桌面入口在终端中以当前账户启动，不自动提权。AppImage 不安装或启用 systemd 服务，也不修改设备权限。
 
 ## 配置文件
 
-无参数启动时，普通用户直接运行和通过 `sudo` 运行共用该用户的 `~/.config/smooth-scroll/smooth-scroll.toml`。文件缺失时，AppRun 使用包内的 `etc/smooth-scroll/smooth-scroll.toml` 创建默认配置，已有文件不覆盖。
+无参数启动，或仅传入合法 `--log-level <debug|info|warn|error|critical|off>` 启动时，普通用户直接运行和通过 `sudo` 运行共用该用户的 `~/.config/smooth-scroll/smooth-scroll.toml`。仅当目标路径既不存在也不是符号链接时，AppRun 才使用包内的 `etc/smooth-scroll/smooth-scroll.toml` 先写入同目录临时文件，再无覆盖落盘为默认配置，已有文件与符号链接均不覆盖。
 
-通过 `sudo` 启动时，AppRun 调用宿主机的 `runuser`，以发起 `sudo` 的用户身份处理配置，新建文件可由该用户直接编辑。主程序仍以 root 身份运行。直接登录 root 启动时使用 root 自己的配置，原有文件不会迁移或删除。
+通过 `sudo` 启动且调用者不是 `root` 时，AppRun 会在导出包内库路径前补充 `/usr/sbin:/sbin` 定位宿主机 `runuser`，以发起 `sudo` 的用户身份处理配置，避免宿主机命令受包内运行库影响，新建文件可由该用户直接编辑。主程序仍以 `root` 身份运行。直接登录 `root` 启动或从 `root` 再次调用 `sudo` 时使用 `root` 自己的配置，原有文件不会迁移或删除。
 
-传入 `-c` 或 `--config` 时直接使用指定路径，查看帮助或版本也不会创建配置文件。
+传入 `-c` 或 `--config` 时直接使用指定路径，查看帮助（`-h` / `--help`）、版本（`-v` / `--version`）或传入其他参数时原样转发，不会创建配置文件。
 
 ## 打包方式
 
-[Build AppImages](../.github/workflows/build.yml) 的 `build_smooth_scroll` 任务在 Ubuntu 24.04 上运行[构建脚本](./build_smooth-scroll.sh)。公共入口获取[上游最新稳定版](https://github.com/Wayne6530/smooth-scroll-linux/releases)的 Ubuntu 24.04 amd64 DEB，校验 SHA-256、包名和架构后按原布局解包。安装脚本会启用并启动服务，因此构建时只安装依赖。
+[Build AppImages](../.github/workflows/build.yml) 的 `build_smooth_scroll` 任务在 Ubuntu 24.04 上运行[构建脚本](./build_smooth-scroll.sh)。公共入口获取[上游最新稳定版](https://github.com/Wayne6530/smooth-scroll-linux/releases)的 Ubuntu 24.04 amd64 DEB，校验 SHA-256、包名和架构后按原布局解包，并核对主程序与默认配置文件存在。安装脚本会启用并启动服务，因此构建时只安装依赖。
 
 主程序使用 C++17、libevdev、libudev 和 fmt。linuxdeploy 不加载框架插件，最终由官方 appimagetool 配合 Type 2 runtime 封装。产物为 `dist/smooth-scroll.AppImage`，同次 Release 的版本写入 `dist/version.txt`，发布后由该任务更新 `smooth-scroll` 版本条目。
 
 ## 核对状态
 
-已静态核对上游 1.11.0 的 DEB、服务文件、配置参数与运行库依赖。构建和实机运行尚未验证。来源及专属处理见[模板差异](./docs/template-deviations.md)。
+已核对上游 1.11.0 的 DEB、服务文件、配置参数与运行库依赖。此前版本（提交 `7b7e827`）已通过 GitHub Actions 云端构建与发布；本次 `AppRun` 与构建校验调整已完成语法、ShellCheck 和临时目录边界逻辑测试，尚未实机运行验证。来源及专属处理见[模板差异](./docs/template-deviations.md)。
 
 ## 修复记录
+
+### 2026-12-22 隔离宿主配置初始化环境并补齐参数与写入边界
+
+[上一版 AppRun](https://github.com/newyorkthink/linux-packaging/blob/7b7e82755a86b0df787df239d1d61165c3fc6af3/smooth-scroll/build_smooth-scroll.sh) 在导出包内 `PATH` 与 `LD_LIBRARY_PATH` 后才调用宿主 `runuser` 和 `sh`，且依赖当前 `PATH` 已含 `sbin`；同时未覆盖仅传 `--log-level` 的场景，遇到悬空软链接或并发首次启动时也会因 `set -C` 中止。现已在 [build_smooth-scroll.sh](./build_smooth-scroll.sh) 中将配置初始化提前至导出包内路径之前，排除 `SUDO_USER=root` 并补充 `/usr/sbin:/sbin` 查找 `runuser`，支持无参数及仅传合法 `--log-level` 时前置加载用户配置，改用同目录临时文件无覆盖落盘并跳过已有符号链接，同时在构建阶段核对解包后的主程序与默认 TOML。已完成静态与边界逻辑测试，尚未实机验证。
 
 ### 2026-12-22 统一普通启动和 sudo 启动的配置路径
 

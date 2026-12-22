@@ -36,6 +36,12 @@ VERSION="$("$SCRIPT_DIR/../Common/github/download_latest_stable_release_asset.sh
 # 本程序专属处理：按原布局解包，避免安装脚本在构建环境中启用并启动系统服务。
 "$SCRIPT_DIR/../Common/archive/extract_archive.sh" "$SOURCE_DIR/smooth-scroll.deb" "$APPDIR"
 
+# 本程序专属处理：确认解包后的主程序与默认配置文件存在。
+[[ -f "$APPDIR/usr/bin/smooth-scroll" && -f "$APPDIR/etc/smooth-scroll/smooth-scroll.toml" ]] || {
+  echo "错误：Smooth Scroll DEB 缺少主程序或默认配置文件。" >&2
+  exit 1
+}
+
 ########## 准备桌面资源和运行库 #########
 
 # 本程序专属处理：从同一版本的上游源码取得官方 SVG 图标。
@@ -70,39 +76,59 @@ set -Eeuo pipefail
 # 获取脚本所在目录的绝对路径。
 HERE="$(dirname "$(readlink -f "${0}")")"
 
-# 设置程序、运行库和共享数据的搜索路径。
-export PATH="$HERE/usr/bin${PATH:+:$PATH}"
-export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export XDG_DATA_DIRS="$HERE/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
-
-# 本程序专属处理：只在无参数启动时选择默认配置。
-if (( $# == 0 )); then
+# 本程序专属处理：在导出包内库路径前，仅于无参数或仅指定合法日志级别时选择默认配置。
+if (( $# == 0 )) || { (( $# == 2 )) && [[ "$1" == --log-level ]] && [[ "$2" =~ ^(debug|info|warn|error|critical|off)$ ]]; }; then
   # 本程序专属处理：普通启动时使用当前用户身份。
   AS_USER=()
-  if (( EUID == 0 )) && [[ -n "${SUDO_USER:-}" ]]; then
+  if (( EUID == 0 )) && [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]]; then
+    # 本程序专属处理：补充 sbin 目录后定位宿主机 runuser。
+    RUNUSER_BIN="$(PATH="$PATH:/usr/sbin:/sbin" command -v runuser || true)"
+    [[ -n "$RUNUSER_BIN" ]] || {
+      echo "错误：未找到宿主机 runuser，无法以 $SUDO_USER 身份初始化配置。" >&2
+      exit 1
+    }
     # 本程序专属处理：使用调用 sudo 的普通用户身份处理配置。
-    AS_USER=(runuser -u "$SUDO_USER" --)
+    AS_USER=("$RUNUSER_BIN" -u "$SUDO_USER" --)
   fi
 
-  # 本程序专属处理：由普通用户创建配置文件并返回路径。
+  # 本程序专属处理：由目标用户按需创建配置文件并返回路径。
   CONFIG_FILE="$("${AS_USER[@]}" sh -ec '
-    # 本程序专属处理：使用普通用户的主目录。
+    # 本程序专属处理：使用目标用户的主目录。
     file="${HOME:?}/.config/smooth-scroll/smooth-scroll.toml"
-    if [ ! -e "$file" ]; then
+    if [ ! -e "$file" ] && [ ! -L "$file" ]; then
       # 本程序专属处理：首次启动时创建配置目录。
-      mkdir -p -- "${file%/*}"
-      # 本程序专属处理：禁止覆盖已有配置文件。
-      set -C
-      # 本程序专属处理：写入包内官方默认配置。
-      cat > "$file"
+      dir="${file%/*}"
+      mkdir -p -- "$dir"
+      # 本程序专属处理：先写入同目录临时文件，避免写入中断留下残缺配置。
+      tmp="$(mktemp "$dir/.smooth-scroll.toml.XXXXXX")"
+      trap "rm -f -- \"\$tmp\"" EXIT
+      cat > "$tmp"
+      # 本程序专属处理：优先原子硬链接无覆盖落盘，不支持硬链接时回退防覆盖写入。
+      if ! ln -- "$tmp" "$file" 2>/dev/null; then
+        if [ ! -e "$file" ] && [ ! -L "$file" ]; then
+          if ( set -C; : > "$file" ) 2>/dev/null; then
+            cat < "$tmp" > "$file"
+          else
+            [ -e "$file" ] || [ -L "$file" ]
+          fi
+        fi
+      fi
+      # 本程序专属处理：清理临时文件并移除退出清理钩子。
+      rm -f -- "$tmp"
+      trap - EXIT
     fi
     # 本程序专属处理：返回配置文件路径。
     printf "%s\n" "$file"
   ' < "$HERE/etc/smooth-scroll/smooth-scroll.toml")"
 
-  # 本程序专属处理：加载普通用户的配置文件。
-  set -- -c "$CONFIG_FILE"
+  # 本程序专属处理：在原有参数前加载目标用户的配置文件。
+  set -- -c "$CONFIG_FILE" "$@"
 fi
+
+# 设置程序、运行库和共享数据的搜索路径。
+export PATH="$HERE/usr/bin${PATH:+:$PATH}"
+export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export XDG_DATA_DIRS="$HERE/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
 
 # 启动包内程序，并保留传入的命令行参数。
 exec "$HERE/usr/bin/smooth-scroll" "$@"
