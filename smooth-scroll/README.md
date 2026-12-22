@@ -16,6 +16,13 @@ sudo ./smooth-scroll.AppImage --log-level debug
 
 程序运行期间需要读取对应的 `/dev/input/event*`、独占目标鼠标并写入 `/dev/uinput`。其他程序已独占同一鼠标时，Smooth Scroll 可能无法接管该设备。桌面入口在终端中以当前账户启动，不自动提权。AppImage 不安装或启用 systemd 服务，也不修改设备权限。
 
+若此前以普通用户运行过一次，再改用 `sudo` 启动时遇到 `Failed to open shared memory '/smooth_scroll_shm': Permission denied`，原因是上游退出时不删除该共享内存文件，且系统内核 `fs.protected_regular` 禁止 `root` 在 `/dev/shm` 中以创建模式打开属主为其他用户的已有文件。在确认没有其他 Smooth Scroll 进程运行时，清理该临时 IPC 文件后再以 `sudo` 启动即可（仅删除该临时共享内存文件，程序启动后会自动重建）：
+
+```bash
+# 删除此前普通用户运行遗留的临时共享内存文件。
+rm -f /dev/shm/smooth_scroll_shm
+```
+
 ## 配置文件
 
 无参数启动，或仅传入合法 `--log-level <debug|info|warn|error|critical|off>` 启动时，普通用户直接运行和通过 `sudo` 运行共用该用户的 `~/.config/smooth-scroll/smooth-scroll.toml`。仅当目标路径既不存在也不是符号链接时，AppRun 才使用包内的 `etc/smooth-scroll/smooth-scroll.toml` 创建默认配置，已有文件与符号链接均不覆盖。
