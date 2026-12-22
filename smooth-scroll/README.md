@@ -32,6 +32,14 @@ device_filter_rules = [
 ]
 ```
 
+如果 `kanata` 同时独占了鼠标设备（例如配置了鼠标按键映射），Smooth Scroll 会提示 `Mouse is grabbed by another client` 而无法接管鼠标。可在 `kanata` 配置的 `(defcfg ...)` 中加入 `linux-device-detect-mode keyboard-only` 使其仅接管键盘，并将相关鼠标按键触发改为键盘快捷键，即可与 Smooth Scroll 同时运行：
+
+```lisp
+(defcfg
+  linux-device-detect-mode keyboard-only
+)
+```
+
 ## 配置文件
 
 无参数启动，或仅传入合法 `--log-level <debug|info|warn|error|critical|off>` 启动时，普通用户直接运行和通过 `sudo` 运行共用该用户的 `~/.config/smooth-scroll/smooth-scroll.toml`。仅当目标路径既不存在也不是符号链接时，AppRun 才使用包内的 `etc/smooth-scroll/smooth-scroll.toml` 创建默认配置，已有文件与符号链接均不覆盖。
@@ -48,18 +56,30 @@ device_filter_rules = [
 
 ## 核对状态
 
-已核对上游 1.11.0 的 DEB、服务文件、配置参数与运行库依赖。当前版本已完成语法与 ShellCheck 静态核对，云端构建与实机运行尚未验证。来源及专属处理见[模板差异](./docs/template-deviations.md)。
+已核对上游 1.11.0 的 DEB、服务文件、配置参数与运行库依赖，来源及专属处理见[模板差异](./docs/template-deviations.md)，实测通过结论见下方[实机验证](#实机验证)。
+
+## 实机验证
+
+### 2026-12-23：用户实机验证通过
+
+用户已确认 Smooth Scroll `1.11.0` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 默认配置自动生成与加载 | 首次启动自动创建并读取 `~/.config/smooth-scroll/smooth-scroll.toml`，后续 `sudo` 启动复用同一用户配置 |
+| `sudo` 前台接管与平滑滚动 | 成功接管鼠标并创建虚拟输入设备，平滑滚动生效 |
+| 与 `kanata` 共存 | `smooth-scroll` 排除 `kanata` 虚拟设备且 `kanata` 设为 `keyboard-only` 后，两者可同时正常运行 |
 
 ## 修复记录
 
 ### 2026-12-22 精简 AppRun 配置写入并移除多余构建检查
 
-[上一版脚本](https://github.com/newyorkthink/linux-packaging/blob/0b6217b6a6d07ee90e759735985e2af8e276e214/smooth-scroll/build_smooth-scroll.sh) 解包后额外加入了文件存在性检查，`AppRun` 中也堆叠了 `command -v` 判断以及临时文件、硬链接和多层回退分支。现已在 [build_smooth-scroll.sh](./build_smooth-scroll.sh) 中移除解包后额外检查，将 `runuser` 调用简化为单行 `env`，恢复最简的 `mkdir -p` 与 `set -C` 写入并保留符号链接跳过、库路径隔离、`SUDO_USER=root` 排除及合法 `--log-level` 兼容。当前版本仅完成静态核对，云端构建与实机运行尚未验证。
+[上一版脚本](https://github.com/newyorkthink/linux-packaging/blob/0b6217b6a6d07ee90e759735985e2af8e276e214/smooth-scroll/build_smooth-scroll.sh) 解包后额外加入了文件存在性检查，`AppRun` 中也堆叠了 `command -v` 判断以及临时文件、硬链接和多层回退分支。现已在 [build_smooth-scroll.sh](./build_smooth-scroll.sh) 中移除解包后额外检查，将 `runuser` 调用简化为单行 `env`，恢复最简的 `mkdir -p` 与 `set -C` 写入并保留符号链接跳过、库路径隔离、`SUDO_USER=root` 排除及合法 `--log-level` 兼容。
 
 ### 2026-12-22 隔离宿主配置初始化环境并补齐参数与写入边界
 
-[上一版 AppRun](https://github.com/newyorkthink/linux-packaging/blob/7b7e82755a86b0df787df239d1d61165c3fc6af3/smooth-scroll/build_smooth-scroll.sh) 在导出包内 `PATH` 与 `LD_LIBRARY_PATH` 后才调用宿主 `runuser` 和 `sh`，且依赖当前 `PATH` 已含 `sbin`；同时未覆盖仅传 `--log-level` 的场景，遇到悬空软链接或并发首次启动时也会因 `set -C` 中止。现已在 [build_smooth-scroll.sh](./build_smooth-scroll.sh) 中将配置初始化提前至导出包内路径之前，排除 `SUDO_USER=root` 并补充 `/usr/sbin:/sbin` 查找 `runuser`，支持无参数及仅传合法 `--log-level` 时前置加载用户配置，改用同目录临时文件无覆盖落盘并跳过已有符号链接，同时在构建阶段核对解包后的主程序与默认 TOML。已完成静态与边界逻辑测试，尚未实机验证。
+[上一版 AppRun](https://github.com/newyorkthink/linux-packaging/blob/7b7e82755a86b0df787df239d1d61165c3fc6af3/smooth-scroll/build_smooth-scroll.sh) 在导出包内 `PATH` 与 `LD_LIBRARY_PATH` 后才调用宿主 `runuser` 和 `sh`，且依赖当前 `PATH` 已含 `sbin`；同时未覆盖仅传 `--log-level` 的场景，遇到悬空软链接或并发首次启动时也会因 `set -C` 中止。现已在 [build_smooth-scroll.sh](./build_smooth-scroll.sh) 中将配置初始化提前至导出包内路径之前，排除 `SUDO_USER=root` 并补充 `/usr/sbin:/sbin` 查找 `runuser`，支持无参数及仅传合法 `--log-level` 时前置加载用户配置，改用同目录临时文件无覆盖落盘并跳过已有符号链接，同时在构建阶段核对解包后的主程序与默认 TOML。
 
 ### 2026-12-22 统一普通启动和 sudo 启动的配置路径
 
-[原版 AppRun](https://github.com/newyorkthink/linux-packaging/blob/34a59025398c62f5b705b618eca7ca311977109f/smooth-scroll/build_smooth-scroll.sh) 直接使用进程的 `HOME`，通过 `sudo` 启动时可能另建一份 root 配置。现已在 [build_smooth-scroll.sh](./build_smooth-scroll.sh) 中将配置初始化与主程序运行分开，保留主程序的启动权限和原有参数。仅完成静态核对，尚未实机验证。
+[原版 AppRun](https://github.com/newyorkthink/linux-packaging/blob/34a59025398c62f5b705b618eca7ca311977109f/smooth-scroll/build_smooth-scroll.sh) 直接使用进程的 `HOME`，通过 `sudo` 启动时可能另建一份 root 配置。现已在 [build_smooth-scroll.sh](./build_smooth-scroll.sh) 中将配置初始化与主程序运行分开，保留主程序的启动权限和原有参数。
