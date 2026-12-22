@@ -75,17 +75,32 @@ export PATH="$HERE/usr/bin${PATH:+:$PATH}"
 export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export XDG_DATA_DIRS="$HERE/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
 
-# 本程序专属处理：无参数启动时使用运行账户的配置，其他参数原样传给主程序。
+# 本程序专属处理：只在无参数启动时选择默认配置。
 if (( $# == 0 )); then
-  # 本程序专属处理：配置文件位于运行账户的主目录。
-  CONFIG_FILE="${HOME:?}/.config/smooth-scroll/smooth-scroll.toml"
-  if [[ ! -e "$CONFIG_FILE" ]]; then
-    # 本程序专属处理：首次运行时创建配置目录。
-    mkdir -p -- "${CONFIG_FILE%/*}"
-    # 本程序专属处理：从包内复制官方默认配置，保留已有文件。
-    cp -nT -- "$HERE/etc/smooth-scroll/smooth-scroll.toml" "$CONFIG_FILE"
+  # 本程序专属处理：普通启动时使用当前用户身份。
+  AS_USER=()
+  if (( EUID == 0 )) && [[ -n "${SUDO_USER:-}" ]]; then
+    # 本程序专属处理：使用调用 sudo 的普通用户身份处理配置。
+    AS_USER=(runuser -u "$SUDO_USER" --)
   fi
-  # 本程序专属处理：通过上游的配置参数加载外部文件。
+
+  # 本程序专属处理：由普通用户创建配置文件并返回路径。
+  CONFIG_FILE="$("${AS_USER[@]}" sh -ec '
+    # 本程序专属处理：使用普通用户的主目录。
+    file="${HOME:?}/.config/smooth-scroll/smooth-scroll.toml"
+    if [ ! -e "$file" ]; then
+      # 本程序专属处理：首次启动时创建配置目录。
+      mkdir -p -- "${file%/*}"
+      # 本程序专属处理：禁止覆盖已有配置文件。
+      set -C
+      # 本程序专属处理：写入包内官方默认配置。
+      cat > "$file"
+    fi
+    # 本程序专属处理：返回配置文件路径。
+    printf "%s\n" "$file"
+  ' < "$HERE/etc/smooth-scroll/smooth-scroll.toml")"
+
+  # 本程序专属处理：加载普通用户的配置文件。
   set -- -c "$CONFIG_FILE"
 fi
 

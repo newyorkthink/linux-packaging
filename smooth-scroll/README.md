@@ -15,7 +15,11 @@ sudo ./smooth-scroll.AppImage
 
 ## 配置文件
 
-无参数启动时，AppRun 将包内的 `etc/smooth-scroll/smooth-scroll.toml` 复制到运行账户的 `~/.config/smooth-scroll/smooth-scroll.toml`，已有文件不覆盖。使用 `sudo` 时，配置通常位于 root 的主目录下。传入 `-c` 或 `--config` 时直接使用指定路径，查看帮助或版本也不会创建配置文件。
+无参数启动时，普通用户直接运行和通过 `sudo` 运行共用该用户的 `~/.config/smooth-scroll/smooth-scroll.toml`。文件缺失时，AppRun 使用包内的 `etc/smooth-scroll/smooth-scroll.toml` 创建默认配置，已有文件不覆盖。
+
+通过 `sudo` 启动时，AppRun 调用宿主机的 `runuser`，以发起 `sudo` 的用户身份处理配置，新建文件可由该用户直接编辑。主程序仍以 root 身份运行。直接登录 root 启动时使用 root 自己的配置，原有文件不会迁移或删除。
+
+传入 `-c` 或 `--config` 时直接使用指定路径，查看帮助或版本也不会创建配置文件。
 
 ## 打包方式
 
@@ -26,3 +30,9 @@ sudo ./smooth-scroll.AppImage
 ## 核对状态
 
 已静态核对上游 1.11.0 的 DEB、服务文件、配置参数与运行库依赖。构建和实机运行尚未验证。来源及专属处理见[模板差异](./docs/template-deviations.md)。
+
+## 修复记录
+
+### 2026-12-22 统一普通启动和 sudo 启动的配置路径
+
+[原版 AppRun](https://github.com/newyorkthink/linux-packaging/blob/34a59025398c62f5b705b618eca7ca311977109f/smooth-scroll/build_smooth-scroll.sh) 直接使用进程的 `HOME`，通过 `sudo` 启动时可能另建一份 root 配置。现已在 [build_smooth-scroll.sh](./build_smooth-scroll.sh) 中将配置初始化与主程序运行分开，保留主程序的启动权限和原有参数。仅完成静态核对，尚未实机验证。
