@@ -18,23 +18,27 @@ sudo ./smooth-scroll.AppImage --log-level debug
 
 ## 配置文件
 
-无参数启动，或仅传入合法 `--log-level <debug|info|warn|error|critical|off>` 启动时，普通用户直接运行和通过 `sudo` 运行共用该用户的 `~/.config/smooth-scroll/smooth-scroll.toml`。仅当目标路径既不存在也不是符号链接时，AppRun 才使用包内的 `etc/smooth-scroll/smooth-scroll.toml` 先写入同目录临时文件，再无覆盖落盘为默认配置，已有文件与符号链接均不覆盖。
+无参数启动，或仅传入合法 `--log-level <debug|info|warn|error|critical|off>` 启动时，普通用户直接运行和通过 `sudo` 运行共用该用户的 `~/.config/smooth-scroll/smooth-scroll.toml`。仅当目标路径既不存在也不是符号链接时，AppRun 才使用包内的 `etc/smooth-scroll/smooth-scroll.toml` 创建默认配置，已有文件与符号链接均不覆盖。
 
-通过 `sudo` 启动且调用者不是 `root` 时，AppRun 会在导出包内库路径前补充 `/usr/sbin:/sbin` 定位宿主机 `runuser`，以发起 `sudo` 的用户身份处理配置，避免宿主机命令受包内运行库影响，新建文件可由该用户直接编辑。主程序仍以 `root` 身份运行。直接登录 `root` 启动或从 `root` 再次调用 `sudo` 时使用 `root` 自己的配置，原有文件不会迁移或删除。
+通过 `sudo` 启动且调用者不是 `root` 时，AppRun 会在导出包内库路径前通过 `env` 补充 `/usr/sbin:/sbin` 调用宿主机 `runuser`，以发起 `sudo` 的用户身份处理配置，避免宿主机命令受包内运行库影响，新建文件可由该用户直接编辑。主程序仍以 `root` 身份运行。直接登录 `root` 启动或从 `root` 再次调用 `sudo` 时使用 `root` 自己的配置，原有文件不会迁移或删除。
 
 传入 `-c` 或 `--config` 时直接使用指定路径，查看帮助（`-h` / `--help`）、版本（`-v` / `--version`）或传入其他参数时原样转发，不会创建配置文件。
 
 ## 打包方式
 
-[Build AppImages](../.github/workflows/build.yml) 的 `build_smooth_scroll` 任务在 Ubuntu 24.04 上运行[构建脚本](./build_smooth-scroll.sh)。公共入口获取[上游最新稳定版](https://github.com/Wayne6530/smooth-scroll-linux/releases)的 Ubuntu 24.04 amd64 DEB，校验 SHA-256、包名和架构后按原布局解包，并核对主程序与默认配置文件存在。安装脚本会启用并启动服务，因此构建时只安装依赖。
+[Build AppImages](../.github/workflows/build.yml) 的 `build_smooth_scroll` 任务在 Ubuntu 24.04 上运行[构建脚本](./build_smooth-scroll.sh)。公共入口获取[上游最新稳定版](https://github.com/Wayne6530/smooth-scroll-linux/releases)的 Ubuntu 24.04 amd64 DEB，校验 SHA-256、包名和架构后按原布局解包。安装脚本会启用并启动服务，因此构建时只安装依赖。
 
 主程序使用 C++17、libevdev、libudev 和 fmt。linuxdeploy 不加载框架插件，最终由官方 appimagetool 配合 Type 2 runtime 封装。产物为 `dist/smooth-scroll.AppImage`，同次 Release 的版本写入 `dist/version.txt`，发布后由该任务更新 `smooth-scroll` 版本条目。
 
 ## 核对状态
 
-已核对上游 1.11.0 的 DEB、服务文件、配置参数与运行库依赖。此前版本（提交 `7b7e827`）已通过 GitHub Actions 云端构建与发布；本次 `AppRun` 与构建校验调整已完成语法、ShellCheck 和临时目录边界逻辑测试，尚未实机运行验证。来源及专属处理见[模板差异](./docs/template-deviations.md)。
+已核对上游 1.11.0 的 DEB、服务文件、配置参数与运行库依赖。当前版本已完成语法与 ShellCheck 静态核对，云端构建与实机运行尚未验证。来源及专属处理见[模板差异](./docs/template-deviations.md)。
 
 ## 修复记录
+
+### 2026-12-22 精简 AppRun 配置写入并移除多余构建检查
+
+[上一版脚本](https://github.com/newyorkthink/linux-packaging/blob/0b6217b6a6d07ee90e759735985e2af8e276e214/smooth-scroll/build_smooth-scroll.sh) 解包后额外加入了文件存在性检查，`AppRun` 中也堆叠了 `command -v` 判断以及临时文件、硬链接和多层回退分支。现已在 [build_smooth-scroll.sh](./build_smooth-scroll.sh) 中移除解包后额外检查，将 `runuser` 调用简化为单行 `env`，恢复最简的 `mkdir -p` 与 `set -C` 写入并保留符号链接跳过、库路径隔离、`SUDO_USER=root` 排除及合法 `--log-level` 兼容。当前版本仅完成静态核对，云端构建与实机运行尚未验证。
 
 ### 2026-12-22 隔离宿主配置初始化环境并补齐参数与写入边界
 
