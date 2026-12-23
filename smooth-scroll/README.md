@@ -52,6 +52,8 @@ sudo timeout -s INT 15 ./smooth-scroll.AppImage
 )
 ```
 
+在 X11 环境下平滑滚动时，如果屏幕中出现横向画面撕裂线，通常不是 Smooth Scroll 本身的问题，而是桌面合成器或显示输出未开启垂直同步所致。使用 `picom` 等独立合成器时，可在其配置文件中将 `vsync` 设为 `true`（即 `vsync = true;`）并重启合成器；也可按显卡驱动环境启用对应的防撕裂选项。
+
 ## 配置文件
 
 无参数启动，或仅传入合法 `--log-level <debug|info|warn|error|critical|off>` 启动时，普通用户直接运行和通过 `sudo` 运行共用该用户的 `~/.config/smooth-scroll/smooth-scroll.toml`。仅当目标路径既不存在也不是符号链接时，AppRun 才使用包内的 `etc/smooth-scroll/smooth-scroll.toml` 创建默认配置，已有文件与符号链接均不覆盖。
