@@ -32,6 +32,18 @@ device_filter_rules = [
 ]
 ```
 
+新增设备前，可在 Linux 终端查看本机输入设备名称（复制对应 `Name="..."` 引号内的完整名称填入上方列表），修改后建议先限时 15 秒前台试跑验证键鼠正常：
+
+```bash
+# 列出所有输入设备的名称与节点类型，定位带 kbd 与 mouse 或来自改键工具的设备。
+grep -E '^(N: Name=|H: Handlers=)' /proc/bus/input/devices
+```
+
+```bash
+# 限时 15 秒前台试跑，超时自动退出，确认平滑滚动生效且键鼠正常。
+sudo timeout -s INT 15 ./smooth-scroll.AppImage
+```
+
 如果 `kanata` 同时独占了鼠标设备（例如配置了鼠标按键映射），Smooth Scroll 会提示 `Mouse is grabbed by another client` 而无法接管鼠标。可在 `kanata` 配置的 `(defcfg ...)` 中加入 `linux-device-detect-mode keyboard-only` 使其仅接管键盘，并将相关鼠标按键触发改为键盘快捷键，即可与 Smooth Scroll 同时运行：
 
 ```lisp
