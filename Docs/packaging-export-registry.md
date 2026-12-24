@@ -28,6 +28,8 @@ Discord 归档前使用 LinuxDeploy GTK DEB 模板生成，启用完整应用及
 
 通用注释、排列顺序和空行遵守对应模板；专属差异及依据记录在对应应用的 docs，并同步维护受影响的应用说明。新增或修改 export 时必须核对登记表；涉及新增变量、用途或使用位置变化时，同步更新登记表。不得借此批量改动已经确认稳定的应用脚本。
 
+Firefox 使用 `ARCH`、`APPNAME`、`MAIN_BIN`、`STARTUPWMCLASS`、`ICON`、`DESKTOP`、`OUTPATH` 和 `OUTNAME` 指定架构、程序、桌面资源和产物。通过 `DEPLOY_GTK`、`DEPLOY_OPENGL` 和 `DEPLOY_VULKAN` 部署运行依赖。`LD_LIBRARY_PATH` 仅对初次扫描生效，优先解析 Mozilla 自带的库。运行时沿用宿主语言环境。[模板差异](../firefox/docs/template-deviations.md)
+
 分类模板及其具体要求见 [Anylinux / quick-sharun 规范](../anylinux_projects.md#export-配置的使用规则)。
 
 ## 禁止

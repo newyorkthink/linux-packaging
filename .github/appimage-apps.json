@@ -745,6 +745,17 @@
       "software_key": "filezilla"
     },
     {
+      "key": "firefox",
+      "kind": "standard",
+      "name": "Firefox",
+      "script": "firefox/build_firefox.sh",
+      "dir": "firefox",
+      "artifact_dir": "firefox/dist",
+      "release_name": "firefox.AppImage",
+      "software_key": "firefox",
+      "run_from_root": "false"
+    },
+    {
       "key": "ipcheck",
       "kind": "special",
       "name": "ipcheck",
