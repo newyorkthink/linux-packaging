@@ -108,7 +108,7 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 | [peazip](../peazip/build_peazip.sh) |  |  | [README](../peazip/README.md) |
 | [picom](../picom/build_picom.sh) |  |  | [模板差异](../picom/docs/template-deviations.md) · [README](../picom/README.md) |
 | [poppler-utils](../poppler-utils/build_poppler-utils.sh) |  |  | [README](../poppler-utils/README.md) |
-| [qq](../qq/build_qq.sh) |  |  | [README](../qq/README.md) |
+| [qq](../qq/build_qq.sh) | [QQ-AppImage-Enhanced](https://github.com/pkgforge-dev/QQ-AppImage-Enhanced) | [依赖](https://github.com/pkgforge-dev/QQ-AppImage-Enhanced/blob/5528ba5a939ef5de2f13dc6d6f0d2c407cf7feb8/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/QQ-AppImage-Enhanced/blob/5528ba5a939ef5de2f13dc6d6f0d2c407cf7feb8/make-appimage.sh) · [hook](https://github.com/pkgforge-dev/QQ-AppImage-Enhanced/blob/5528ba5a939ef5de2f13dc6d6f0d2c407cf7feb8/AppDir/bin/90-qq-wayland.hook) · [workflow](https://github.com/pkgforge-dev/QQ-AppImage-Enhanced/blob/5528ba5a939ef5de2f13dc6d6f0d2c407cf7feb8/.github/workflows/appimage.yml) | [README](../qq/README.md) |
 | [rainlendar2](../rainlendar2/build_rainlendar2.sh) |  |  | [README](../rainlendar2/README.md) |
 | [rvncconnect](../rvncconnect/build_rvncconnect.sh) |  |  | [README](../rvncconnect/README.md) |
 | [remmina](../remmina/build_remmina.sh) |  |  | [README](../remmina/README.md) |
