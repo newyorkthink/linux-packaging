@@ -233,6 +233,7 @@ Firefox 使用 `ARCH`、`APPNAME`、`MAIN_BIN`、`STARTUPWMCLASS`、`ICON`、`DE
 
 | 变量 | 干什么 | 哪里在用 |
 | --- | --- | --- |
+| `MOZ_LEGACY_PROFILES` | 设为 `1` 时按传统规则选择默认配置文件，不按安装目录区分。 | [Firefox](../firefox/docs/pkgforge-differences.md#已采用) 的 `AppDir/.env` |
 | `COPYQ_TRANSLATION_PREFIX` | 指定 CopyQ 包内翻译目录，供语言列表与界面翻译使用。 | copyq 的 .env |
 | `WEBCAMOID_FORCE_DARK` | 由本仓库主题补丁读取，非零时在启动阶段写入 Adwaita Dark 配色设置。 | webcamoid 的 .env 与 default_dark_theme.py |
 | `CANBERRA_DRIVER` | libcanberra 用哪个声音后端。这里选 Pulse，兼容 PulseAudio 和 PipeWire。 | rainlendar2 |

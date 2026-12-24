@@ -56,6 +56,9 @@ VERSION="$("$SCRIPT_DIR/../Common/build/read_app_version.sh" text work/source-ve
 # 收集程序及其运行依赖。
 LD_LIBRARY_PATH="$PWD/AppDir/bin" quick-sharun ./AppDir/bin/* /usr/lib/libavcodec.so* /usr/lib/libcanberra.so* /usr/lib/gtk-3.0/3.0.0/immodules/im-ibus.so /usr/lib/gtk-3.0/3.0.0/immodules/im-fcitx5.so
 
+# 复用官方代码：按传统规则选择默认配置文件，避免挂载路径变化影响选择。
+echo 'MOZ_LEGACY_PROFILES=1' >>./AppDir/.env
+
 # 把 AppDir 打成 AppImage。
 quick-sharun --make-appimage
 
