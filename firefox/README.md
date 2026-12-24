@@ -47,3 +47,16 @@ chmod +x firefox.AppImage
 
 - 包内已包含 IBus 和 Fcitx5 的 GTK 3 输入模块，两者均已登记在输入模块缓存中。
 - 本次运行的 AppImage 与原有 Firefox 使用各自的配置文件目录。
+
+### 2026-12-24：用户实机验证通过
+
+用户已确认 Firefox Stable `162.0.2` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| 配置文件复用 | 启用 `MOZ_LEGACY_PROFILES=1` 并仅保留原有 Profile 后，AppImage 重复启动时沿用该 Profile，没有新建配置文件。 |
+| 界面与个性化设置 | 界面保持英文（`en-US`），原有书签栏、扩展图标和主题均正常显示。 |
+
+#### 运行观察
+
+- Firefox `162.0.2` 使用该 Profile 后，旧版 `161.0.1` 再次打开同一 Profile 时触发降级保护，提示 `Using an older version of Firefox can corrupt bookmarks and browsing history already saved to an existing Firefox profile.`，并提供 `Create New Profile` 和 `Quit` 两个选项。
