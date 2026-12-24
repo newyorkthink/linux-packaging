@@ -20,7 +20,7 @@ from pathlib import Path
 
 patches = {
     "internal/execute/execute.go": (
-        ('exec.Command("bash", "-c", command)', 'termuxCommand("bash", "-c", command)'),
+        ('cmd := exec.Command("bash",', 'cmd := termuxCommand("bash",'),
         ('\t"os/exec"\n', ''),
     ),
     "internal/exec/exec.go": (
