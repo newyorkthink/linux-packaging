@@ -10,4 +10,4 @@ Firefox 采用 [GTK 模板](../../Templates/quick-sharun/tauri-gtk-deb.sh) 的�
 | [依赖收集](../build_firefox.sh#L55-L57) | 仅为本次扫描设置 `LD_LIBRARY_PATH`，使 Mozilla 的相邻库优先参与解析。在同一行中指定完整程序目录、音视频库和 GTK 3 的 IBus、Fcitx5 模块。 |
 | [语言和封装](../build_firefox.sh#L59-L63) | 英文原包不生成中文 locale，不写入 `LANG`、`LANGUAGE`、`LC_*`、`LOCPATH` 或输入法选择变量。沿用自动生成的 AppRun，不添加主题或启动参数。 |
 
-其余上游专属处理均未启用，逐项依据见[上游取舍](./pkgforge-differences.md)。路径与参数见[固定配置](./hardcoded.md)，验证范围见[应用说明](../README.md#验证状态)。
+其余上游专属处理均未启用，逐项依据见[上游取舍](./pkgforge-differences.md)。路径与参数见[固定配置](./hardcoded.md)，实测结果见[实机验证](../README.md#实机验证)。

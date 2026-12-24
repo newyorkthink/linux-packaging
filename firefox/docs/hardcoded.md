@@ -11,4 +11,4 @@
 | 图形与音视频 | `DEPLOY_GTK=1`、`DEPLOY_OPENGL=1`、`DEPLOY_VULKAN=1`、`/usr/lib/libavcodec.so*`、`/usr/lib/libcanberra.so*` | 按 [GTK 规范](../../anylinux_projects.md) 和[上游封装脚本](https://github.com/pkgforge-dev/Firefox-AppImage/blob/3352850f58ae63418595f3a9e148f51a02af1aeb/make-appimage.sh#L34-L42) 收集依赖。媒体库由 [FFmpeg](https://archlinux.org/packages/extra/x86_64/ffmpeg/files/) 和 [libcanberra](https://archlinux.org/packages/extra/x86_64/libcanberra/files/) 提供。 |
 | 发布 | `dist/firefox.AppImage`、`dist/version.txt`、`firefox` | 与[应用清单](../../.github/appimage-apps.json) 中的资产名和版本键一致。 |
 
-本次为首次接入，没有基于故障日志添加的兼容参数。流程见[模板差异](./template-deviations.md)。
+本次为首次接入，没有基于故障日志添加的兼容参数。流程见[模板差异](./template-deviations.md)，实测结果见[实机验证](../README.md#实机验证)。

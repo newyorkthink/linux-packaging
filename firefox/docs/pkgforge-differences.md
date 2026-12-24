@@ -1,6 +1,6 @@
 # Firefox 与 pkgforge-dev 的打包差异
 
-对照 [pkgforge-dev/Firefox-AppImage](https://github.com/pkgforge-dev/Firefox-AppImage/tree/3352850f58ae63418595f3a9e148f51a02af1aeb) 的 [README](https://github.com/pkgforge-dev/Firefox-AppImage/blob/3352850f58ae63418595f3a9e148f51a02af1aeb/README.md)、[依赖脚本](https://github.com/pkgforge-dev/Firefox-AppImage/blob/3352850f58ae63418595f3a9e148f51a02af1aeb/get-dependencies.sh)、[封装脚本](https://github.com/pkgforge-dev/Firefox-AppImage/blob/3352850f58ae63418595f3a9e148f51a02af1aeb/make-appimage.sh)和[工作流](https://github.com/pkgforge-dev/Firefox-AppImage/blob/3352850f58ae63418595f3a9e148f51a02af1aeb/.github/workflows/appimage.yml)。以下记录源码对照结果，运行验证范围见[应用说明](../README.md#验证状态)。
+对照 [pkgforge-dev/Firefox-AppImage](https://github.com/pkgforge-dev/Firefox-AppImage/tree/3352850f58ae63418595f3a9e148f51a02af1aeb) 的 [README](https://github.com/pkgforge-dev/Firefox-AppImage/blob/3352850f58ae63418595f3a9e148f51a02af1aeb/README.md)、[依赖脚本](https://github.com/pkgforge-dev/Firefox-AppImage/blob/3352850f58ae63418595f3a9e148f51a02af1aeb/get-dependencies.sh)、[封装脚本](https://github.com/pkgforge-dev/Firefox-AppImage/blob/3352850f58ae63418595f3a9e148f51a02af1aeb/make-appimage.sh)和[工作流](https://github.com/pkgforge-dev/Firefox-AppImage/blob/3352850f58ae63418595f3a9e148f51a02af1aeb/.github/workflows/appimage.yml)。以下记录源码对照结果，实测结果见[实机验证](../README.md#实机验证)。
 
 ## 已采用
 
