@@ -31,6 +31,21 @@
 
 当时镜像已经安装 `simdjson 1:5.0.8-1`，构建是 [40829950983](https://github.com/newyorkthink/linux-packaging/actions/runs/40829950983)。
 
+## `libatomic`（`@pnpm/exe` 构建依赖）
+
+- 为什么写死：Arch Linux 拆分 `gcc-libs` 后，`libatomic.so.1` 由 `core/libatomic` 单独提供，不再随基础容器镜像默认预装。AUR 构建阶段运行 `@pnpm/exe`（`11.28.5`）时动态链接 `libatomic.so.1`，而当前 AUR 配方未在 `makedepends` 中声明 `libatomic`。
+- 写死的内容：`"$SCRIPT_DIR/../Common/arch/install_packages.sh" libatomic`
+- 作用：在安装并编译 AUR `deepseek-harness-desktop` 之前安装 `libatomic`，提供 `/usr/lib/libatomic.so.1`。
+- 当初报错全文（发生阶段：AUR `makepkg` `build()`，任务 [51743767405 / 159974132431](https://github.com/newyorkthink/linux-packaging/actions/runs/51743767405/job/159974132431)）：
+
+```text
+==> Starting build()...
+/home/builduser/.local/share/pnpm/package-manager-store/v11/links/@pnpm/exe/11.28.5/61b16fffa7e111c64ada779ab80134e632b588072a02ab59fc8b0565254a9f21/node_modules/@pnpm/exe/pnpm: error while loading shared libraries: libatomic.so.1: cannot open shared object file: No such file or directory
+==> ERROR: A failure occurred in build().
+    Aborting...
+ -> error making: deepseek-harness-desktop-exit status 4
+```
+
 ## 当前来源及模板参数
 
 本次核对的 [AUR PKGBUILD](https://github.com/archlinux/aur/blob/deepseek-harness-desktop/PKGBUILD) blob 为 `66add7c7840a196f8ad1f581806e6c247405368e`，[.SRCINFO](https://github.com/archlinux/aur/blob/deepseek-harness-desktop/.SRCINFO) blob 为 `8c7e401bd7663984c1482723025dbb266038ce08`。配方从 DeepSeek 官方 Git tag 构建 Linux 桌面程序，不是从 DEB 提取。这里保存的是取值依据；实际构建继续使用当前 AUR 配方，不锁定本文观察到的版本。

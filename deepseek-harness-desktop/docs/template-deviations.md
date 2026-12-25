@@ -12,7 +12,7 @@
 
 | 阶段 | 处理、必要性依据与影响 |
 | --- | --- |
-| 安装 | 保留原有 simdjson 动态下载及 `pacman -U --noconfirm simdjson.pkg.tar.zst`，再安装 AUR 应用和 `fcitx5-gtk`，最后独立追加 `libxcrypt-compat`。这是已有 Node ABI 和 `_crypt` 缺库故障的处理，不合并、替换或调整已确认的原命令。 |
+| 安装 | 保留原有 simdjson 动态下载及 `pacman -U --noconfirm simdjson.pkg.tar.zst`，新增前置安装 `libatomic`（解决 Arch 拆分 `gcc-libs` 后 AUR 构建阶段 `@pnpm/exe` 缺少 `libatomic.so.1`），再安装 AUR 应用和 `fcitx5-gtk`，最后独立追加 `libxcrypt-compat`。已有 Node ABI、`_crypt` 与 `@pnpm/exe` 缺库故障的处理各自独立保留，不合并、替换或调整已确认的原命令。 |
 | 程序来源 | 当前没有适用的预编译桌面安装包，将 AUR 已安装的 `/usr/lib/deepseek-harness-desktop/.` 完整复制到 `AppDir/bin/`；`/usr/bin` 的 shell 包装不作为真实程序入口。不添加不存在的应用 DEB 下载和解包阶段。 |
 | 许可证 | 在程序复制之后、元数据之前，保留原有独立许可证复制命令。依据是上游 MIT 分发要求；当前未确认其他资源已包含同一声明，不能为套模板而直接省略。 |
 | 版本 | 第一次 quick-sharun 前，用公共入口的 `pacman` 来源读取已安装应用版本；不套用其他程序的 `package.json` 路径。epoch 和 pkgrel 由公共实现去除，alpha 等应用版本标识保留。 |
@@ -27,11 +27,11 @@ LD_LIBRARY_PATH="AppDir/bin/resources/runtime/primary-runtime/dependencies/pytho
 quick-sharun AppDir/bin/*
 ```
 
-本应用原有显式依赖全部保留：基础工具继续由未修改的 `--base` 清单提供；`deepseek-harness-desktop`、`fcitx5-gtk`、`libxcrypt-compat` 和独立 simdjson 安装继续留在原阶段，不以标准化为由删包。
+本应用原有显式依赖全部保留：基础工具继续由未修改的 `--base` 清单提供；`libatomic`、`deepseek-harness-desktop`、`fcitx5-gtk`、`libxcrypt-compat` 和独立 simdjson 安装留在对应阶段，不以标准化为由删包。
 
 ## 通用格式与行数
 
-当前脚本共 75 行，其中 25 行为中文注释，12 行为空行。空行位于第 2、5、9、22、26、29、33、52、55、60、70、73 行。它与已批准草稿逐字一致，不为凑成 DEB 模板的行数而添加不存在的下载、解包或无意义空行。
+当前脚本共 77 行，其中 26 行为中文注释，12 行为空行。空行位于第 2、5、9、24、28、31、35、54、57、62、72、75 行。其余标准段落与模板保持一致，不为凑成 DEB 模板的行数而添加不存在的下载、解包或无意义空行。
 
 共用的严格模式、脚本目录、基础安装注释、目录准备、完整程序复制、九项元数据及其顺序、版本注释、中文 locale、最终封装和单行保存沿用标准。差异段留在对应阶段，旧脚本顶部两条重复说明移除；三行手工版本解析改成一行公共调用。
 

@@ -15,6 +15,8 @@ cd "$SCRIPT_DIR"
   simdjson.pkg.tar.zst
 # 安装下载的软件包。
 pacman -U --noconfirm simdjson.pkg.tar.zst
+# 本程序专属处理：AUR 构建阶段 @pnpm/exe 需要 libatomic.so.1（Arch 拆分 gcc-libs 后由 libatomic 单独提供）。
+"$SCRIPT_DIR/../Common/arch/install_packages.sh" libatomic
 # 应用本身。包管理器会拉入它声明的依赖。
 "$SCRIPT_DIR/../Common/arch/install_packages.sh" deepseek-harness-desktop fcitx5-gtk
 # 内置 CPython 的 _crypt 需要 libcrypt.so.1。
