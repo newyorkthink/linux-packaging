@@ -12,6 +12,8 @@
 
 包内提供简体中文 locale，界面翻译来自 SMPlayer 自带的资源。依赖、输入模块和主题的依据见[模板差异](./docs/template-deviations.md)与[固定配置](./docs/hardcoded.md)。
 
+运行时使用包内独立的 `smplayer-fonts.conf`，仅扫描 `/usr/share/fonts` 并将 Fontconfig 缓存隔离到 `~/.cache/smplayer-appimage-fontconfig`（若设置了 `XDG_CACHE_HOME`，则位于 `$XDG_CACHE_HOME/smplayer-appimage-fontconfig`），避免与宿主机 Fontconfig 缓存版本冲突导致每次启动重扫字体。
+
 ## 版本元数据
 
 构建时由公共入口读取本次实际安装的 `smplayer` 版本，去掉 Arch epoch 与 pkgrel。AppImage 封装成功后，公共脚本将版本写入 `dist/version.txt`，供现有工作流更新软件版本清单。
@@ -37,6 +39,10 @@
 | YouTube 视频 | 使用 Firefox 登录会话打开并正常播放测试视频。 |
 
 ## 变更记录
+
+### 2026-12-25：隔离 Fontconfig 配置与缓存
+
+内置独立的 `AppDir/etc/fonts/smplayer-fonts.conf`，并通过 `.env` 设置 `FONTCONFIG_FILE` 与 `FONTCONFIG_PATH`，将缓存隔离到 XDG 缓存目录 `smplayer-appimage-fontconfig`，避免与宿主机新版 Fontconfig 缓存版本冲突导致反复输出警告并拖慢启动。
 
 ### 2026-11-11：整理 Qt5 打包流程
 

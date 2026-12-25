@@ -63,6 +63,21 @@ LC_NUMERIC=C
 QT_STYLE_OVERRIDE=Adwaita-Dark
 ENV
 
+# 本程序专属处理：隔离 fontconfig 配置与缓存，避免与宿主机缓存版本冲突导致每次启动重扫字体。
+mkdir -p AppDir/etc/fonts
+cat > AppDir/etc/fonts/smplayer-fonts.conf <<'EOF_FONTCONFIG'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <dir>/usr/share/fonts</dir>
+  <cachedir prefix="xdg">smplayer-appimage-fontconfig</cachedir>
+</fontconfig>
+EOF_FONTCONFIG
+cat >> AppDir/.env <<'ENV'
+FONTCONFIG_FILE=${SHARUN_DIR}/etc/fonts/smplayer-fonts.conf
+FONTCONFIG_PATH=${SHARUN_DIR}/etc/fonts
+ENV
+
 # 把 AppDir 打成 AppImage。
 quick-sharun --make-appimage
 

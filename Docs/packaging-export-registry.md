@@ -133,8 +133,8 @@ Firefox 使用 `ARCH`、`APPNAME`、`MAIN_BIN`、`STARTUPWMCLASS`、`ICON`、`DE
 | `XDG_CONFIG_DIRS` | 配置文件搜索目录。包内目录放前面或作末尾回退。 | kde-suite；i3wm 在末尾追加包内 etc/xdg 默认配置回退 |
 | `APPDIR` | AppImage 解包后的根目录。运行时用来拼包内路径。 | 8 个脚本，例如 dconf-editor、kitty、mission-center |
 | `LD_PRELOAD` | 程序启动前先加载指定的 so。 | 例如 dingtalk、peazip、file-roller、mediacenter、runimage |
-| `FONTCONFIG_FILE` | 指定字体配置文件，按其中的目录和规则查找字体。 | 例如 goldendict、github-desktop、keepass、pcmanfm-qt、wps-office-cn |
-| `FONTCONFIG_PATH` | 字体配置的搜索目录。 | github-desktop |
+| `FONTCONFIG_FILE` | 指定字体配置文件，按其中的目录和规则查找字体。 | 例如 goldendict、github-desktop、keepass、pcmanfm-qt、smplayer、wps-office-cn |
+| `FONTCONFIG_PATH` | 字体配置的搜索目录。 | github-desktop、smplayer |
 | `GUFW_SHARE` | Gufw 包内界面文件和图标等共享资源的根目录。 | `gufw/AppRun` |
 | `GUFW_PROFILES` | Gufw 包内预置应用规则的目录。 | `gufw/AppRun` |
 | `GUFW_LOCALE` | Gufw 包内翻译文件目录，供入口脚本绑定文本域。 | `gufw/AppRun` |
