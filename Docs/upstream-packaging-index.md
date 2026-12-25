@@ -15,8 +15,6 @@
 
 核对日期：2026-10-30。下表中的依赖、封装和 workflow 均属于同一条目所读的上游 commit。
 
-Gemini 条目于 2026-11-02 单独复核，源码快照与本仓库应用差异文档保持一致。
-
 DingTalk 条目于 2026-11-02 按 dingtalk、ding-talk 单独复核，未查到对应 pkgforge-dev 仓库，两列继续留空；当前官方 DEB 来源和专属处理见该行的应用说明。
 
 TradingView 条目于 2026-11-02 按应用名及 trading-view 别名单独复核，未查到对应 pkgforge-dev 仓库，两列继续留空；实际来源和模板差异见该行的应用说明。
@@ -76,7 +74,6 @@ Escrcpy 条目于 2026-11-28 按 `escrcpy` 单独复核，未查到对应 pkgfor
 | [folo](../folo/build_folo.sh) |  |  | [README](../folo/README.md) |
 | [freedownloadmanager](../freedownloadmanager/build_freedownloadmanager.sh) |  |  | [模板差异](../freedownloadmanager/docs/template-deviations.md) · [README](../freedownloadmanager/README.md) |
 | [freerdp](../freerdp/build_freerdp.sh) |  |  | [模板差异](../freerdp/docs/template-deviations.md) · [README](../freerdp/README.md) |
-| [gemini](../gemini/build_gemini.sh) | [Gemini-Desktop-AppImage](https://github.com/pkgforge-dev/Gemini-Desktop-AppImage) | [依赖](https://github.com/pkgforge-dev/Gemini-Desktop-AppImage/blob/e7bf2237e223c0cb8b2625dfdd0b1d2f211ccabc/get-dependencies.sh) · [封装](https://github.com/pkgforge-dev/Gemini-Desktop-AppImage/blob/e7bf2237e223c0cb8b2625dfdd0b1d2f211ccabc/make-appimage.sh) · [workflow](https://github.com/pkgforge-dev/Gemini-Desktop-AppImage/blob/e7bf2237e223c0cb8b2625dfdd0b1d2f211ccabc/.github/workflows/appimage.yml) | [上游差异](../gemini/docs/pkgforge-differences.md) · [模板差异](../gemini/docs/template-deviations.md) · [固定参数](../gemini/docs/hardcoded.md) · [README](../gemini/README.md) |
 | [gitkraken](../gitkraken/build_gitkraken.sh) |  |  | [README](../gitkraken/README.md) |
 | [goldendict](../goldendict/build_goldendict.sh) |  |  | [README](../goldendict/README.md) |
 | [grok-app](../grok-app/build_grok-app.sh) |  |  | [模板差异](../grok-app/docs/template-deviations.md) · [README](../grok-app/README.md) |

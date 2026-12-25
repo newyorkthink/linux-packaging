@@ -550,17 +550,6 @@
       "run_from_root": "false"
     },
     {
-      "key": "gemini",
-      "kind": "standard",
-      "name": "Gemini",
-      "script": "gemini/build_gemini.sh",
-      "dir": "gemini",
-      "artifact_dir": "gemini/dist",
-      "release_name": "Gemini.AppImage",
-      "software_key": "Gemini",
-      "run_from_root": "false"
-    },
-    {
       "key": "hermes_desktop",
       "kind": "special",
       "name": "Hermes Desktop",

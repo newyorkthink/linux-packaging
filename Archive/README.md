@@ -24,6 +24,7 @@
 | [winpodx](./winpodx/README.md) | 2026-12-16 | 使用频率低，配置较复杂，停止构建和发布，按需恢复 | 使用 [Virt Manager](../virt-manager/README.md) 管理本地 Windows 虚拟机 |
 | [qemu](./qemu/README.md) | 2026-12-16 | QEMU 工具和 `remote-viewer` 已纳入 Virt Manager 的打包流程，停止单独构建和发布 | [virt-manager.AppImage](../virt-manager/README.md) |
 | [cursor](./cursor/README.md) | 2026-12-20 | 官方已于 2026-11-30 更名为 Grok Build，停止以 `cursor` 单独构建和发布 | 无 |
+| [gemini](./gemini/README.md) | 2026-12-25 | 轻量移植版移除 Windows PE `gemini_native.node`，无法启用原生 OAuth、本地 Tasks 与文件夹接入，停止构建和发布 | 上游 [xxnuo/gemini-desktop-linux](https://github.com/xxnuo/gemini-desktop-linux)（`Gemini-Desktop-*-x86_64.AppImage`） |
 
 ## 归档步骤
 
@@ -79,6 +80,6 @@ bash Scripts/release/delete_asset.sh --repo "<所有者>/<仓库>" --tag latest 
 
 清理使用 `contents: write` 权限，并与逐项发布 Action 共用 `software_versions.json.lock`。取得锁后重新读取最新清单和资产列表，保留等待期间其他 Job 写入的记录；写入后校验整个文件的摘要和内容。预检查没有变化就不创建写锁，也不上传。上传失败且原清单被替换操作移除时，仅在仍持有锁的前提下尝试恢复原快照，清理仍按失败处理。
 
-只删除符合归档条件的 AppImage 附件及对应软件记录，不删除归档源码、其他附件、整个 Release 或整个版本清单。结果写入日志和运行摘要。当前登记 16 个固定资产名。恢复项目时同步移除归档映射并恢复构建入口。
+只删除符合归档条件的 AppImage 附件及对应软件记录，不删除归档源码、其他附件、整个 Release 或整个版本清单。结果写入日志和运行摘要。当前登记 17 个固定资产名。恢复项目时同步移除归档映射并恢复构建入口。
 
 此工作流独立于构建和监督运行，不会把已经失败的运行自动改为成功。GitHub 不会为重跑发送 `workflow_run: requested` 事件；重跑结束仍由 completed 事件补查，也可手动运行本工作流。

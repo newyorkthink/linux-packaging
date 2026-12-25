@@ -1,6 +1,6 @@
 # Gemini 标准模板差异
 
-`build_gemini.sh` 的通用阶段遵循 [Anylinux / quick-sharun 规范](../../anylinux_projects.md)，参数和专属处理按本文件保留。Gemini 使用 Windows 产品层配合 Linux Electron 的移植路线；主脚本保持基础工具、运行依赖、目录准备、下载、解包、资源组装、打包元数据、版本读取、依赖收集、中文 locale、封装和版本保存的顺序。
+`build_gemini.sh` 的通用阶段遵循 [Anylinux / quick-sharun 规范](../../../anylinux_projects.md)，参数和专属处理按本文件保留。Gemini 使用 Windows 产品层配合 Linux Electron 的移植路线；主脚本保持基础工具、运行依赖、目录准备、下载、解包、资源组装、打包元数据、版本读取、依赖收集、中文 locale、封装和版本保存的顺序。
 
 ## 来源与系统安装阶段
 

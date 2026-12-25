@@ -1,5 +1,7 @@
 # Gemini Linux 移植
 
+**已归档（2026-12-25）**　本轻量移植版移除 Windows PE 版 `gemini_native.node` 后无法启用原生 OAuth、本地 Tasks 连接器与本地文件夹访问，已改用上游 [xxnuo/gemini-desktop-linux](https://github.com/xxnuo/gemini-desktop-linux)（内置 Rust 版 `gemini_native.node`，在宿主机 Kali + i3wm 上实测原生功能开箱可用，通过 `~/.config/gemini-desktop-flags.conf` 添加 `--lang=zh-CN` 启用简体中文），停止构建和发布 `Gemini.AppImage`。以下保留原构建说明、补丁依据与验证记录；如需恢复，按[重新启用步骤](../README.md#重新启用)处理。
+
 本目录用于构建 **Google Gemini Linux x86_64 AppImage**。Google 当前没有提供官方 Linux 桌面包，因此这里采用实验性 Electron 产品层移植：动态取得 Google 官方 Windows x64 正式版，提取其 Electron 应用资源，再配合同版本官方 Electron Linux x64 runtime 生成 AppImage。
 
 ## 当前实现

@@ -84,7 +84,7 @@ quick-sharun --make-appimage
 
 ## 构建环境与可选依赖
 
-现有 [正式 workflow](../../.github/workflows/build.yml) 在 Arch 容器中调用 [共享准备 Action](https://github.com/pkgforge-dev/anylinux-setup-action/blob/8872fabe63f9a00b35e25b2f46da62a05afc9a7d/action.yml)。该 Action 包含软件包升级和基础依赖安装，因此 Gemini 不再重复上游应用脚本中的升级命令。这些操作作用于构建容器。
+现有 [正式 workflow](../../../.github/workflows/build.yml) 在 Arch 容器中调用 [共享准备 Action](https://github.com/pkgforge-dev/anylinux-setup-action/blob/8872fabe63f9a00b35e25b2f46da62a05afc9a7d/action.yml)。该 Action 包含软件包升级和基础依赖安装，因此 Gemini 不再重复上游应用脚本中的升级命令。这些操作作用于构建容器。
 
 `libnss_nis` 是 glibc 的 NIS 名称服务插件，作用见 [Arch 包说明](https://archlinux.org/packages/extra/x86_64/libnss_nis/)。Gemini 的安装行和公共基础包清单未显式添加该包；当前没有本项目需要 NIS 的证据，因此不额外指定安装。这里记录的是安装请求，不据此断言构建镜像或其他依赖一定没有提供该库。
 

@@ -27,6 +27,11 @@
       "release_name": "flameshot.AppImage"
     },
     {
+      "dir": "gemini",
+      "script": "gemini/build_gemini.sh",
+      "release_name": "Gemini.AppImage"
+    },
+    {
       "dir": "github-desktop",
       "script": "github-desktop/build_github-desktop.sh",
       "release_name": "github-desktop.AppImage"

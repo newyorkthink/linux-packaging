@@ -54,7 +54,6 @@ on:
           - folo/build_folo.sh
           - freedownloadmanager/build_freedownloadmanager.sh
           - freerdp/build_freerdp.sh
-          - gemini/build_gemini.sh
           - gitkraken/build_gitkraken.sh
           - goldendict/build_goldendict.sh
           - grok-app/build_grok-app.sh
