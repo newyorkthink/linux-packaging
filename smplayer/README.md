@@ -26,6 +26,15 @@
 
 ## 实机验证
 
+### 2026-12-25：Fontconfig 缓存隔离实机验证通过
+
+用户已确认提交 `9a8e877` 构建出的 SMPlayer AppImage `25.6.0` 实机验证通过。
+
+| 实测项目 | 通过结果 |
+| --- | --- |
+| Fontconfig 缓存隔离 | 终端与 MPV 日志均无 `Fontconfig warning` 输出。 |
+| 4K AV1 本地视频与中文字幕 | 使用 `vo=gpu` 与 `hwdec=auto-safe`（自动命中 `nvdec-copy`）流畅播放 3840x2160 AV1 视频，外挂简体中文 `.srt` 字幕正常渲染。 |
+
 ### 2026-11-11：用户实机验证通过
 
 用户已确认 SMPlayer AppImage `25.6.0` 实机验证通过。
