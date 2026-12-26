@@ -238,7 +238,7 @@ jobs:
           done
       - {name: Checkout Code, uses: 'actions/checkout@v4', with: {fetch-depth: 0}}
       - name: Preparing Container
-        uses: pkgforge-dev/anylinux-setup-action@8872fabe63f9a00b35e25b2f46da62a05afc9a7d # v1
+        uses: pkgforge-dev/anylinux-setup-action@main
         env:
           BASH_ENV: ./Common/arch/retry_setup_pacman.sh
       - name: Download official Snap source
@@ -1724,7 +1724,7 @@ jobs:
           fetch-depth: 1
 
       - name: Preparing AnyLinux Container
-        uses: pkgforge-dev/anylinux-setup-action@8872fabe63f9a00b35e25b2f46da62a05afc9a7d # v1
+        uses: pkgforge-dev/anylinux-setup-action@main
         env:
           BASH_ENV: ./Common/arch/retry_setup_pacman.sh
       - name: Build WorkBuddy AppImage
