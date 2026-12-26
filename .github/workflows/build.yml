@@ -200,6 +200,7 @@ jobs:
     if: needs.plan.outputs.standard_count != '0'
     strategy:
       fail-fast: false
+      max-parallel: 9
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     concurrency:
       group: build-appimage-${{ matrix.release_name }}
