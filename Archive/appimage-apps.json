@@ -42,6 +42,11 @@
       "release_name": "goldendict-ng.AppImage"
     },
     {
+      "dir": "joplin",
+      "script": "joplin/build_joplin.sh",
+      "release_name": "joplin.AppImage"
+    },
+    {
       "dir": "postman",
       "script": "postman/build_postman.sh",
       "release_name": "postman.AppImage"

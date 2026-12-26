@@ -1,13 +1,15 @@
 # Joplin AppImage
 
+**已归档（2026-12-26）**　Joplin 笔记数据封装在软件内部，其他程序和终端无法快速编辑；部分代码排版存在问题；插件少；无法使用 MCP。现已改用 [Obsidian](../../obsidian/README.md)，停止构建和发布 `joplin.AppImage`。以下保留原构建说明、稳定基线与验证记录；如需恢复，按[重新启用步骤](../README.md#重新启用)处理。
+
 本目录用于把 Joplin 官方发布的 Linux x64 DEB 重新封装为 `joplin.AppImage`。既有正式包已经实际确认 Joplin 可正常启动、Adwaita 深色主题正常、IBus 中文输入正常；当前脚本保留这些兼容处理，并按仓库统一 linuxdeploy 规范重排打包链路。
 
 ## 标准参考与专属差异
 
-[build_joplin.sh](./build_joplin.sh) 是 GTK 类型标准参考；Qt 和 CLI 分别使用 XnView MP、MediaInfo，统一规则见 [linuxdeploy 规范](../linuxdeploy_projects.md)。
+[build_joplin.sh](./build_joplin.sh) 是 GTK 类型标准参考；Qt 和 CLI 分别使用 XnView MP、MediaInfo，统一规则见 [linuxdeploy 规范](../../linuxdeploy_projects.md)。
 
 - 当前 Joplin 为 93 行、31 行空行，不要求其他程序凑成相同行数。
-- 通用注释逐字复用 [固定注释标准](../Docs/linuxdeploy-comments.md)。
+- 通用注释逐字复用 [固定注释标准](../../Docs/linuxdeploy-comments.md)。
 - 本项目的依赖、主题、NSS 和 AppRun 说明见 [专属差异](./docs/template-deviations.md)，不作为所有 GTK 程序的固定清单。
 
 本项目直接使用 Ubuntu 22.04 runner，禁止 Docker；已确认的 GTK3、IBus/GIO、Adwaita 深色主题和 NSS 配置保持原样。

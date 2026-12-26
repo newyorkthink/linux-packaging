@@ -756,15 +756,6 @@
       "run_from_root": "false"
     },
     {
-      "key": "joplin",
-      "kind": "special",
-      "name": "Joplin",
-      "script": "joplin/build_joplin.sh",
-      "dir": "joplin",
-      "release_name": "joplin.AppImage",
-      "software_key": "joplin"
-    },
-    {
       "key": "chatgpt",
       "kind": "special",
       "name": "ChatGPT",

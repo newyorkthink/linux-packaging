@@ -63,7 +63,6 @@ on:
           - htop/build_htop.sh
           - i3wm/build_i3wm.sh
           - ipcheck/build_ipcheck.sh
-          - joplin/build_joplin.sh
           - kde-suite/build_kde_suite.sh
           - keepass/build_keepass.sh
           - keepassxc/build_keepassxc.sh
@@ -992,52 +991,6 @@ jobs:
           version_file: 'ipcheck/dist/version.txt'
           asset_name: 'ipcheck.AppImage'
           artifact_dir: 'ipcheck/dist'
-          github_token: ${{ github.token }}
-
-
-  build_joplin:
-    name: Build Joplin
-    needs: plan
-    if: fromJSON(needs.plan.outputs.builds).joplin == 'true'
-    concurrency:
-      group: build-appimage-joplin.AppImage
-      queue: max
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-      - name: Build and validate Joplin AppImage
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          bash -n joplin/build_joplin.sh
-          chmod +x joplin/build_joplin.sh
-          ./joplin/build_joplin.sh
-          test -s joplin/dist/joplin.AppImage
-      - name: Upload software version metadata
-        uses: actions/upload-artifact@v4
-        with:
-          name: software-version-joplin
-          path: joplin/dist/version.txt
-          if-no-files-found: error
-          retention-days: 1
-      - name: Publish to Latest Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          "$GITHUB_WORKSPACE/Common/github/publish_release_asset.sh" "$GITHUB_REPOSITORY" joplin/dist/joplin.AppImage
-
-      - name: Publish software version immediately
-        uses: ./.github/actions/publish-software-versions
-        with:
-          software_key: 'joplin'
-          version_file: 'joplin/dist/version.txt'
-          asset_name: 'joplin.AppImage'
-          artifact_dir: 'joplin/dist'
           github_token: ${{ github.token }}
 
 
