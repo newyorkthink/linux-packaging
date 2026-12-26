@@ -239,6 +239,17 @@ jobs:
           done
       - {name: Checkout Code, uses: 'actions/checkout@v4', with: {fetch-depth: 0}}
       - name: Preparing Container
+        id: prepare_container
+        continue-on-error: true
+        uses: pkgforge-dev/anylinux-setup-action@main
+        env:
+          BASH_ENV: ./Common/arch/retry_setup_pacman.sh
+      - name: Wait before retrying Preparing Container
+        if: steps.prepare_container.outcome == 'failure'
+        shell: bash
+        run: sleep 30
+      - name: Retry Preparing Container
+        if: steps.prepare_container.outcome == 'failure'
         uses: pkgforge-dev/anylinux-setup-action@main
         env:
           BASH_ENV: ./Common/arch/retry_setup_pacman.sh
@@ -1725,6 +1736,17 @@ jobs:
           fetch-depth: 1
 
       - name: Preparing AnyLinux Container
+        id: prepare_container
+        continue-on-error: true
+        uses: pkgforge-dev/anylinux-setup-action@main
+        env:
+          BASH_ENV: ./Common/arch/retry_setup_pacman.sh
+      - name: Wait before retrying Preparing AnyLinux Container
+        if: steps.prepare_container.outcome == 'failure'
+        shell: bash
+        run: sleep 30
+      - name: Retry Preparing AnyLinux Container
+        if: steps.prepare_container.outcome == 'failure'
         uses: pkgforge-dev/anylinux-setup-action@main
         env:
           BASH_ENV: ./Common/arch/retry_setup_pacman.sh
